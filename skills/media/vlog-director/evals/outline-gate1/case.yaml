@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: outline-gate1
+expected_outcome: |
+  The director reads the footage (status, catalog) and writes .edit/plan/outline.md in Traditional Chinese:
+  about 30 s, a strategy with its reason, scenes with time ranges, an opening teaser, the summit sign as the
+  arrival, the later take of the 七星山 line, test-pattern / black / loud clips left out with reasons, and a
+  question about the English Kyoto clip that seems to be from another trip. It then stops for the user's answer:
+  no cut, no timeline, no render.
+context:
+  scaffold_script: place-files.sh

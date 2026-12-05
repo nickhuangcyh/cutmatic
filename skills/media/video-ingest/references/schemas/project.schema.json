@@ -43,6 +43,10 @@
       "minimum": 0,
       "description": "Target output length in seconds."
     },
+    "teaser": {
+      "type": "boolean",
+      "description": "Open the film with a ~10 s teaser of its best moments (vlog-director). Default true."
+    },
     "glossary": {
       "type": "array",
       "description": "Proper nouns fed to the speech model as hints and used to fix captions.",

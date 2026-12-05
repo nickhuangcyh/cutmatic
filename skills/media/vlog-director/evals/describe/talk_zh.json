@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "media": "talk_zh",
+  "method": "agent-vision",
+  "scenes_signature": "a546331e7a1b",
+  "updated_at": "2026-12-05T12:07:10+00:00",
+  "shots": [
+    {
+      "shot": "talk_zh:s001",
+      "highlight": 0.5,
+      "summary": "彩條測試畫面，中文旁白說今天要去爬七星山、天氣很好出發",
+      "subject": "彩條測試畫面",
+      "location": "七星山（依旁白）",
+      "action": "靜態畫面，畫外音介紹今天行程",
+      "mood": "期待",
+      "shot_type": "talking",
+      "tags": [
+        "hiking",
+        "mountain",
+        "narration",
+        "test pattern"
+      ]
+    }
+  ]
+}

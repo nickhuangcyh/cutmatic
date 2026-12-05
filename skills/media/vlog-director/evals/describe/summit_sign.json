@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "media": "summit_sign",
+  "method": "agent-vision",
+  "scenes_signature": "960585def326",
+  "updated_at": "2026-12-05T12:07:10+00:00",
+  "shots": [
+    {
+      "shot": "summit_sign:s001",
+      "highlight": 0.1,
+      "summary": "橘色背景上的曼德博碎形圖，緩慢放大，接在山頂招牌前",
+      "subject": "曼德博碎形圖",
+      "action": "緩慢放大",
+      "mood": "中性",
+      "shot_type": "other",
+      "tags": [
+        "fractal",
+        "graphic"
+      ]
+    },
+    {
+      "shot": "summit_sign:s002",
+      "highlight": 0.8,
+      "summary": "七星山主峰木製招牌「七星山主峰 標高1120公尺」，綠色背景",
+      "subject": "山頂招牌",
+      "location": "七星山主峰（招牌）",
+      "action": "靜態",
+      "mood": "成就感",
+      "shot_type": "detail",
+      "tags": [
+        "marker",
+        "mountain",
+        "sign",
+        "summit"
+      ]
+    }
+  ]
+}

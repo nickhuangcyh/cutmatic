@@ -46,6 +46,15 @@ class Workspace:
         return self.edit / "media" / "index.json"
 
     @property
+    def assets_dir(self) -> Path:
+        """Generated media (route maps, title cards …) that the timeline can use like footage."""
+        return self.edit / "assets"
+
+    @property
+    def assets_index(self) -> Path:
+        return self.edit / "assets" / "index.json"
+
+    @property
     def proxies(self) -> Path:
         return self.edit / "proxies"
 

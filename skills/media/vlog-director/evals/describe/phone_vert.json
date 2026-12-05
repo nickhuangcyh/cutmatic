@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "media": "phone_vert",
+  "method": "agent-vision",
+  "scenes_signature": "fa831fbddc0a",
+  "updated_at": "2026-12-05T12:07:10+00:00",
+  "shots": [
+    {
+      "shot": "phone_vert:s001",
+      "highlight": 0.05,
+      "summary": "直式手機畫面的圓形彩條測試圖，上方數字計數",
+      "subject": "直式測試圖",
+      "action": "靜態，計數變化",
+      "mood": "中性",
+      "shot_type": "other",
+      "tags": [
+        "counter",
+        "test pattern",
+        "vertical"
+      ]
+    }
+  ]
+}

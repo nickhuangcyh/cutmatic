@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "media": "cam_b_broll",
+  "method": "agent-vision",
+  "scenes_signature": "2138fb071644",
+  "updated_at": "2026-12-05T12:07:10+00:00",
+  "shots": [
+    {
+      "shot": "cam_b_broll:s001",
+      "highlight": 0.05,
+      "summary": "SMPTE 彩條測試圖，無聲",
+      "subject": "SMPTE 彩條測試圖",
+      "action": "靜態",
+      "mood": "中性",
+      "shot_type": "other",
+      "tags": [
+        "color bars",
+        "test pattern"
+      ]
+    },
+    {
+      "shot": "cam_b_broll:s002",
+      "highlight": 0.1,
+      "summary": "粉紅背景上的曼德博碎形圖，緩慢放大",
+      "subject": "曼德博碎形圖",
+      "action": "緩慢放大",
+      "mood": "中性",
+      "shot_type": "other",
+      "tags": [
+        "fractal",
+        "graphic",
+        "test pattern"
+      ]
+    }
+  ]
+}

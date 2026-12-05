@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "media": "DJI_20260402101500_0007_D",
+  "method": "agent-vision",
+  "scenes_signature": "06c7eacb20e0",
+  "updated_at": "2026-12-05T12:07:10+00:00",
+  "shots": [
+    {
+      "shot": "DJI_20260402101500_0007_D:s001",
+      "highlight": 0.05,
+      "summary": "灰階低飽和的彩條測試畫面（DJI 檔）",
+      "subject": "灰階測試畫面",
+      "action": "靜態",
+      "mood": "灰暗",
+      "shot_type": "other",
+      "tags": [
+        "drone",
+        "flat profile",
+        "test pattern"
+      ]
+    }
+  ]
+}

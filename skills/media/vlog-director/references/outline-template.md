@@ -1,0 +1,44 @@
+# Outline (review gate 1)
+
+Write `.edit/plan/outline.md` in the user's language and show it in the chat. It is a
+proposal the user can change in a sentence, so keep it short and concrete: they should
+be able to picture the video. Use this structure:
+
+```markdown
+# <working title>
+
+**Length:** about 12 min (footage: 26 min usable, 12 min of talking)
+**Strategy:** talk-driven — you explain the route and history as you go (46% of the
+usable footage is talking); scenery is laid over your talking and used between stops.
+**Feel:** <one line: pace, mood, who it's for>
+
+## Story
+1. **S01 開場：選舉日的大縱走 (0:00–0:50)** — hook: <the line or moment that opens>;
+   then where we are going. Uses: G01 opening selfie, best take of the route line.
+2. **S02 二子坪 (0:50–2:10)** — <what happens, which highlight carries it>.
+...
+N. **S08 小油坑：終點 (10:40–12:00)** — <arrival, sulphur steam, the closing summary>.
+
+## Left out (and why)
+- <material deliberately not used: repeated walking shots, an explanation that repeats
+  an earlier one, a clip that seems to be from another trip>
+
+## Questions
+- <only real decisions: e.g. "the snake moment is shaky but funny — keep it?",
+  "two clips look like Kyoto — leave them out?">
+```
+
+Guidelines:
+- **Lengths:** give each scene a time range that adds up to the target. If the user
+  gave no target, propose one from the material (good talking + strong visuals), and say
+  so. Typical: 10–15 min for a day trip.
+- **Hook first:** by default open with a **teaser** of about 10 s: the film's best
+  moments cut fast (the hardest stretch, a funny or surprising reaction, the arrival,
+  the most striking view), so viewers know why to watch to the end. Then the real
+  opening. List it as scene S00 with the moments you chose; the user can ask for a
+  plain opening instead (project.json `teaser: false`).
+- **Every scene has a job** (purpose). A scene without a job is a candidate to cut.
+- **Name the material** by group and moment, not by ids — ids go in cut.json.
+- **Strategy:** state the choice and the number behind it, so the user can overrule it.
+- Don't render or build anything before the user answers. A changed outline is a new
+  version of this file; keep the old wording out of the chat.
