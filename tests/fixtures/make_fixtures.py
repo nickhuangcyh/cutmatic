@@ -89,7 +89,7 @@ def main() -> None:
               "-x265-params", "log-level=error", "-c:a", "aac"]
     ff("-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=30:duration=4",
        "-f", "lavfi", "-i", "anoisesrc=color=pink:amplitude=0.03:duration=4",
-       "-vf", "eq=saturation=0.15:contrast=0.5:brightness=0.05", *hevc10,
+       "-vf", "eq=saturation=0.04:contrast=0.25:brightness=0.05", *hevc10,
        "-metadata:s:v:0", "handler_name=DJI.AVC", str(out / "DJI_20260402101500_0007_D.MP4"))
     ff("-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=30:duration=3",
        "-f", "lavfi", "-i", "anoisesrc=color=pink:amplitude=0.03:duration=3", *hevc10,

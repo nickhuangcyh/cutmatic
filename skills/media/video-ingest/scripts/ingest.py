@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -29,6 +30,8 @@ from editkit.paths import Workspace, iter_footage, kind_of, media_id_for  # noqa
 
 STD_FPS = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 100, 119.88, 120, 240]
 PROXY_MAX_FPS = 30
+LOG_MAX_SAT = 0.02      # median normalised SATAVG below which an image may be log
+LOG_MAX_SPREAD = 0.30   # median (YHIGH - YLOW) / max below which an image may be log
 ISO6709 = re.compile(r"([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)?")
 NAME_TIME = re.compile(r"(20\d{2})[-_]?(\d{2})[-_]?(\d{2})[-_ T]?(\d{2})[-_.]?(\d{2})[-_.]?(\d{2})")
 
@@ -125,12 +128,20 @@ def frame_stats(path: Path, duration: float, depth: int) -> list[dict]:
     out = []
     maxv = float(2 ** depth - 1)
     for frac in (0.2, 0.5, 0.8):
-        r = subprocess.run(
-            [ffmpeg.require(), "-hide_banner", "-nostdin", "-ss", f"{duration * frac:.3f}", "-i", str(path),
-             "-frames:v", "1", "-vf", "scale=480:-2,signalstats,metadata=mode=print:file=-", "-f", "null", "-"],
-            capture_output=True, text=True,
-        )
-        vals = dict(re.findall(r"lavfi\.signalstats\.(\w+)=([\d.]+)", r.stdout))
+        hw = ["-hwaccel", "videotoolbox"] if sys.platform == "darwin" else []
+        vals: dict[str, str] = {}
+        # Keyframe-only decoding is ~10x faster on long 4K HEVC; short clips may have a single
+        # keyframe at t=0, so fall back to a normal decode when it yields nothing.
+        for fast in (["-skip_frame", "nokey"], []):
+            r = subprocess.run(
+                [ffmpeg.require(), "-hide_banner", "-nostdin", *hw, *fast,
+                 "-ss", f"{duration * frac:.3f}", "-i", str(path),
+                 "-frames:v", "1", "-vf", "scale=480:-2,signalstats,metadata=mode=print:file=-", "-f", "null", "-"],
+                capture_output=True, text=True,
+            )
+            vals = dict(re.findall(r"lavfi\.signalstats\.(\w+)=([\d.]+)", r.stdout))
+            if "SATAVG" in vals:
+                break
         if "SATAVG" in vals:
             # scale=480 keeps bit depth for 10-bit input; stats are in the frame's own range
             scale_max = maxv if float(vals.get("YMAX", 0)) > 255 else 255.0
@@ -153,16 +164,19 @@ def guess_color(stream: dict, dev: str | None, path: Path, duration: float) -> d
     sat = sorted(s["sat"] for s in stats)[len(stats) // 2]
     spread = sorted(s["spread"] for s in stats)[len(stats) // 2]
     ev = f"median saturation {sat:.3f}, luma spread {spread:.2f}, {depth or '?'}-bit"
-    flat = sat < 0.075 and spread < 0.55
+    # Calibrated on DJI Osmo Pocket 4 4K10-bit Rec.709 footage: natural scenes go as low as
+    # sat 0.03 / spread 0.34, so image statistics alone cannot separate log from normal.
+    # Only call it log when it is extremely flat, and always at a confidence that asks for a look.
+    flat = sat < LOG_MAX_SAT and spread < LOG_MAX_SPREAD
     is_dji = bool(dev and "DJI" in dev.upper())
     if flat and (depth or 8) >= 10:
-        # D-Log M is not tagged in metadata; flat 10-bit DJI footage is the tell.
-        return {**base, "guess": "dlogm" if is_dji else "log_other", "confidence": 0.7 if is_dji else 0.5,
-                "evidence": ev + "; flat 10-bit image looks like log — confirm visually"}
+        return {**base, "guess": "dlogm" if is_dji else "log_other", "confidence": 0.5,
+                "evidence": ev + "; very flat 10-bit image may be log — confirm visually"}
     if flat:
         return {**base, "guess": "unknown", "confidence": 0.3,
                 "evidence": ev + "; flat but 8-bit — could be log, fog, night or a low-contrast scene"}
-    conf = 0.9 if trc in ("bt709", None, "unknown") and (depth or 8) == 8 else 0.75
+    # 10-bit sources could still be log shot in a flat scene; keep them below "certain".
+    conf = 0.9 if trc in ("bt709", None, "unknown") and (depth or 8) == 8 else 0.7
     return {**base, "guess": "rec709", "confidence": conf, "evidence": ev}
 
 
@@ -247,6 +261,10 @@ def main() -> int:
     ap.add_argument("--jobs", type=int, default=2, help="parallel proxy encodes (default 2)")
     ap.add_argument("--force", action="store_true", help="re-probe and re-encode everything")
     ap.add_argument("--json", action="store_true", help="print the summary as JSON")
+    ap.add_argument("--assume-color", choices=["rec709", "hlg", "pq", "dlogm", "log_other"],
+                    help="the user says how this footage was shot; overrides the guess with confidence 1.0")
+    ap.add_argument("--for-device", default="",
+                    help="with --assume-color: only clips whose device contains this text (e.g. 'Pocket')")
     args = ap.parse_args()
 
     ws = Workspace(args.root)
@@ -260,24 +278,36 @@ def main() -> int:
     if ws.media_index.exists() and not args.force:
         old = {m["path"]: m for m in read_json(ws.media_index).get("media", [])}
 
+    # Assign ids first (deterministic order), then probe new/changed files in parallel.
     taken: set[str] = set()
-    entries: list[dict] = []
-    for i, f in enumerate(files, 1):
-        rel = f.relative_to(root).as_posix()
-        prev = old.get(rel)
+    plan: list[tuple[Path, str, dict | None]] = []
+    for f in files:
+        prev = old.get(f.relative_to(root).as_posix())
         st = f.stat()
-        if prev and prev.get("fingerprint") == f"{st.st_size}:{st.st_mtime_ns}":
-            entry = prev
+        if prev and prev.get("fingerprint") == f"{st.st_size}:{st.st_mtime_ns}" and prev["id"] not in taken:
+            plan.append((f, prev["id"], prev))
+            taken.add(prev["id"])
         else:
             mid = media_id_for(f, taken)
-            print(f"[{i}/{len(files)}] probing {rel}", file=sys.stderr)
-            try:
-                entry = describe_file(f, root, mid)
-            except subprocess.CalledProcessError as e:
-                print(f"  skipped (ffprobe could not read it): {e.stderr.strip()[-200:] if e.stderr else e}", file=sys.stderr)
-                continue
-        taken.add(entry["id"])
-        entries.append(entry)
+            taken.add(mid)
+            plan.append((f, mid, None))
+
+    def probe_one(item):
+        f, mid, prev = item
+        if prev:
+            return prev
+        try:
+            return describe_file(f, root, mid)
+        except subprocess.CalledProcessError as e:
+            print(f"  skipped {f.name} (ffprobe could not read it): {e.stderr.strip()[-200:] if e.stderr else e}",
+                  file=sys.stderr)
+            return None
+
+    new_count = sum(1 for _, _, p in plan if p is None)
+    if new_count:
+        print(f"probing {new_count} new or changed file(s)…", file=sys.stderr)
+    with ThreadPoolExecutor(max_workers=max(2, min(8, os.cpu_count() or 4))) as pool:
+        entries = [e for e in pool.map(probe_one, plan) if e]
 
     if not args.no_proxy:
         enc = encoder_args()
@@ -298,9 +328,18 @@ def main() -> int:
                         e["warnings"].append(err)
                     print(f"  proxy {'FAILED' if err else 'ok'}: {e['id']}", file=sys.stderr)
 
+    if args.assume_color:
+        n = 0
+        for e in entries:
+            if e["kind"] == "video" and args.for_device.lower() in (e.get("device") or "").lower():
+                e["color"].update(guess=args.assume_color, confidence=1.0, evidence="stated by user")
+                e["warnings"] = [w for w in e["warnings"] if not w.startswith("colour space uncertain")]
+                n += 1
+        print(f"colour mode set to {args.assume_color} for {n} clip(s) (stated by user)", file=sys.stderr)
+
     entries.sort(key=lambda e: (e.get("creation_time") or "", e["path"]))
     write_json(ws.media_index, {"version": 1, "root": str(root), "media": entries}, schema="media-index")
-    summary = summarize(entries)
+    summary = summarize(entries, want_proxy=not args.no_proxy)
     if args.json:
         print(json.dumps(summary, ensure_ascii=False, indent=2))
     else:
@@ -308,7 +347,7 @@ def main() -> int:
     return 0
 
 
-def summarize(entries: list[dict]) -> dict:
+def summarize(entries: list[dict], want_proxy: bool = True) -> dict:
     vids = [e for e in entries if e["kind"] == "video"]
     by = lambda key: {k: sum(1 for e in vids if key(e) == k) for k in sorted({key(e) for e in vids}, key=str)}  # noqa: E731
     # Only trust capture times that came from the camera; file mtimes are copy times.
@@ -326,7 +365,7 @@ def summarize(entries: list[dict]) -> dict:
         "by_device": by(lambda e: e.get("device") or "unknown"),
         "by_color": by(lambda e: e["color"]["guess"]),
         "with_gps": sum(1 for e in entries if e.get("gps")),
-        "proxies_missing": [e["id"] for e in vids if not e.get("proxy")],
+        "proxies_missing": [e["id"] for e in vids if not e.get("proxy")] if want_proxy else [],
         "warnings": {e["id"]: e["warnings"] for e in entries if e["warnings"]},
     }
 

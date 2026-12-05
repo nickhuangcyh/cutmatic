@@ -30,17 +30,26 @@ It is read-only towards the originals: it writes only inside `<footage>/.edit/`.
    how many clips and minutes, how many shooting days (clips without a capture time are listed separately and not counted), which cameras, the colour-mode mix,
    and anything needing attention. Keep it short; the details live in the JSON.
 
-4. **Resolve uncertain colour modes with the user** when the summary lists
-   `colour space uncertain` or `log_other` / low-confidence `dlogm`. D-Log M is not
-   written into file metadata, so the guess comes from image statistics (flat, low
-   saturation, 10-bit). Look at one proxy frame yourself to sanity-check:
-   ```bash
-   ffmpeg -loglevel error -ss 5 -i .edit/proxies/<id>.mp4 -frames:v 1 -y /tmp/<id>.jpg
-   ```
-   then read the image. A log image looks grey and washed-out even in bright scenes.
-   If still unsure, ask the user which mode they shot in. Record a confirmed answer by
-   editing that entry's `color.guess`, setting `color.confidence` to `1.0` and
-   `color.evidence` to `"confirmed by user"` — later steps trust confidence 1.0 as fact.
+4. **Settle the colour mode — asking is better than guessing.** D-Log M is not
+   written into file metadata, and image statistics overlap heavily with normal
+   footage (green forests and grey concrete are naturally low-saturation). So:
+   - If the user already said how they shot ("all normal mode", "the Pocket was in
+     D-Log M"), record it — it beats any guess:
+     ```bash
+     uv run scripts/ingest.py --assume-color rec709                      # everything
+     uv run scripts/ingest.py --assume-color dlogm --for-device Pocket   # one camera
+     ```
+     This sets `color.confidence` to 1.0 with evidence `"stated by user"`; later steps treat it as fact.
+   - Otherwise, if the summary lists `colour space uncertain`, look at a frame of
+     those clips yourself:
+     ```bash
+     ffmpeg -loglevel error -ss 5 -i .edit/proxies/<id>.mp4 -frames:v 1 -y /tmp/<id>.jpg
+     ```
+     Log looks grey and washed-out even in bright, colourful scenes; a dull subject
+     (concrete, fog, shade) in normal mode still has deep blacks and real contrast.
+     If you can tell, re-run with `--assume-color` for those devices; if not, ask the
+     user which mode they shot in. Don't silently leave uncertain clips — video-color
+     would grade them wrongly.
 
 ## What the catalogue contains
 
