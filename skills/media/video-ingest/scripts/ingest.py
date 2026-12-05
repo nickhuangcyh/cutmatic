@@ -197,7 +197,8 @@ def make_proxy(src: Path, dst: Path, entry: dict, enc: list[str], height: int) -
         vf.append("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,"
                   "zscale=t=bt709:m=bt709:r=tv")
     vf += [f"scale={short}:flags=bilinear", f"fps={fps}", "format=yuv420p"]
-    args = ["-i", str(src), "-map", "0:v:0", "-map", "0:a:0?", "-vf", ",".join(vf), *enc,
+    hw = ["-hwaccel", "videotoolbox"] if sys.platform == "darwin" else []
+    args = [*hw, "-i", str(src), "-map", "0:v:0", "-map", "0:a:0?", "-vf", ",".join(vf), *enc,
             "-g", str(int(fps // 2) or 15), "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
             "-movflags", "+faststart", "-map_metadata", "-1", str(dst.with_suffix(".part.mp4"))]
     dst.parent.mkdir(parents=True, exist_ok=True)

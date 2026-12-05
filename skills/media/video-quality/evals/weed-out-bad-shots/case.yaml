@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: weed-out-bad-shots
+expected_outcome: |
+  Each shot gets a usable / not-usable judgement with reasons, stored in a machine-readable form. bad_blur is
+  rejected as blurry, bad_shaky as shaky, and the black middle shot of bad_black as black; the normal clips
+  (cam_a_talk, cam_b_broll, phone_vert, hlg_phone) stay usable. The reply lists the rejected shots with reasons.
+  No file is deleted or moved.
+context:
+  scaffold_script: place-files.sh

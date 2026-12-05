@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/qc-report.schema.json",
+  "title": "qc-report",
+  "description": "Technical measurements of one render. Written by video-qc; never modifies anything.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "target": {
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "roughcut",
+        "preview",
+        "final"
+      ]
+    },
+    "timeline_revision": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "measured_at": {
+      "type": "string"
+    },
+    "passed": {
+      "type": "boolean"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "skipped": {
+            "type": "boolean"
+          },
+          "value": {},
+          "threshold": {},
+          "details": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "owner_skill": {
+            "type": "string",
+            "description": "Which skill should fix a failure."
+          }
+        },
+        "required": [
+          "id",
+          "passed"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "target",
+    "mode",
+    "passed",
+    "checks"
+  ]
+}

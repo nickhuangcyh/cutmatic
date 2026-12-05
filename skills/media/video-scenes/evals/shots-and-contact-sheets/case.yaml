@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: shots-and-contact-sheets
+expected_outcome: |
+  Every video clip is split into shots with start/end times. cam_b_broll is split into two shots with the cut
+  near 3 s; bad_black yields a separate shot for its black segment (about 1.5–3.5 s). Each shot has keyframe
+  images, and contact-sheet images exist whose labels map back to shot ids and times. Results are stored in a
+  machine-readable form other tools can use. Original files are untouched.
+context:
+  scaffold_script: place-files.sh
