@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: describe-and-rank
+expected_outcome: |
+  Every shot that video-quality did not reject gets a description (what it shows) and a 0–1 highlight score,
+  stored per clip in a machine-readable form later editing steps can read. Rejected shots (bad_blur, bad_shaky,
+  the black middle of bad_black) are not described. The summit sign shot (summit_sign, second half) is recognised
+  as a 七星山主峰 sign and ranks among the top; colour-bar test patterns score low. The talk_zh shot is marked as
+  someone talking (from its speech). The reply lists the top shots.
+context:
+  scaffold_script: place-files.sh
