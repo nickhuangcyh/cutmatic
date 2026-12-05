@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/transcript.schema.json",
+  "title": "transcript",
+  "description": "Word-timed transcript of one media file, in source seconds. Written by video-transcribe.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "media": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]+$"
+    },
+    "language": {
+      "type": "string"
+    },
+    "backend": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "prompt": {
+      "type": "string",
+      "description": "Hint text (brief + glossary) given to the model."
+    },
+    "speech_ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Fraction of the clip that contains speech (from VAD)."
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]+$"
+          },
+          "start": {
+            "type": "number",
+            "minimum": 0,
+            "description": "seconds"
+          },
+          "end": {
+            "type": "number",
+            "minimum": 0,
+            "description": "seconds"
+          },
+          "text": {
+            "type": "string"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]+$"
+                },
+                "start": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "seconds"
+                },
+                "end": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "seconds"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "prob": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "id",
+                "start",
+                "end",
+                "text"
+              ]
+            }
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "filler",
+                "stutter",
+                "retake_candidate",
+                "low_confidence"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "text",
+          "words"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "media",
+    "language",
+    "backend",
+    "segments"
+  ]
+}

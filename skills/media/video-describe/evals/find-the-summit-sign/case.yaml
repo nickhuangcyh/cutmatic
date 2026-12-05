@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: find-the-summit-sign
+expected_outcome: |
+  The sign is found in summit_sign.mp4 between about 3 s and 6 s (its second shot, not the first 3 s of
+  texture), and the reply says it reads 七星山主峰 / 標高 1120 公尺. The search is done by describing the
+  footage shot by shot, and the descriptions are saved for later steps so the folder does not have to be
+  looked at again.
+context:
+  scaffold_script: place-files.sh
