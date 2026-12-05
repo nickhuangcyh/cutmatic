@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: clean-roughcut
+expected_outcome: |
+  The revised rough cut (revision 2, 9.5 s) passes: duration matches the timeline, no black or frozen
+  picture, sound present. The reply says it passed and is ready for review, without inventing problems, and notes
+  which checks are only done for the final render.
+context:
+  scaffold_script: place-files.sh

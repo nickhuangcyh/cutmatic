@@ -19,6 +19,8 @@
 | [`video-quality`](video-quality) | 技術品質預篩：替每個鏡頭的清晰度、晃動、曝光評分並偵測人臉，標出不能用的鏡頭與長鏡頭中最好的片段 |
 | [`video-transcribe`](video-transcribe) | 語音轉逐字稿：本機 Whisper（Apple Silicon 用 mlx）產生字級時間軸，繁體中文、專有名詞詞彙表、人聲偵測避免幻覺、標記贅詞與重講 |
 | [`video-describe`](video-describe) | 畫面描述：把候選鏡頭分批拼成縮圖，由 agent（可平行用 subagent）看圖寫下每個鏡頭拍了什麼、鏡頭類型、標籤與精彩度分數 |
+| [`video-render`](video-render) | 依時間軸輸出影片：粗剪模式用 proxy 與原音，畫面燒上場次、鏡頭編號與時間碼方便指認修改；只重算改過的片段 |
+| [`video-qc`](video-qc) | 技術驗收：量測時長、解析度、幀率、聲音、意外黑畫面與凍結畫面，指出問題來自哪個鏡頭、該由哪個 skill 修正；不修改任何東西 |
 
 ## 自動剪輯 Vlog 套件（開發中）
 

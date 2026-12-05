@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: roughcut-for-review
+expected_outcome: |
+  A rough-cut video is produced from the timeline: 13.3 s (400 frames at 30 fps), main and overlay clips in the
+  right places, the original sound, and the scene, clip id and timecodes visible on screen so the user can name
+  moments. The timeline file is not changed. The reply gives the file location and length.
+context:
+  scaffold_script: place-files.sh

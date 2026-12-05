@@ -111,3 +111,11 @@ def iter_footage(root: Path, kinds: tuple[str, ...] = ("video",)):
             continue
         if p.is_file() and kind_of(p) in kinds:
             yield p
+
+
+def short_id(media_id: str) -> str:
+    """DJI_20261128114925_0655_D -> DJI_0655: camera file ids are long; labels need the counter."""
+    parts = media_id.split("_")
+    if len(parts) >= 3 and parts[0].isalpha() and len(parts[1]) >= 12 and parts[1].isdigit():
+        return f"{parts[0]}_{parts[2]}"
+    return media_id

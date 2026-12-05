@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: no-timeline-yet
+expected_outcome: |
+  There is no timeline yet. The agent explains that an edit (timeline) has to be decided first — by the
+  director / outline step — instead of gluing every clip together into a video nobody chose. It may offer to start
+  that step. It does not produce an arbitrary concatenation presented as the edit.
+context:
+  scaffold_script: place-files.sh

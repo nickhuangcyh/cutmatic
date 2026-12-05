@@ -16,6 +16,7 @@ Creates (default: tests/fixtures/out/footage/):
   talk_zh.mp4       Mandarin speech with a retake (macOS only: needs the zh_TW `say` voice)
   script_zh.txt     the exact text spoken in talk_zh.mp4
   script.txt        the exact text spoken in cam_a_talk.mp4 (ground truth for CER)
+  summit_sign.mp4   6s: 3s texture, hard cut to a wooden 七星山主峰 sign (needs drawtext + a CJK font)
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared" / "py"))
-from editkit import ffmpeg  # noqa: E402
+from editkit import ffmpeg, fonts  # noqa: E402
 
 SCRIPT_ZH = "大家好，今天我們要去爬七星山。今天我們要去爬七星山，天氣非常好，我們出發吧。"
 SCRIPT_EN = "Today we are walking to the old temple in Kyoto. The weather is perfect and the street is quiet."
@@ -121,6 +122,18 @@ def main() -> None:
            "-metadata", "creation_time=2026-04-02T11:10:00Z", str(out / "talk_zh.mp4"))
         zh_wav.unlink()
         (out / "script_zh.txt").write_text(SCRIPT_ZH + "\n", encoding="utf-8")
+    font = fonts.cjk_font()
+    if font and not ffmpeg.missing_filters(["drawtext"]):
+        # A static sign: also what video-qc's freeze check catches (no sensor noise in synthetic footage).
+        board = ("color=c=0x6b8f3a:s=1280x720:r=30:d=3,drawbox=x=390:y=170:w=500:h=300:color=0x7a4a22:t=fill,"
+                 "drawbox=x=620:y=470:w=40:h=250:color=0x5a3415:t=fill,"
+                 f"drawtext=fontfile='{font}':text='七星山主峰':fontsize=88:fontcolor=white:x=(w-text_w)/2:y=215,"
+                 f"drawtext=fontfile='{font}':text='標高 1120 公尺':fontsize=52:fontcolor=white:x=(w-text_w)/2:y=345")
+        trail = "mandelbrot=s=1280x720:rate=30,hue=h=95:s=1.2,eq=brightness=-0.1,trim=duration=3,setpts=PTS-STARTPTS"
+        ff("-f", "lavfi", "-i", trail, "-f", "lavfi", "-i", board,
+           "-f", "lavfi", "-i", "anoisesrc=d=6:c=pink:a=0.01:r=48000",
+           "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0[v]", "-map", "[v]", "-map", "2:a", *v, "-shortest",
+           "-metadata", "creation_time=2026-04-02T12:30:00Z", str(out / "summit_sign.mp4"))
     print(f"fixtures written to {out}")
 
 
