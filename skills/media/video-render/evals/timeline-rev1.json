@@ -1,0 +1,11 @@
+{"version": 1, "revision": 1,
+ "settings": {"width": 1920, "height": 1080, "fps": 30},
+ "lock": {"picture": false, "captions": false},
+ "scenes": [{"id": "S01", "title": "開場"}, {"id": "S02", "title": "登頂"}],
+ "clips": [
+  {"id": "c001", "scene": "S01", "media": "talk_zh", "in": 4.1, "out": 9.6, "reason": "the complete second take"},
+  {"id": "c002", "scene": "S01", "media": "cam_b_broll", "in": 3.0, "out": 5.5, "track": "overlay", "at": 1.0, "reason": "B-roll over the intro"},
+  {"id": "c003", "scene": "S02", "media": "phone_vert", "in": 0.5, "out": 3.5, "transition_in": {"type": "xfade", "duration": 0.5}},
+  {"id": "c004", "scene": "S02", "media": "summit_sign", "in": 3.0, "out": 6.0, "audio": {"l_cut": 0.5}},
+  {"id": "c005", "scene": "S02", "media": "bad_black", "in": 0.5, "out": 4.0, "speed": 1.5}
+ ]}

@@ -1,0 +1,53 @@
+---
+name: video-qc
+description: Measure a rendered video against the technical acceptance thresholds and write `.edit/qc/<render>.json` — never changes anything. Checks that the render matches the current timeline revision, duration (±1 frame), resolution, frame rate, audio present and in sync, no unintended black picture, no frozen picture and no word cut off mid-speech, naming the timeline clips behind each problem and which skill should fix it; loudness, true peak, clipping, caption and colour checks are listed for later phases. Use this after every render and before showing a render to the user, or when someone asks "is the video OK", "check the render", "有沒有黑畫面/卡住", "檢查成片規格". Part of the vlog editing pipeline (after video-render); a failed report blocks the next review gate.
+compatibility: Needs ffmpeg/ffprobe and uv. Works best with the `<video>.json` sidecar and `.edit/timeline.json` written by video-render and vlog-director, but can measure any video.
+---
+
+# video-qc
+
+The definition of "technically acceptable", as numbers. It measures and reports; fixing
+is always another skill's job, named in each failed check.
+
+## Steps
+
+1. Render first (video-render). Then, from the footage folder:
+   ```bash
+   uv run scripts/qc.py                       # .edit/render/roughcut.mp4
+   uv run scripts/qc.py .edit/render/preview.mp4
+   ```
+2. Read the printed summary (the full report is `.edit/qc/<name>.json`, schema
+   `references/schemas/qc-report.schema.json`). Exit code 0 = passed, 1 = failed.
+3. On failure, route each failed check to its `owner_skill` with the listed clips and
+   times, re-render, and run qc again. Don't show a failing render to the user as if it
+   were done; if you show it anyway (e.g. to discuss a choice), say what failed.
+4. Report pass/fail in one line per failed check, in plain words: "02:13–02:16 黑畫面，
+   來自 c045（bad_black）".
+
+## Checks
+
+| id | passes when | owner |
+|---|---|---|
+| `up_to_date` | the render's timeline revision equals the current one | video-render |
+| `duration` | frame count = timeline duration ± 1 frame | video-render |
+| `resolution`, `frame_rate` | match the render's intended size (sidecar) or the timeline | video-render |
+| `audio_stream` | sound exists and is as long as the picture (±0.1 s) | video-render |
+| `black_frames` | no black ≥ 0.25 s outside timeline gaps and dips to black | vlog-director |
+| `freeze_frames` | no picture unchanged for ≥ 2 s | vlog-director |
+| `speech_cut` | no word cut off or faded at a clip's sound edge (incl. crossfades); needs video-transcribe | vlog-director |
+| `loudness`, `true_peak`, `audio_clipping` | -14 LUFS ±1, ≤ -1 dBTP, 0 clipped (Phase 2) | audio-master |
+| `caption_cer`, `caption_readability` | < 2% errors; ≤ 16 CJK chars/line, CPS ≤ 9 (Phase 2) | video-captions |
+| `color_match` | neighbouring shots ΔE2000 < 5 (Phase 2) | video-color |
+
+Checks not yet measured appear with `skipped: true`, so a report always says what it
+did not check.
+
+## Notes
+
+- Burned-in text bands (from the sidecar) are cropped out before black/freeze detection —
+  a running timecode would otherwise hide a frozen picture.
+- Black or frozen picture in the *source* (a lens-cap moment, a tripod shot of a static
+  sign with no noise) is reported too: the director decides whether it stays. A truly
+  static shot is rare in real camera footage because sensor noise keeps frames changing.
+- "Passed" means no technical defects, not a good story. Story is judged by the user at
+  gates 1 and 2.

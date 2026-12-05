@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/media-index.schema.json",
+  "title": "media-index",
+  "description": "Every footage file and its technical facts. Written by video-ingest.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "root": {
+      "type": "string"
+    },
+    "media": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]+$"
+          },
+          "path": {
+            "type": "string",
+            "description": "Relative to the footage root."
+          },
+          "kind": {
+            "enum": [
+              "video",
+              "audio",
+              "image"
+            ]
+          },
+          "size_bytes": {
+            "type": "integer"
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0,
+            "description": "seconds"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "rotation": {
+            "type": "integer"
+          },
+          "display_width": {
+            "type": "integer"
+          },
+          "display_height": {
+            "type": "integer"
+          },
+          "fps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vfr": {
+            "type": "boolean"
+          },
+          "codec": {
+            "type": "string"
+          },
+          "pix_fmt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "color": {
+            "type": "object",
+            "properties": {
+              "primaries": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "transfer": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "matrix": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bit_depth": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "guess": {
+                "enum": [
+                  "rec709",
+                  "hlg",
+                  "pq",
+                  "dlogm",
+                  "log_other",
+                  "unknown"
+                ]
+              },
+              "confidence": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "evidence": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "guess",
+              "confidence"
+            ]
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "codec": {
+                    "type": "string"
+                  },
+                  "channels": {
+                    "type": "integer"
+                  },
+                  "sample_rate": {
+                    "type": "integer"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creation_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "ISO-8601 with offset when known."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creation_time_source": {
+            "enum": [
+              "metadata",
+              "filename",
+              "mtime",
+              "unknown"
+            ]
+          },
+          "gps": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "lat": {
+                    "type": "number"
+                  },
+                  "lon": {
+                    "type": "number"
+                  },
+                  "alt": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "lat",
+                  "lon"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proxy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Relative to the footage root."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "kind",
+          "duration"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "media"
+  ]
+}

@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: check-roughcut
+expected_outcome: |
+  The rough cut is measured. Duration matches the timeline. Two problems are found and located: black picture at
+  about 11.7–13.0 s coming from clip c005 (bad_black), and a frozen picture at about 8–11 s from clip c004
+  (summit_sign). The reply says it is not ready as is and names what to fix; nothing is modified. Loudness and other
+  final-delivery checks are noted as not part of a rough-cut check rather than reported as failures.
+context:
+  scaffold_script: place-files.sh

@@ -108,3 +108,29 @@ def test_cut_points():
         {"id": "o", "media": "C", "in": 0, "out": 1, "track": "overlay", "at": 3},
     ])
     assert timemap.cut_points(t) == [2.0, 3.0, 4.0]
+
+
+def test_picture_spans_overlay_and_gap():
+    from editkit import timemap
+    tl = {"settings": {"width": 1280, "height": 720, "fps": 30}, "clips": [
+        {"id": "a", "media": "A", "in": 10.0, "out": 16.0},
+        {"id": "b", "media": "B", "in": 0.0, "out": 4.0},
+        {"id": "r", "media": "R", "in": 5.0, "out": 7.0, "track": "overlay", "at": 2.0},
+        {"id": "late", "media": "R", "in": 0.0, "out": 1.0, "track": "overlay", "at": 11.0},
+    ]}
+    timemap.normalize(tl)
+    spans = timemap.picture_spans(tl)
+    got = [(s["clip"], s["start"], s["end"], s["src_in"]) for s in spans]
+    assert got == [("a", 0.0, 2.0, 10.0), ("r", 2.0, 4.0, 5.0), ("a", 4.0, 6.0, 14.0),
+                   ("b", 6.0, 10.0, 0.0), (None, 10.0, 11.0, 0.0), ("late", 11.0, 12.0, 0.0)]
+
+
+def test_picture_spans_transition_incoming_wins():
+    from editkit import timemap
+    tl = {"settings": {}, "clips": [
+        {"id": "a", "media": "A", "in": 0.0, "out": 4.0},
+        {"id": "b", "media": "B", "in": 2.0, "out": 6.0, "transition_in": {"type": "xfade", "duration": 1.0}},
+    ]}
+    timemap.normalize(tl)
+    got = [(s["clip"], s["start"], s["end"], s["src_in"]) for s in timemap.picture_spans(tl)]
+    assert got == [("a", 0.0, 3.0, 0.0), ("b", 3.0, 7.0, 2.0)]

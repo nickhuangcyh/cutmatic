@@ -141,3 +141,47 @@ def cut_points(timeline: dict) -> list[float]:
     end = round(timeline.get("settings", {}).get("duration", 0.0), 4)
     pts.discard(end)
     return sorted(pts)
+
+
+def picture_spans(timeline: dict) -> list[dict]:
+    """Split the output into spans that each show one source picture (or nothing).
+
+    Overlay clips sit on top of the main track (later overlays on top of earlier
+    ones); during a transition overlap the incoming main clip wins, as in
+    :func:`output_to_source`. Spans with no clip are gaps (render shows black).
+    Expects a normalized timeline. Returns
+    ``[{"start", "end", "clip", "media", "src_in", "speed"}]`` with ``clip`` = None for gaps.
+    """
+    clips = timeline.get("clips", [])
+    end = timeline.get("settings", {}).get("duration")
+    if end is None:
+        end = max((c["at"] + clip_duration(c) for c in clips), default=0.0)
+    edges = {0.0, round(end, 6)}
+    for c in clips:
+        edges.add(round(c["at"], 6))
+        edges.add(round(c["at"] + clip_duration(c), 6))
+    edges = sorted(e for e in edges if 0.0 <= e <= end + EPS)
+
+    def visible(t: float) -> dict | None:
+        hit = None
+        for track in ("main", "overlay"):          # overlays are checked last, so they win
+            for c in clips:
+                if c.get("track", "main") == track and c["at"] - EPS <= t < c["at"] + clip_duration(c) - EPS:
+                    hit = c
+        return hit
+
+    spans: list[dict] = []
+    for a, b in zip(edges, edges[1:]):
+        if b - a <= EPS:
+            continue
+        c = visible((a + b) / 2)
+        if spans and spans[-1]["clip"] == (c["id"] if c else None) and abs(spans[-1]["end"] - a) < EPS:
+            spans[-1]["end"] = b                     # same picture continues across an unrelated edge
+            continue
+        if c is None:
+            spans.append({"start": a, "end": b, "clip": None, "media": None, "src_in": 0.0, "speed": 1.0})
+        else:
+            sp = c.get("speed", 1.0)
+            spans.append({"start": a, "end": b, "clip": c["id"], "media": c["media"],
+                          "src_in": round(c["in"] + (a - c["at"]) * sp, 6), "speed": sp})
+    return spans
