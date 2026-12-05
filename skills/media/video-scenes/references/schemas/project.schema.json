@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/project.schema.json",
+  "title": "project",
+  "description": "Brief and settings for one edit. Written by vlog-director (gate 0), read by everyone.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "brief": {
+      "type": "string",
+      "description": "One-line brief from the user: topic, mood, audience."
+    },
+    "title": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string",
+      "description": "Spoken language hint: 'auto' or a BCP-47 code (zh, en, ja ...).",
+      "default": "auto"
+    },
+    "caption_script": {
+      "type": "string",
+      "description": "Output script for Chinese captions.",
+      "enum": [
+        "zh-Hant",
+        "zh-Hans",
+        "none"
+      ],
+      "default": "zh-Hant"
+    },
+    "strategy": {
+      "enum": [
+        "auto",
+        "talk",
+        "visual"
+      ],
+      "default": "auto"
+    },
+    "target_duration": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Target output length in seconds."
+    },
+    "glossary": {
+      "type": "array",
+      "description": "Proper nouns fed to the speech model as hints and used to fix captions.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "term"
+        ]
+      }
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "fps": {
+          "type": "number"
+        },
+        "loudness_lufs": {
+          "type": "number"
+        }
+      }
+    },
+    "style": {
+      "type": "object",
+      "description": "Brand look: fonts, colours, caption style name.",
+      "additionalProperties": true
+    }
+  },
+  "required": [
+    "version",
+    "brief"
+  ]
+}

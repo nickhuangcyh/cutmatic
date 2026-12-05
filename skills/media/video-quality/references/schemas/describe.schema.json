@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/describe.schema.json",
+  "title": "describe",
+  "description": "What each candidate shot shows. Written by video-describe.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "media": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]+$"
+    },
+    "method": {
+      "type": "string"
+    },
+    "shots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "shot": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]+$"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "mood": {
+            "type": "string"
+          },
+          "shot_type": {
+            "enum": [
+              "establishing",
+              "wide",
+              "medium",
+              "closeup",
+              "detail",
+              "pov",
+              "selfie",
+              "talking",
+              "other"
+            ]
+          },
+          "highlight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "How strong this shot is as footage (0 dull, 1 a must-use)."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "shot",
+          "summary",
+          "highlight"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "media",
+    "shots"
+  ]
+}

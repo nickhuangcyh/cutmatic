@@ -11,6 +11,8 @@ Creates (default: tests/fixtures/out/footage/):
   bad_loud.mp4      3s clipping square wave (qc must flag it)
   DJI_20260402101500_0007_D.MP4  4s 10-bit HEVC, flat low-saturation image (should guess dlogm)
   hlg_phone.mov     3s 10-bit HEVC tagged HLG / BT.2020 (should guess hlg)
+  bad_blur.mp4      4s heavily defocused (quality must reject: blurry)
+  bad_shaky.mp4     4s with per-frame random jitter (quality must reject: shaky)
   script.txt        the exact text spoken in cam_a_talk.mp4 (ground truth for CER)
 """
 
@@ -96,6 +98,13 @@ def main() -> None:
        "-color_primaries", "bt2020", "-color_trc", "arib-std-b67", "-colorspace", "bt2020nc",
        "-x265-params", "log-level=error:colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc",
        "-metadata", "creation_time=2026-04-02T10:30:00Z", str(out / "hlg_phone.mov"))
+    # Natural-ish texture: zoomed mandelbrot detail + noise, so focus measures behave like real footage.
+    tex = "mandelbrot=size=1920x1080:rate=30:start_scale=0.02:end_scale=0.02,noise=alls=12:allf=t"
+    ff("-f", "lavfi", "-i", tex, "-f", "lavfi", "-i", "anoisesrc=amplitude=0.03:duration=4", "-t", "4",
+       "-vf", "gblur=sigma=14", *v, "-metadata", "creation_time=2026-04-02T11:00:00Z", str(out / "bad_blur.mp4"))
+    ff("-f", "lavfi", "-i", tex, "-f", "lavfi", "-i", "anoisesrc=amplitude=0.03:duration=4", "-t", "4",
+       "-vf", "crop=1600:900:'160+120*(random(1)-0.5)':'90+80*(random(2)-0.5)',scale=1920:1080", *v,
+       "-metadata", "creation_time=2026-04-02T11:05:00Z", str(out / "bad_shaky.mp4"))
     print(f"fixtures written to {out}")
 
 
