@@ -15,6 +15,8 @@
 | Skill | 說明 |
 | --- | --- |
 | [`video-ingest`](video-ingest) | 素材建檔：讀取每支素材的長度、幀率、旋轉、拍攝時間、GPS、機型，判讀色彩模式（Rec.709 / HLG / D-Log M），並產生 720p proxy |
+| [`video-scenes`](video-scenes) | 鏡頭切分：偵測切點、把長鏡頭切成小段，產生每個鏡頭的關鍵幀與有標籤的縮圖總覽 |
+| [`video-quality`](video-quality) | 技術品質預篩：替每個鏡頭的清晰度、晃動、曝光評分並偵測人臉，標出不能用的鏡頭與長鏡頭中最好的片段 |
 
 ## 自動剪輯 Vlog 套件（開發中）
 

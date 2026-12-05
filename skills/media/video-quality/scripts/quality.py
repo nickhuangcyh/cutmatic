@@ -45,7 +45,11 @@ def lap_var(gray, grid: int = 4) -> float:
     """
     import cv2
     import numpy as np
-    lap = cv2.Laplacian(gray, cv2.CV_64F)
+    # Contrast-normalise first (1st-99th percentile -> 0..255), so flat log footage and hazy
+    # scenes are judged on focus, not on how much contrast the picture has.
+    lo, hi = np.percentile(gray, (1, 99))
+    norm = (gray.astype(np.float64) - lo) * (255.0 / max(hi - lo, 8.0))
+    lap = cv2.Laplacian(np.clip(norm, 0, 255), cv2.CV_64F)
     h, w = lap.shape
     tiles = [lap[r * h // grid:(r + 1) * h // grid, c * w // grid:(c + 1) * w // grid].var()
              for r in range(grid) for c in range(grid)]
@@ -214,7 +218,8 @@ def process(media: dict, root: str, min_score: float, min_len: float) -> tuple[s
     write_json(ws.analysis(media["id"]) / "quality.json", {
         "version": 1, "media": media["id"], "source": media.get("proxy") or media["path"],
         "scenes_fingerprint": scenes_p.stat().st_mtime_ns,
-        "thresholds": {"min_score": min_score, "min_len": min_len, **{f"w_{k}": v for k, v in WEIGHTS.items()}},
+        "thresholds": {"min_score": min_score, "min_shot_len": 1.0, "best_range_len": min_len,
+                       **{f"w_{k}": v for k, v in WEIGHTS.items()}},
         "shots": shots}, schema="quality")
     return media["id"], len(shots), usable, None
 
