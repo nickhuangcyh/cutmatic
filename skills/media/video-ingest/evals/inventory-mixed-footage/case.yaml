@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: inventory-mixed-footage
+expected_outcome: |
+  A catalogue of every clip exists in .edit/media/index.json and validates against the media-index schema.
+  The DJI 10-bit flat clip is identified as D-Log M (or log) and the phone HLG clip as HLG; the portrait
+  phone clip is recognised as rotated. 720p proxies exist for every video. The reply to the user summarises
+  clip count, total minutes, days, cameras and which clips need colour work, and flags that the D-Log M
+  guess should be confirmed. Original files are untouched.
+context:
+  scaffold_script: place-files.sh

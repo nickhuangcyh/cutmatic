@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: inventory-without-proxies
+expected_outcome: |
+  An inventory with duration and fps per clip is produced (in .edit/media/index.json and summarised in the reply),
+  the two clips without capture metadata (bad_black, bad_loud) are called out, and no proxy or other
+  transcoded video file is created anywhere.
+context:
+  scaffold_script: place-files.sh

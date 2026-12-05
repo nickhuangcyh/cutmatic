@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install ffmpeg and TTS (for fixtures)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
+      - name: Shared copies are in sync
+        run: python3 tools/sync_shared.py --check
+      - name: SKILL.md files are valid
+        run: python3 tools/validate_skills.py
+      - name: Lint
+        run: uv run --group dev ruff check .
+      - name: Unit tests
+        run: uv run --group dev pytest -q
+      - name: Skills are discoverable by npx skills
+        run: npx -y skills add ./ --list
