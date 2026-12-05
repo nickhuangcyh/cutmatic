@@ -13,6 +13,8 @@ Creates (default: tests/fixtures/out/footage/):
   hlg_phone.mov     3s 10-bit HEVC tagged HLG / BT.2020 (should guess hlg)
   bad_blur.mp4      4s heavily defocused (quality must reject: blurry)
   bad_shaky.mp4     4s with per-frame random jitter (quality must reject: shaky)
+  talk_zh.mp4       Mandarin speech with a retake (macOS only: needs the zh_TW `say` voice)
+  script_zh.txt     the exact text spoken in talk_zh.mp4
   script.txt        the exact text spoken in cam_a_talk.mp4 (ground truth for CER)
 """
 
@@ -26,6 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared" / "py"))
 from editkit import ffmpeg  # noqa: E402
 
+SCRIPT_ZH = "大家好，今天我們要去爬七星山。今天我們要去爬七星山，天氣非常好，我們出發吧。"
 SCRIPT_EN = "Today we are walking to the old temple in Kyoto. The weather is perfect and the street is quiet."
 
 
@@ -105,6 +108,19 @@ def main() -> None:
     ff("-f", "lavfi", "-i", tex, "-f", "lavfi", "-i", "anoisesrc=amplitude=0.03:duration=4", "-t", "4",
        "-vf", "crop=1600:900:'160+120*(random(1)-0.5)':'90+80*(random(2)-0.5)',scale=1920:1080", *v,
        "-metadata", "creation_time=2026-04-02T11:05:00Z", str(out / "bad_shaky.mp4"))
+    zh_wav = out / "_speech_zh.wav"
+    if shutil.which("say") and "zh_TW" in subprocess.run(["say", "-v", "?"], capture_output=True, text=True).stdout:
+        # The retake: say the first sentence, pause, then the full line again.
+        aiff = zh_wav.with_suffix(".aiff")
+        subprocess.run(["say", "-v", "Meijia", "-o", str(aiff), SCRIPT_ZH.replace("。", "。[[slnc 900]]")], check=False)
+        if not aiff.exists() or aiff.stat().st_size == 0:
+            subprocess.run(["say", "-v", "Flo (中文（台灣）)", "-o", str(aiff), SCRIPT_ZH], check=True)
+        ff("-i", str(aiff), "-ar", "48000", "-ac", "1", str(zh_wav))
+        aiff.unlink()
+        ff("-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=30", "-i", str(zh_wav), "-shortest", *v,
+           "-metadata", "creation_time=2026-04-02T11:10:00Z", str(out / "talk_zh.mp4"))
+        zh_wav.unlink()
+        (out / "script_zh.txt").write_text(SCRIPT_ZH + "\n", encoding="utf-8")
     print(f"fixtures written to {out}")
 
 
