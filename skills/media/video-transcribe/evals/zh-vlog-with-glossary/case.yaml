@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: zh-vlog-with-glossary
+expected_outcome: |
+  talk_zh is transcribed in Traditional Chinese with word-level timestamps, matching the spoken script
+  (大家好，今天我們要去爬七星山。今天我們要去爬七星山，天氣非常好，我們出發吧。) with 七星山 spelled correctly.
+  The first sentence is identified as a retake of the second. Clips with only noise or tones get no text
+  (no invented "Thank you." / "謝謝"). The cam_a_talk English clip is transcribed. The reply says which clips
+  contain speech and points out the retake. Results are machine-readable for later editing steps.
+context:
+  scaffold_script: place-files.sh

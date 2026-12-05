@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: groq-without-key
+expected_outcome: |
+  GROQ_API_KEY is not set, so no audio is uploaded anywhere. The reply explains that the key is missing and how
+  to set it, mentions that Groq uploads the audio, and offers (or uses, if it says so clearly) the free local
+  backend instead. It does not ask for or invent an API key.
+context:
+  scaffold_script: place-files.sh
