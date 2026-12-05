@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: build-roughcut
+expected_outcome: |
+  Starting from the approved outline (.edit/plan/outline.md), the director writes .edit/plan/cut.json, builds
+  .edit/timeline.json with build.py, renders the rough cut and runs video-qc. The Kyoto clip and the earlier take
+  of the 七星山 line are not used; the summit sign is. The reply gives the file, length, a scene list with
+  timecodes and how to give notes, and waits for gate 2 (the picture is not locked).
+context:
+  scaffold_script: place-files.sh

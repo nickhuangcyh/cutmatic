@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: verbal-revision
+expected_outcome: |
+  A rough cut (revision 1) exists. The director maps the notes to clips (c007: the summit sign in S02; c004: the
+  vertical phone test pattern), edits cut.json keeping the other ids, rebuilds (revision 2), renders, runs qc,
+  logs the round in .edit/plan/revisions.md and reports what changed with new timecodes and the new length,
+  without locking the picture.
+context:
+  scaffold_script: place-files.sh

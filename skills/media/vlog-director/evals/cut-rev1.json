@@ -1,0 +1,15 @@
+{
+ "version": 1, "strategy": "visual", "target_duration": 25,
+ "scenes": [
+  {"id": "S00", "title": "精彩預告", "purpose": "hook", "items": [
+   {"shot": "summit_sign:s002", "len": 1.5, "why": "山頂招牌一閃"},
+   {"say": ["talk_zh:s0001"], "max_len": 2.9, "why": "「今天我們要去爬七星山」"}]},
+  {"id": "S01", "title": "出發", "purpose": "where we go", "items": [
+   {"say": ["talk_zh:s0001"], "why": "開場（後一個 take）"},
+   {"shot": "phone_vert:s001", "len": 2.0, "why": "沿途畫面"},
+   {"shot": "cam_b_broll:s002", "len": 3.0, "why": "沿途畫面", "transition": "xfade"},
+   {"shot": "summit_sign:s001", "len": 2.5, "why": "快到山頂"}]},
+  {"id": "S02", "title": "山頂", "purpose": "arrival", "items": [
+   {"shot": "summit_sign:s002", "len": 2.0, "why": "七星山主峰招牌", "in": 0.2, "out": 2.2}]}
+ ]
+}

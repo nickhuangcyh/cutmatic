@@ -1,0 +1,140 @@
+"""video-route-map: GPX geometry, legs, climb, GPX checks, overlay drawing (no GPU, no network)."""
+
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "skills" / "media" / "video-route-map" / "scripts"))
+gpx = pytest.importorskip("gpx")
+terrain = pytest.importorskip("terrain")
+
+LAT0, LON0 = 25.17, 121.53
+
+
+def make_gpx(tmp_path, track, wpts, name="測試步道（A－B）", times=None):
+    pts = "".join(
+        f'<trkpt lat="{la:.6f}" lon="{lo:.6f}"><ele>{e}</ele>{f"<time>{times[i]}</time>" if times else ""}</trkpt>'
+        for i, (la, lo, e) in enumerate(track))
+    wp = "".join(f'<wpt lat="{la:.6f}" lon="{lo:.6f}"><ele>{e}</ele><name>{n}</name></wpt>' for n, la, lo, e in wpts)
+    p = tmp_path / "t.gpx"
+    p.write_text(f'<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">'
+                 f'<metadata><name>{name}</name></metadata>{wp}<trk><trkseg>{pts}</trkseg></trk></gpx>', encoding="utf-8")
+    return p
+
+
+def test_parse_and_frame_roundtrip(tmp_path):
+    p = make_gpx(tmp_path, [(LAT0, LON0, 500), (LAT0 + 0.01, LON0, 600)], [("A", LAT0, LON0, 500)])
+    g = gpx.parse(p)
+    assert g["name"] == "測試步道（A－B）" and len(g["track"]) == 2 and g["waypoints"][0]["name"] == "A"
+    fr = gpx.frame_for(g["track"])
+    x, y = fr.xy(LAT0 + 0.01, LON0)
+    assert y == pytest.approx(556, rel=0.01)    # half of 0.01° latitude ≈ 556 m north of the centre
+    assert fr.latlon(x, y) == pytest.approx((LAT0 + 0.01, LON0))
+
+
+def test_smooth_path_is_evenly_spaced_and_keeps_ends():
+    xy = [(0, 0), (100, 0), (100, 100), (200, 100)]
+    p = gpx.smooth_path(xy, step=5)
+    gaps = [math.dist(a, b) for a, b in zip(p, p[1:])]
+    assert p[0] == (0, 0) and math.dist(p[-1], (200, 100)) < 1e-6
+    assert max(gaps[:-1]) == pytest.approx(5, abs=0.05) and min(gaps[:-1]) == pytest.approx(5, abs=0.05)
+    assert gpx.cumulative(p)[-1] > 290          # corners rounded, but close to 300 m
+
+
+def test_nearest_in_order_never_goes_back_on_an_out_and_back():
+    path = [(float(i), 0.0) for i in range(11)] + [(float(10 - i), 0.5) for i in range(1, 11)]   # there and back
+    marks = [(0, 0), (10, 0), (2, 0.5)]
+    idx = [i for i, _ in gpx.nearest_in_order(path, marks)]
+    assert idx == [0, 10, 18]                   # the third mark matches the way back, not index 2
+
+
+def test_climb_ignores_small_wiggles_and_corrected_profile_hits_waypoints():
+    up, down = gpx.climb([100, 102, 101, 103, 150, 148, 120])
+    assert (up, down) == (50, 30)
+    dist = [0, 100, 200, 300]
+    prof = gpx.corrected_profile(dist, [800, 900, 950, 900], [(0, 820), (2, 985)])
+    assert prof[0] == 820 and prof[2] == 985 and prof[1] == pytest.approx(900 + 27.5)
+    assert prof[3] == pytest.approx(935)        # beyond the last waypoint: its correction holds
+
+
+def test_tile_math_roundtrip():
+    x, y = terrain.tile_xy(25.1769, 121.5218, 14)
+    assert (int(x), int(y)) == (13722, 7007)
+    assert terrain.tile_latlon(x, y, 14) == pytest.approx((25.1769, 121.5218), abs=1e-9)
+
+
+@pytest.fixture
+def hill(monkeypatch):
+    """Fake elevation tiles: a 1000 m cone at the summit point, 400 m around it."""
+    sx, sy = terrain.tile_xy(LAT0 + 0.005, LON0 + 0.005, 14)
+
+    def fake_fetch(z, x, y, cache, url=None):
+        cols = x + (np.arange(256) + 0.5) / 256
+        rows = y + (np.arange(256) + 0.5) / 256
+        C, R = np.meshgrid(cols, rows)
+        d = np.hypot((C - sx) * 2400, (R - sy) * 2400)       # ~m at z14
+        return (400 + np.clip(600 - d * 0.6, 0, None)).astype(np.float32)
+    monkeypatch.setattr(terrain, "fetch", fake_fetch)
+
+
+def test_build_model_legs_stats_and_warnings(tmp_path, hill):
+    route = pytest.importorskip("route")
+    from editkit.paths import Workspace
+    track = [(LAT0 + k * 0.0005, LON0 + k * 0.0005, 0) for k in range(21)]      # straight line over the hill
+    wpts = [("起點", LAT0, LON0, 400), ("山頂", LAT0 + 0.005, LON0 + 0.005, 1000),
+            ("終點", LAT0 + 0.01, LON0 + 0.01, 700)]                           # 終點 really is ~400 m
+    g = make_gpx(tmp_path, track, wpts)
+    ws = Workspace(tmp_path)
+    m = route.build_model(ws, g, None)
+    assert [leg["id"] for leg in m["legs"]] == ["route-01", "route-02"]
+    assert m["legs"][0]["from"] == "起點" and m["legs"][1]["to"] == "終點"
+    assert m["legs"][0]["up"] == pytest.approx(600, abs=40) and m["legs"][0]["down"] < 20
+    assert m["title"] == "測試步道"
+    assert any("終點" in w and "misplaced" in w for w in m["warnings"])
+    assert any("drawn rather than recorded" in w for w in m["warnings"])
+    assert not any("山頂" in w for w in m["warnings"])
+    with pytest.raises(SystemExit, match="not in the GPX"):
+        route.build_model(ws, g, ["起點", "沒有這個"])
+    with pytest.raises(SystemExit, match="before"):
+        route.build_model(ws, g, ["山頂", "起點"])
+
+
+def test_slipped_summit_waypoint_is_moved_onto_the_track(tmp_path, hill):
+    route = pytest.importorskip("route")
+    from editkit.paths import Workspace
+    track = [(LAT0 + k * 0.0005, LON0 + k * 0.0005, 0) for k in range(21)]
+    wpts = [("起點", LAT0, LON0, 400), ("山頂", LAT0 + 0.0025, LON0 + 0.005, 1000),   # ~280 m south, on the slope
+            ("終點", LAT0 + 0.01, LON0 + 0.01, 400)]
+    ws = Workspace(tmp_path)
+    m = route.build_model(ws, make_gpx(tmp_path, track, wpts), None)
+    top = m["waypoints"][1]
+    assert top["moved_from"]["distance"] == pytest.approx(280, abs=40)
+    assert top["lat"] == pytest.approx(LAT0 + 0.005, abs=0.0004) and top["off_track"] < 10
+    assert any("山頂" in w and "moved it" in w for w in m["warnings"])
+    assert m["legs"][0]["distance"] == pytest.approx(m["legs"][1]["distance"], rel=0.1)   # split at the real top
+    kept = route.build_model(ws, make_gpx(tmp_path, track, wpts), None, snap=False)
+    assert "moved_from" not in kept["waypoints"][1]
+    assert any("山頂" in w and "misplaced" in w for w in kept["warnings"])
+
+
+def test_overlay_draws_card_labels_and_profile():
+    ov = pytest.importorskip("overlay")
+    from editkit import fonts
+    route = {"dist": [0, 500, 1000], "elev": [400, 1000, 700], "elev_range": (350, 1050),
+             "waypoints": [{"name": "起點", "dist": 0}, {"name": "山頂", "dist": 500}]}
+    hud = ov.Overlay(640, 360, fonts.any_font(), route, "zh")
+    st = {"card": {"line1": "測試", "title": "起點 → 山頂", "stats": "0.5 km", "alpha": 1.0, "dx": 0},
+          "progress": {"d_head": 250, "d_leg0": 0}, "head_elev": 700,
+          "labels": [{"x": 300, "y": 200, "name": "山頂", "elev": "1,000 m", "alpha": 1, "emphasis": True, "pulse": 0.5},
+                     {"x": 320, "y": 5, "name": "off the top", "elev": "", "alpha": 1, "emphasis": False}]}
+    img = hud.draw(st)
+    assert img.size == (640, 360)
+    a = np.asarray(img)[..., 3]
+    assert a[20:60, 20:120].max() > 100        # title card
+    assert a[300:340, 200:600].max() > 100     # bottom panel
+    frame = np.zeros((360, 640, 3), np.uint8)
+    out = ov.composite(frame, img, ov.vignette_mask(640, 360))
+    assert out.shape == (360, 640, 3) and out[30:50, 30:100].mean() > 0

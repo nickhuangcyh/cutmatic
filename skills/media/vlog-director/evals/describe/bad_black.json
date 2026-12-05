@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "media": "bad_black",
+  "method": "agent-vision",
+  "scenes_signature": "fb78a41ddbb9",
+  "updated_at": "2026-12-05T12:07:10+00:00",
+  "shots": [
+    {
+      "shot": "bad_black:s001",
+      "highlight": 0.05,
+      "summary": "彩條測試畫面，無聲",
+      "subject": "彩條測試畫面",
+      "action": "靜態",
+      "mood": "中性",
+      "shot_type": "other",
+      "tags": [
+        "color bars",
+        "test pattern"
+      ]
+    },
+    {
+      "shot": "bad_black:s003",
+      "highlight": 0.05,
+      "summary": "彩條測試畫面，接在黑畫面之後，無聲",
+      "subject": "彩條測試畫面",
+      "action": "靜態",
+      "mood": "中性",
+      "shot_type": "other",
+      "tags": [
+        "color bars",
+        "test pattern"
+      ]
+    }
+  ]
+}

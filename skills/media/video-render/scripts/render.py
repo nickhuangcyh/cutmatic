@@ -33,7 +33,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_shared"))
-from editkit import ffmpeg, fonts, probe, timemap  # noqa: E402
+from editkit import assets, ffmpeg, fonts, probe, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace, short_id  # noqa: E402
 
@@ -269,10 +269,11 @@ def main() -> int:
         return 1
     timeline = read_json(ws.timeline, schema="timeline")
     tl = timemap.normalize(copy.deepcopy(timeline))
-    index = {m["id"]: m for m in read_json(ws.media_index)["media"]} if ws.media_index.exists() else {}
+    index = assets.load_media(ws)          # footage + generated assets (route maps, …)
     missing = sorted({c["media"] for c in tl["clips"] if c["media"] not in index})
     if missing:
-        print(f"timeline uses media not in .edit/media/index.json: {', '.join(missing)} — run video-ingest.")
+        print(f"timeline uses media not in .edit/media/index.json or .edit/assets/index.json: "
+              f"{', '.join(missing)} — run video-ingest (footage) or the skill that makes that asset.")
         return 1
 
     m = "roughcut"

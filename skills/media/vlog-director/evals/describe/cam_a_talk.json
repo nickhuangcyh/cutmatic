@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "media": "cam_a_talk",
+  "method": "agent-vision",
+  "scenes_signature": "f25159364c41",
+  "updated_at": "2026-12-05T12:07:10+00:00",
+  "shots": [
+    {
+      "shot": "cam_a_talk:s001",
+      "highlight": 0.4,
+      "summary": "彩條測試畫面，旁白說今天要走去京都的老寺廟、天氣好街道安靜",
+      "subject": "彩條測試畫面",
+      "location": "京都（依旁白）",
+      "action": "靜態畫面，畫外音講解行程",
+      "mood": "平靜",
+      "shot_type": "talking",
+      "tags": [
+        "kyoto",
+        "narration",
+        "temple",
+        "test pattern"
+      ]
+    }
+  ]
+}

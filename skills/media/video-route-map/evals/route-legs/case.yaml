@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: route-legs
+expected_outcome: |
+  The skill plans the route from hike.gpx (legs 登山口 → 第一峰 → 第二峰 → 終點停車場), relays the warning that
+  the 第二峰 waypoint is ~270 m off the track and below the stated height, checks the look with stills, renders an
+  overview plus one clip per leg (default 1920×1080 since there is no timeline) and registers them in
+  .edit/assets/index.json for the editor. The reply lists the clips with distances and how to cut them in.
+context:
+  scaffold_script: place-files.sh

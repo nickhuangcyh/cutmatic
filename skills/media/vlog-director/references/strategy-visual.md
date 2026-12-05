@@ -1,0 +1,31 @@
+# Visual-driven strategy
+
+For episodes carried by places and atmosphere (speech < ~40% of usable footage, or the
+user wants a cinematic travel film): the sequence of images is the spine; talking is
+punctuation. Music comes later (Phase 2) — cut with a steady rhythm in mind now.
+
+## Building the sequence
+1. Keep chronological order by group (day → place). Each place becomes a scene with a
+   short arc: establishing (where) → details (what it is like) → the vlogger in it →
+   the standout shot.
+2. Pick by highlight first, then variety of shot type and subject. Prefer steady shots;
+   use video-quality's best range (build.py does by default).
+3. Shot lengths 2–4 s (establishing up to 5 s, details 1.5–2.5 s). Pans and walks need
+   their movement to finish — give them 3–5 s.
+4. Speech: only the lines that carry meaning or emotion (an arrival, a reaction, a short
+   explanation of a place) as speech items; 2–4 per scene at most.
+
+## Teaser
+Open with ~10 s of the strongest images (and one or two short reactions with `max_len`),
+cut fast — 1–2 s each — before the first establishing shot. See cut-format.md, "Teaser".
+
+## Rhythm and transitions
+- Cut on movement or at the end of a gesture; vary lengths so it doesn't feel mechanical.
+- Use `xfade` for time passing (day → evening, place → place); cuts within a place.
+- Speed 2× works for repetitive walking (mute it).
+- A scene of 30–60 s per place keeps a 10-minute film moving; long trips make scenes
+  shorter, not the film endless.
+
+## Sound
+Picture items keep natural sound at -6 dB (`ambience`) so the rough cut isn't silent;
+music and the final mix replace most of it after the captions gate.

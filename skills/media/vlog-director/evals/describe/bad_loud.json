@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "media": "bad_loud",
+  "method": "agent-vision",
+  "scenes_signature": "d0c69549e3b0",
+  "updated_at": "2026-12-05T12:07:10+00:00",
+  "shots": [
+    {
+      "shot": "bad_loud:s001",
+      "highlight": 0.05,
+      "summary": "彩條測試畫面，無語音",
+      "subject": "彩條測試畫面",
+      "action": "靜態",
+      "mood": "中性",
+      "shot_type": "other",
+      "tags": [
+        "color bars",
+        "test pattern"
+      ]
+    }
+  ]
+}
