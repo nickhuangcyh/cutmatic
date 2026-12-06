@@ -31,13 +31,21 @@ STOCK_PHRASES = {
 }
 
 FILLERS = {
-    "zh": {"嗯", "呃", "啊", "欸", "誒", "哦", "喔", "噢", "那個", "那个", "就是", "然後", "然后", "對", "对"},
+    "zh": {"嗯", "呃", "欸", "誒", "額", "额", "那個", "那个", "就是", "然後", "然后", "對", "对"},
     "en": {"um", "uh", "erm", "er", "ah", "hmm", "mm", "like", "you know"},
     "ja": {"えーと", "えっと", "あの", "その", "えー", "まあ"},
 }
 # Fillers that are also real words: only count them when they stand alone as a whole segment
-# or repeat — "就是這裡" is not a filler.
-_WEAK_FILLERS = {"就是", "然後", "然后", "對", "对", "like", "you know", "その", "まあ"}
+# or repeat — "就是這裡", "那個步道" are not fillers.
+_WEAK_FILLERS = {"那個", "那个", "就是", "然後", "然后", "對", "对", "like", "you know", "その", "まあ"}
+# Sentence particles carry the speaker's tone ("這邊超陡啊", "好喔") — cutting them out of the
+# audio leaves an audible jump. They are fillers only as a hesitation: a segment on their own,
+# or opening one with a pause after.
+PARTICLES = {"啊", "阿", "哦", "喔", "噢", "耶", "啦", "呀", "吧", "欸"}
+PARTICLE_PAUSE = 0.3
+# A repeated CJK character said in one breath is a word ("散步步道", "走走", "慢慢"), not a
+# stutter; a restart has a gap ("我… 我們") or comes three times ("我我我").
+STUTTER_GAP = 0.2
 
 _PUNCT = re.compile(r"[\s\W_]+", re.UNICODE)
 
@@ -188,22 +196,32 @@ def lang_key(language: str) -> str:
 
 
 def flag_segments(segments: list[dict], language: str, low_conf: float = 0.45) -> None:
-    """Add `flags` and per-word `filler` / `stutter` markers in place."""
+    """Add `flags` and per-word `filler` / `stutter` markers in place.
+
+    The flags decide what an editor cuts out of the audio, so they lean towards keeping:
+    a missed stutter is a small blemish, a wrongly cut syllable is a jump in the voice."""
     fillers = FILLERS.get(lang_key(language), set()) | FILLERS["en"]
     for seg in segments:
         flags = set(seg.get("flags", []))
         words = seg.get("words", [])
         nt = [norm(w["text"]) for w in words]
+        spoken = [k for k, x in enumerate(nt) if x]
         for i, w in enumerate(words):
             t = nt[i]
             if not t:
                 continue
-            alone = len([x for x in nt if x]) == 1
+            alone = len(spoken) == 1
             repeated = (i > 0 and nt[i - 1] == t) or (i + 1 < len(nt) and nt[i + 1] == t)
-            if t in fillers and (t not in _WEAK_FILLERS or alone or repeated):
+            if t in PARTICLES:
+                nxt = next((words[k] for k in spoken if k > i), None)
+                opens = i == spoken[0] and nxt is not None and _gap(w, nxt) >= PARTICLE_PAUSE
+                if alone or opens:
+                    w["filler"] = True
+                    flags.add("filler")
+            elif t in fillers and (t not in _WEAK_FILLERS or alone or repeated):
                 w["filler"] = True
                 flags.add("filler")
-            elif i > 0 and t == nt[i - 1] and len(t) <= 4:
+            elif i > 0 and t == nt[i - 1] and len(t) <= 4 and _is_stutter(words, nt, i):
                 w["stutter"] = True
                 flags.add("stutter")
         probs = [w.get("prob") for w in words if w.get("prob") is not None]
@@ -211,6 +229,25 @@ def flag_segments(segments: list[dict], language: str, low_conf: float = 0.45) -
             flags.add("low_confidence")
         if flags:
             seg["flags"] = sorted(flags)
+
+
+def _gap(a: dict, b: dict) -> float:
+    return float(b.get("start", 0)) - float(a.get("end", 0))
+
+
+def _is_cjk(t: str) -> bool:
+    return any("\u3040" <= ch <= "\u9fff" or "\uac00" <= ch <= "\ud7af" for ch in t)
+
+
+def _is_stutter(words: list[dict], nt: list[str], i: int) -> bool:
+    """words[i] repeats words[i-1]. Latin: always a stutter ("the the"). CJK: only with a gap
+    or a third time — otherwise it is reduplication or the inside of a word."""
+    t = nt[i]
+    if not _is_cjk(t):
+        return True
+    if _gap(words[i - 1], words[i]) >= STUTTER_GAP:
+        return True
+    return (i > 1 and nt[i - 2] == t) or (i + 1 < len(nt) and nt[i + 1] == t)
 
 
 def flag_retakes(segments: list[dict], window: float = 90.0, threshold: float = 0.6, min_chars: int = 4) -> None:

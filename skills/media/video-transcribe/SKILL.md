@@ -49,8 +49,16 @@ transcription happens **once, on the raw clips**, with full context.
 - `segments[]`: sentence-sized units (split at 。！？, pauses and long runs, independent of
   the backend) — `id` (`<media>:sNNNN`), `start`/`end` in **source seconds**, `text`,
   `words[]` (`id` = `<media>:wNNNNN`, `start`, `end`, `text`, `prob`), optional `flags`:
-  - `filler` — 嗯/呃/那個/um/uh…; the word itself also carries `"filler": true`.
-  - `stutter` — a word repeated immediately ("我 我 我們").
+  - `filler` — 嗯/呃/欸/um/uh…; the word itself also carries `"filler": true`. Words that
+    are also real words (那個 就是 然後 對) count only alone or repeated. Sentence particles
+    (啊 喔 耶 啦 吧…) are the speaker's tone ("這邊超陡啊") and count only as a hesitation —
+    a segment on their own, or opening one with a pause after.
+  - `stutter` — a restart: a word repeated after a gap or three times ("我… 我們", "我我我們");
+    Latin words repeated at all ("the the"). A Chinese character repeated in one breath is
+    a word, not a stutter ("散步步道", "走走看", "遠遠的").
+
+  These flags decide what the editor cuts out of the audio, so they lean towards keeping: a
+  stutter left in is a small blemish, a syllable cut by mistake is an audible jump.
   - `retake_candidate` — an earlier attempt at a line said again later (possibly in the
     next clip); `retake_of` points at the later segment. Editors keep the last take.
   - `low_confidence` — average word probability under 0.45; worth a listen.

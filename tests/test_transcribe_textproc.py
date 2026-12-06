@@ -40,14 +40,42 @@ def test_hallucinations():
     assert not textproc.is_hallucination(seg("OK 我們走", [0.9, 0.9]), expect_cjk=True)
 
 
+def _words(spec):
+    """spec: (text, start, end) -> transcript words."""
+    return [{"text": t, "start": a, "end": b} for t, a, b in spec]
+
+
 def test_fillers_and_stutter():
-    s = {"text": "嗯 我 我 們 就是 這裡", "words": [{"text": t, "start": 0, "end": 0.1} for t in
-                                               ["嗯", "我", "我", "們", "就是", "這裡"]]}
+    s = {"text": "嗯 我 我 們 就是 這裡", "words": _words([("嗯", 0, .2), ("我", .5, .6), ("我", .9, 1.0),
+                                                     ("們", 1.0, 1.1), ("就是", 1.2, 1.5), ("這裡", 1.5, 1.8)])}
     textproc.flag_segments([s], "zh")
     assert s["words"][0].get("filler")           # 嗯
-    assert s["words"][2].get("stutter")          # 我 我
+    assert s["words"][2].get("stutter")          # 我… 我們 (a restart after a gap)
     assert not s["words"][4].get("filler")       # 就是這裡 is not a filler
     assert set(s["flags"]) == {"filler", "stutter"}
+
+
+def test_sentence_particles_stay_unless_they_are_a_hesitation():
+    s = {"text": "這邊超陡啊", "words": _words([("這邊", 0, .3), ("超", .3, .5), ("陡", .5, .7), ("啊", .7, .9)])}
+    alone = {"text": "啊", "words": _words([("啊", 0, .4)])}
+    opener = {"text": "啊 我忘了", "words": _words([("啊", 0, .3), ("我", .8, .9), ("忘了", .9, 1.2)])}
+    said = {"text": "喔好", "words": _words([("喔", 0, .2), ("好", .25, .4)])}
+    that = {"text": "那個步道", "words": _words([("那個", 0, .3), ("步道", .3, .6)])}
+    textproc.flag_segments([s, alone, opener, said, that], "zh")
+    assert not s["words"][3].get("filler") and "flags" not in s
+    assert alone["words"][0].get("filler") and opener["words"][0].get("filler")
+    assert not said["words"][0].get("filler") and not that["words"][0].get("filler")
+
+
+def test_repeated_characters_in_one_breath_are_words_not_stutters():
+    walk = {"text": "散步步道", "words": _words([("散", 0, .2), ("步", .2, .4), ("步", .4, .6), ("道", .6, .8)])}
+    again = {"text": "繼續走走到", "words": _words([("繼續", 0, .4), ("走", .4, .6), ("走", .6, .8), ("到", .8, 1)])}
+    three = {"text": "我我我們", "words": _words([("我", 0, .1), ("我", .1, .2), ("我", .2, .3), ("們", .3, .4)])}
+    en = {"text": "the the road", "words": _words([("the", 0, .1), ("the", .1, .2), ("road", .2, .5)])}
+    textproc.flag_segments([walk, again, three, en], "zh")
+    assert "flags" not in walk and "flags" not in again
+    assert three["words"][1].get("stutter") and three["words"][2].get("stutter")
+    assert en["words"][1].get("stutter")
 
 
 def test_retake_keeps_last_take():
