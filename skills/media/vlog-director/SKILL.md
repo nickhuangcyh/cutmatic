@@ -17,6 +17,14 @@ share files in `<footage>/.edit/`.
    until approved, then the picture is locked.
 (Gates 3–4, captions and final, come with Phase 2.)
 
+**Work in the user's footage folder itself.** Run every skill with the footage folder as
+the current directory (or `--root` pointing at it), so `.edit/` sits next to the clips.
+Never set up the project in a temporary or scratch directory, even as a folder of
+symlinks. `.edit/` holds what the user approved: the outline, revisions, the picture lock.
+Temporary folders get wiped without warning, and re-creating approvals means re-running
+hours of analysis and asking the user again. If the folder is read-only or on a disk that
+may disappear, ask the user where the project should live before starting.
+
 ## 0. Where are we
 `uv run scripts/status.py` — shows which steps are done and what comes next. Use it when
 starting, and whenever you're unsure after a pause.
