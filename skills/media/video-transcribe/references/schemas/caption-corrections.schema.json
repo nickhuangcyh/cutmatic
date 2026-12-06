@@ -41,6 +41,13 @@
           },
           "at": {
             "type": "string"
+          },
+          "clips": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only where the words are heard in these timeline clips (set when a caption is removed: the same words may recur, e.g. in the teaser). Absent: wherever they are heard."
           }
         },
         "required": [

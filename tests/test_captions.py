@@ -230,3 +230,29 @@ def test_gate3_build_qc_user_fix_and_lock(tmp_path):
     r = _run(lock, "captions", root=tmp_path)
     assert r.returncode == 0, r.stdout
     assert json.loads((edit / "timeline.json").read_text(encoding="utf-8"))["lock"]["captions"] is True
+
+
+def test_removing_the_teaser_line_keeps_the_same_words_in_the_body(tmp_path):
+    edit = _project(tmp_path)
+    tl = json.loads((edit / "timeline.json").read_text(encoding="utf-8"))
+    tl["scenes"].insert(0, {"id": "S00", "title": "預告"})
+    tl["clips"] = [{"id": "c001", "scene": "S00", "media": "A", "in": 0.0, "out": 4.0},
+                   {"id": "c002", "scene": "S01", "media": "A", "in": 0.0, "out": 4.0}]
+    (edit / "timeline.json").write_text(json.dumps(tl), encoding="utf-8")
+    review = edit / "captions" / "review.md"
+    srt = edit / "captions" / "captions.srt"
+    assert _run(SCRIPTS / "captions.py", "build", root=tmp_path).returncode == 0
+    # a spelling fix in one place is a fix wherever those words are heard
+    review.write_text(review.read_text(encoding="utf-8").replace("竹峰", "主峰", 1), encoding="utf-8")
+    assert _run(SCRIPTS / "captions.py", "apply", "--by", "agent", root=tmp_path).returncode == 0
+    assert srt.read_text(encoding="utf-8").count("大屯山主峰") == 2
+    # removing the teaser line removes it there only, and the body line keeps its id
+    lines = review.read_text(encoding="utf-8").splitlines()
+    ids = [ln.split()[0] for ln in lines if ln.startswith("k")]
+    lines = [ln.split("|")[0] + "|" if ln.startswith(ids[0]) else ln for ln in lines]
+    review.write_text("\n".join(lines), encoding="utf-8")
+    r = _run(SCRIPTS / "captions.py", "apply", "--by", "user", root=tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert srt.read_text(encoding="utf-8").count("大屯山主峰") == 1
+    body = review.read_text(encoding="utf-8")
+    assert ids[0] not in body and f"{ids[1]} " in body and "大屯山主峰" in body

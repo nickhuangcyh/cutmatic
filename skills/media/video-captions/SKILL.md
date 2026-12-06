@@ -77,7 +77,10 @@ new or changed lines need review.
   Ids are kept across rebuilds — removing or splitting a line doesn't renumber the rest
   (a split's second half and new lines get the next free number), so ids the user already
   quoted still point at the same line.
-- `corrections.json` — fixes keyed by source word ids (`by: agent|user`, with history).
+- `corrections.json` — fixes keyed by source word ids (`by: agent|user`, with history). A
+  text fix applies wherever those words are heard — a teaser bite and its line in the body
+  are the same words, so fixing one fixes both. Clearing a line removes it only in that clip
+  (the fix gets `clips`), so dropping the teaser's caption leaves the body's.
 - `cues.json` — captions with output times, source word ids and clips (schema
   `references/schemas/captions.schema.json`).
 - `captions.srt` — the deliverable.

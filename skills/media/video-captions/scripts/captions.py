@@ -234,8 +234,13 @@ def apply(ws: Workspace, by: str) -> int:
         if new == c["text"]:
             continue
         changed += 1
-        same = next((i for i in items if i["words"] == c["words"]), None)
         stamp_now = now()
+        if not new:                           # removing a line removes it here only, not where
+            items.append({"id": f"x{next_n:04d}", "words": c["words"], "orig": c["text"], "text": "",
+                          "by": by, "at": stamp_now, "clips": c["clips"]})   # the same words recur
+            next_n += 1
+            continue
+        same = next((i for i in items if i["words"] == c["words"] and not i.get("clips")), None)
         if same:
             same.setdefault("history", []).append({"by": same["by"], "text": same["text"], "at": same.get("at", "")})
             same.update(text=new, by=by, at=stamp_now)

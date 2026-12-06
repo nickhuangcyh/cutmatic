@@ -122,15 +122,16 @@ def build_units(words: list[dict], corrections: list[dict], drop_fillers: bool =
     taken: dict[int, tuple[dict, int]] = {}      # word index -> (correction, start index)
     unmatched = []
     # newest first: a later fix of the same words wins
+    # A text fix applies wherever its words are heard (the same mishearing); one with `clips`
+    # (a removed caption) only where it was removed — the teaser and the body share words.
     for c in sorted(corrections, key=lambda c: c.get("at", ""), reverse=True):
-        hits = [i for i in find_occurrences(words, c["words"])
-                if not any(j in taken for j in range(i, i + len(c["words"])))]
-        if not hits:
-            if not any(w["id"] in c["words"] for w in words):
-                unmatched.append(c)
-            elif not find_occurrences(words, c["words"]):
-                unmatched.append(c)   # only part of its words are still in the cut
+        n = len(c["words"])
+        occ = [i for i in find_occurrences(words, c["words"])
+               if not c.get("clips") or any(words[j].get("clip") in c["clips"] for j in range(i, i + n))]
+        if not occ:
+            unmatched.append(c)       # its words (or the clip it was scoped to) left the cut
             continue
+        hits = [i for i in occ if not any(j in taken for j in range(i, i + n))]
         for i in hits:
             for j in range(i, i + len(c["words"])):
                 taken[j] = (c, i)
