@@ -124,6 +124,16 @@
         }
       },
       "additionalProperties": false
+    },
+    "music": {
+      "type": "object",
+      "description": "Music (music-library, vlog-director, audio-master).",
+      "properties": {
+        "library": {
+          "type": "string",
+          "description": "Absolute path of the user's music library folder."
+        }
+      }
     }
   },
   "required": [

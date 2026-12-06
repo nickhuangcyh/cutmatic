@@ -1,0 +1,449 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["numpy>=1.26", "librosa>=0.11", "jsonschema>=4.22"]
+# ///
+"""The user's music library: analyse it once, then find and fit tracks for a video.
+
+    uv run scripts/library.py scan [DIR]            analyse new/changed files, report gaps
+    uv run scripts/library.py list [--mood calm] [--min-len 120] [--bed] [--json]
+    uv run scripts/library.py fit TRACK SECONDS [--render out.wav] [--json]
+    uv run scripts/library.py credits TRACK …       attribution lines for a video description
+    uv run scripts/library.py attribution TRACK (--required [--text T] | --not-required)
+    uv run scripts/library.py use DIR               (in a footage folder) link this project to DIR
+
+The library is any folder of audio files; sub-folder names are the user's mood labels
+(YouTube Audio Library moods, in Chinese or English). Results live in `DIR/.library/`
+(`index.json` + one `tracks/<id>.json` per track), shared by every project. A project
+finds its library through `.edit/project.json` → `music.library`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE / "_shared")]
+import numpy as np  # noqa: E402
+from editkit import ffmpeg  # noqa: E402
+from editkit.jsonio import read_json, write_json  # noqa: E402
+from editkit.paths import Workspace, find_root  # noqa: E402
+
+ANALYSIS_VERSION = 4
+AUDIO = {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".aif", ".aiff"}
+MOODS = {
+    "calm": ("calm", "放鬆", "平靜", "relaxed", "chill"),
+    "bright": ("bright", "輕快", "明亮"),
+    "happy": ("happy", "歡樂", "快樂"),
+    "inspirational": ("inspirational", "振奮", "勵志", "inspiring"),
+    "dramatic": ("dramatic", "戲劇性", "戲劇"),
+    "funky": ("funky", "放克"),
+    "dark": ("dark", "黑暗"),
+    "sad": ("sad", "悲傷"),
+    "romantic": ("romantic", "愛情", "浪漫"),
+    "angry": ("angry", "憤怒"),
+}
+SFX_DIRS = {"音效", "sfx", "sound effects", "soundeffects", "effects"}
+# What a vlog usually needs (vlog-director's music blocks): the scan reports shortfalls.
+WANTED = {"calm": 8, "inspirational": 4, "bright": 3, "happy": 5, "dramatic": 3, "funky": 2}
+# Artists whose YouTube Audio Library tracks are Creative Commons Attribution.
+CC_BY = {"kevin macleod": "{title} by Kevin MacLeod is licensed under a Creative Commons Attribution 4.0 "
+                          "license. https://creativecommons.org/licenses/by/4.0/\nArtist: http://incompetech.com/"}
+
+
+def now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+# ------------------------------------------------------------------ library location
+
+def library_dir(arg: str | None) -> Path:
+    if arg:
+        return Path(arg).expanduser().resolve()
+    proj = Workspace(find_root()).project
+    lib = (read_json(proj).get("music") or {}).get("library") if proj.exists() else None
+    if not lib:
+        raise SystemExit("Which folder is the music library? Pass it (library.py scan DIR), or link the project: "
+                         "library.py use DIR")
+    return Path(lib).expanduser()
+
+
+def meta_dir(lib: Path) -> Path:
+    return lib / ".library"
+
+
+def load_index(lib: Path) -> dict:
+    p = meta_dir(lib) / "index.json"
+    if p.exists():
+        return read_json(p, schema="music-library")
+    return {"version": 1, "library": str(lib), "tracks": []}
+
+
+def load_track(lib: Path, tid: str) -> tuple[dict, dict]:
+    idx = load_index(lib)
+    entry = next((t for t in idx["tracks"] if t["id"] == tid), None)
+    if entry is None:
+        close = [t["id"] for t in idx["tracks"] if tid.lower() in t["id"]]
+        raise SystemExit(f"No track {tid!r} in {lib}." + (f" Did you mean: {', '.join(close[:5])}" if close else
+                                                            " Run: library.py list"))
+    return entry, read_json(meta_dir(lib) / "tracks" / f"{tid}.json")
+
+
+# ------------------------------------------------------------------ audio
+
+def decode(path: Path, channels: int = 1, sr: int = 22050) -> np.ndarray:
+    exe = ffmpeg.find("ffmpeg")
+    if not exe:
+        raise SystemExit("ffmpeg not found — run scripts/check_setup.py")
+    raw = subprocess.run([exe, "-v", "error", "-i", str(path), "-ac", str(channels), "-ar", str(sr),
+                          "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    y = np.frombuffer(raw, np.float32)
+    return y.reshape(-1, channels) if channels > 1 else y
+
+
+def loudness(path: Path) -> tuple[float | None, float | None]:
+    r = subprocess.run([ffmpeg.find("ffmpeg"), "-nostats", "-i", str(path), "-af", "ebur128=peak=true",
+                        "-f", "null", "-"], capture_output=True, text=True)
+    summary = r.stderr[r.stderr.rfind("Summary:"):]
+    i = re.search(r"I:\s+(-?[\d.]+) LUFS", summary)
+    p = re.search(r"Peak:\s+(-?[\d.]+|-inf) dBFS", summary)
+    return (float(i.group(1)) if i else None,
+            float(p.group(1)) if p and p.group(1) != "-inf" else None)
+
+
+def sha1(path: Path) -> str:
+    h = hashlib.sha1()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def tags(path: Path) -> dict:
+    exe = ffmpeg.find("ffprobe")
+    if not exe:
+        return {}
+    r = subprocess.run([exe, "-v", "error", "-show_entries", "format_tags=title,artist", "-of", "json", str(path)],
+                       capture_output=True, text=True)
+    try:
+        return {k.lower(): v for k, v in json.loads(r.stdout).get("format", {}).get("tags", {}).items()}
+    except json.JSONDecodeError:
+        return {}
+
+
+# ------------------------------------------------------------------ naming and labels
+
+def slug(text: str) -> str:
+    s = re.sub(r"[^\w]+", "-", text.lower(), flags=re.UNICODE).strip("-")
+    return s or "track"
+
+
+def artist_title(path: Path) -> tuple[str, str]:
+    t = tags(path)
+    if t.get("title"):
+        return t.get("artist", ""), t["title"]
+    stem = path.stem
+    if " - " in stem:                      # YouTube Audio Library: "Artist - Title"
+        a, b = stem.split(" - ", 1)
+        return a.strip(), b.strip()
+    return "", stem
+
+
+def mood_of(folder: str) -> str | None:
+    f = folder.strip().lower()
+    for key, names in MOODS.items():
+        if f in names:
+            return key
+    return None
+
+
+def attribution_for(path: Path, artist: str, title: str) -> dict:
+    side = path.with_suffix(".txt")
+    if side.exists():
+        return {"required": True, "text": side.read_text(encoding="utf-8").strip(), "source": side.name}
+    tpl = CC_BY.get(artist.lower())
+    if tpl:
+        return {"required": True, "text": tpl.format(title=title),
+                "source": "assumed: this artist publishes under CC BY — check the Audio Library and put its exact "
+                          "text in a .txt next to the file"}
+    return {"required": False, "text": "", "source": "assumed: downloaded as 'no attribution required'"}
+
+
+def talk_bed(a: dict) -> float | None:
+    """0..1, how well a track sits under talking: steady loudness, little energy in the voice
+    band, not busy. The director prefers high values for blocks with speech."""
+    if a.get("speech_band_share") is None:
+        return None
+    clip = lambda v: max(0.0, min(1.0, v))  # noqa: E731
+    parts = [clip((9 - a["dynamics_db"]) / 8), clip((0.6 - a["speech_band_share"]) / 0.45),
+             clip((5.5 - a["onsets_per_s"]) / 4)]
+    return round(sum(parts) / 3, 2)
+
+
+# ------------------------------------------------------------------ scan
+
+def scan(lib: Path, quiet: bool = False) -> dict:
+    import analyze as an
+    if not lib.is_dir():
+        raise SystemExit(f"Not a folder: {lib}")
+    idx = load_index(lib)
+    old = {t["sha1"]: t for t in idx["tracks"]}
+    tdir = meta_dir(lib) / "tracks"
+    files = sorted(p for p in lib.rglob("*") if p.suffix.lower() in AUDIO and ".library" not in p.parts
+                   and not p.name.startswith("."))
+    by_hash: dict[str, dict] = {}
+    analysed = reused = 0
+    for f in files:
+        rel = f.relative_to(lib)
+        folders = list(rel.parts[:-1])
+        h = sha1(f)
+        if h in by_hash:                    # the same file in two mood folders: one track, both moods
+            t = by_hash[h]
+            t["files"].append(str(rel))
+            t["folders"] = sorted(set(t["folders"]) | set(folders))
+            continue
+        prev = old.get(h)
+        artist, title = artist_title(f)
+        t = {"id": None, "file": str(rel), "files": [str(rel)], "sha1": h, "title": title, "artist": artist,
+             "folders": folders}
+        if prev and prev.get("analysis_version") == ANALYSIS_VERSION and (tdir / f"{prev['id']}.json").exists():
+            keep = {k: v for k, v in prev.items() if k not in t}
+            t.update(keep)
+            t["id"] = prev["id"]
+            reused += 1
+        else:
+            if not quiet:
+                print(f"  analysing {rel} …", flush=True)
+            sfx = any(x.strip().lower() in SFX_DIRS for x in folders)
+            y = decode(f)
+            a = an.analyze(y) if not sfx else {"duration": round(len(y) / an.SR, 3)}
+            lufs, peak = loudness(f)
+            t.update({"kind": "sfx" if sfx else "music", "duration": a["duration"], "loudness_lufs": lufs,
+                      "peak_db": peak, "analysis_version": ANALYSIS_VERSION, "analyzed_at": now()})
+            if not sfx:
+                t.update({k: a.get(k) for k in ("bpm", "steady_tempo", "meter", "dynamics_db", "speech_band_share",
+                                                "percussive_share", "onsets_per_s", "intro_end")})
+                t["talk_bed"] = talk_bed(a)
+                t["ending"] = {k: a["ending"].get(k) for k in ("kind", "start", "last_sound")}
+                t["sections"] = "".join(s["label"] for s in a.get("sections", []))
+                t["loops"] = len(a.get("loops", []))
+            t["_detail"] = a
+            analysed += 1
+        t.setdefault("attribution", attribution_for(f, artist, title))
+        by_hash[h] = t
+    # ids: readable and stable — kept from before, else slug of artist + title
+    taken = {t["id"] for t in by_hash.values() if t["id"]}
+    for t in by_hash.values():
+        if not t["id"]:
+            base = slug(f"{t['artist']} {t['title']}")
+            tid = base if base not in taken else f"{base}-{t['sha1'][:4]}"
+            t["id"] = tid
+            taken.add(tid)
+        t["moods"] = sorted({m for x in t["folders"] for m in [mood_of(x)] if m})
+    tracks = sorted(by_hash.values(), key=lambda t: t["id"])
+    for t in tracks:
+        detail = t.pop("_detail", None)
+        if detail is not None:
+            write_json(tdir / f"{t['id']}.json", {"id": t["id"], "file": t["file"], **detail})
+    for gone in set(old) - set(by_hash):     # files removed from the library
+        (tdir / f"{old[gone]['id']}.json").unlink(missing_ok=True)
+    idx = {"version": 1, "library": str(lib), "scanned_at": now(), "tracks": tracks}
+    write_json(meta_dir(lib) / "index.json", idx, schema="music-library")
+    if not quiet:
+        print(f"{len(tracks)} tracks ({analysed} analysed, {reused} unchanged) → {meta_dir(lib) / 'index.json'}")
+        for line in gaps(tracks):
+            print(line)
+    return idx
+
+
+def gaps(tracks: list[dict]) -> list[str]:
+    music = [t for t in tracks if t.get("kind") == "music"]
+    out = []
+    counts = {m: sum(m in t["moods"] for t in music) for m in MOODS}
+    short = [t for t in music if t["duration"] < 120]
+    stretchy = [t for t in short if t.get("loops")]
+    dup = [t for t in tracks if len(t["files"]) > 1]
+    unl = [t for t in music if not t["moods"]]
+    out.append("  moods: " + ", ".join(f"{m} {counts[m]}" for m in MOODS if counts[m]))
+    for m, want in WANTED.items():
+        if counts[m] < want:
+            out.append(f"  fewer {m} tracks than a vlog usually needs: {counts[m]} of {want}")
+    if short:
+        out.append(f"  {len(short)} tracks under 2:00 ({len(stretchy)} can be lengthened at a clean loop)")
+    if dup:
+        out.append("  same file in several folders (kept as one track with all moods): "
+                   + ", ".join(t["id"] for t in dup))
+    if unl:
+        out.append("  no mood folder (put them in a mood sub-folder): " + ", ".join(t["id"] for t in unl[:8]))
+    need = [t for t in tracks if t["attribution"]["required"]]
+    if need:
+        out.append("  need attribution in the video description: " + ", ".join(t["id"] for t in need))
+    if not any(t.get("kind") == "sfx" for t in tracks):
+        out.append("  no sound effects folder (音效/): ambience and whooshes are optional")
+    return out
+
+
+# ------------------------------------------------------------------ list
+
+def fmt_len(s: float) -> str:
+    return f"{int(s // 60)}:{int(round(s % 60)):02d}"
+
+
+def listing(lib: Path, mood: str | None, min_len: float, bed: bool, as_json: bool) -> int:
+    idx = load_index(lib)
+    if not idx["tracks"]:
+        raise SystemExit("The library has not been scanned yet — run: library.py scan")
+    rows = [t for t in idx["tracks"] if t.get("kind") == "music"]
+    if mood:
+        key = mood_of(mood) or mood.lower()
+        rows = [t for t in rows if key in t["moods"]]
+    rows = [t for t in rows if t["duration"] >= min_len]
+    if bed:
+        rows.sort(key=lambda t: -(t.get("talk_bed") or 0))
+    if as_json:
+        print(json.dumps(rows, ensure_ascii=False, indent=1))
+        return 0
+    print(f"{'id':38} {'moods':22} {'len':>5} {'bpm':>5} {'LUFS':>6} {'dyn':>5} {'bed':>4} {'end':6} "
+          f"{'loops':>5}  credit")
+    for t in rows:
+        print(f"{t['id'][:38]:38} {','.join(t['moods'])[:22]:22} {fmt_len(t['duration']):>5} "
+              f"{t.get('bpm') or 0:5.0f} {t.get('loudness_lufs') or 0:6.1f} {t.get('dynamics_db') or 0:5.1f} "
+              f"{t.get('talk_bed') or 0:4.2f} {(t.get('ending') or {}).get('kind', ''):6} {t.get('loops') or 0:5}  "
+              f"{'yes' if t['attribution']['required'] else ''}")
+    print("bed: 0–1, how well it sits under talking · dyn: loudness range in dB · end: ending/fade/cut")
+    return 0
+
+
+# ------------------------------------------------------------------ fit
+
+def fit_track(lib: Path, tid: str, length: float, render_to: str | None, as_json: bool) -> int:
+    import fit as ft
+    import librosa
+    entry, detail = load_track(lib, tid)
+    stereo = decode(lib / entry["file"], channels=2, sr=44100)
+    best = None
+    for p in ft.plans(detail, length):
+        audio = ft.render(stereo, 44100, p)
+        mono = librosa.resample(audio.mean(axis=1), orig_sr=44100, target_sr=22050)
+        p["seam_jumps"] = ft.seam_jumps(mono, 22050, p, ft.bars_out(p["spans"], detail.get("bars", [])))
+        worst = max(p["seam_jumps"], default=0.0)
+        p["clean"] = p["clean"] and worst <= 1.8
+        rank = (not p["clean"], worst > 1.5, p["cost"])
+        if best is None or rank < best[0]:
+            best = (rank, p, audio)
+    _, p, audio = best
+    p = {"track": tid, "file": entry["file"], **p}
+    if render_to:
+        out = Path(render_to)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([ffmpeg.find("ffmpeg"), "-v", "error", "-y", "-f", "f32le", "-ar", "44100", "-ac", "2",
+                        "-i", "-", str(out)], input=audio.astype(np.float32).tobytes(), check=True)
+        p["rendered"] = str(out)
+    if as_json:
+        print(json.dumps(p, ensure_ascii=False, indent=1))
+        return 0
+    print(f"{tid}: {fmt_len(entry['duration'])} → {fmt_len(length)} ({length:.2f} s) by {p['how']}")
+    print("  plays: " + " + ".join(f"{a:.2f}–{b:.2f}" for a, b in p["spans"])
+          + (f", fade in {p['fade_in']} s" if p["fade_in"] else "")
+          + (f", fade out {p['fade_out']} s" if p["fade_out"] else ""))
+    if p["seam_jumps"]:
+        print(f"  seams (1.0 = as smooth as a bar line): {', '.join(map(str, p['seam_jumps']))}")
+    print("  " + ("clean — ends on the track's own ending" if p["clean"] else
+                  "NOT clean — audible loop or seam; pick a longer track or another block length"))
+    if render_to:
+        print(f"→ {render_to} (listen to the seams)")
+    return 0
+
+
+# ------------------------------------------------------------------ credits, attribution, use
+
+def credits(lib: Path, ids: list[str]) -> int:
+    lines = []
+    for tid in ids:
+        entry, _ = load_track(lib, tid)
+        if entry["attribution"]["required"]:
+            lines.append(entry["attribution"]["text"])
+    print("\n\n".join(lines) if lines else "(none of these tracks needs attribution)")
+    return 0
+
+
+def set_attribution(lib: Path, tid: str, required: bool, text: str | None) -> int:
+    idx = load_index(lib)
+    t = next((t for t in idx["tracks"] if t["id"] == tid), None)
+    if t is None:
+        raise SystemExit(f"No track {tid!r}")
+    if required and not (text or t["attribution"].get("text")):
+        raise SystemExit("Give the credit text: --text '…' (copy it from the Audio Library)")
+    t["attribution"] = {"required": required, "text": (text or t["attribution"].get("text", "")) if required else "",
+                        "source": "user"}
+    write_json(meta_dir(lib) / "index.json", idx, schema="music-library")
+    print(f"{tid}: attribution {'required' if required else 'not required'}")
+    return 0
+
+
+def use(lib: Path) -> int:
+    ws = Workspace(find_root())
+    if not ws.edit.is_dir():
+        raise SystemExit("Run this in the footage folder (the one with .edit/) to link it to the library.")
+    proj = read_json(ws.project) if ws.project.exists() else {"version": 1, "brief": ""}
+    proj.setdefault("music", {})["library"] = str(lib)
+    write_json(ws.project, proj, schema="project")
+    print(f"{ws.project}: music.library = {lib}")
+    if not (meta_dir(lib) / "index.json").exists():
+        print("  not scanned yet — run: library.py scan")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("scan")
+    s.add_argument("dir", nargs="?")
+    s = sub.add_parser("list")
+    s.add_argument("--library")
+    s.add_argument("--mood")
+    s.add_argument("--min-len", type=float, default=0)
+    s.add_argument("--bed", action="store_true", help="sort by how well a track sits under talking")
+    s.add_argument("--json", action="store_true")
+    s = sub.add_parser("fit")
+    s.add_argument("track")
+    s.add_argument("seconds", type=float)
+    s.add_argument("--library")
+    s.add_argument("--render")
+    s.add_argument("--json", action="store_true")
+    s = sub.add_parser("credits")
+    s.add_argument("tracks", nargs="+")
+    s.add_argument("--library")
+    s = sub.add_parser("attribution")
+    s.add_argument("track")
+    g = s.add_mutually_exclusive_group(required=True)
+    g.add_argument("--required", action="store_true")
+    g.add_argument("--not-required", action="store_true")
+    s.add_argument("--text")
+    s.add_argument("--library")
+    s = sub.add_parser("use")
+    s.add_argument("dir")
+    a = ap.parse_args()
+    if a.cmd == "scan":
+        scan(library_dir(a.dir))
+        return 0
+    if a.cmd == "use":
+        return use(library_dir(a.dir))
+    lib = library_dir(a.library)
+    if a.cmd == "list":
+        return listing(lib, a.mood, a.min_len, a.bed, a.json)
+    if a.cmd == "fit":
+        return fit_track(lib, a.track, a.seconds, a.render, a.json)
+    if a.cmd == "credits":
+        return credits(lib, a.tracks)
+    return set_attribution(lib, a.track, a.required, a.text)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
