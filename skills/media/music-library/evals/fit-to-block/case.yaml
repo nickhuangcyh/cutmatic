@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: fit-to-block
+expected_outcome: |
+  Morning Trail (1:25) is lengthened to exactly 150 s by repeating whole bars between matching downbeats; the original ending is kept and lands on the last sample; the file is written for the user to listen to and the seams are reported.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,175 @@
+"""Fit a track to an exact length so it still ends on its own ending.
+
+Lengthen: repeat a stretch between two matching bar boundaries (a loop). Shorten: jump
+over such a stretch, or start the track later under a short fade-in. Either way the
+ending section is played intact and lands exactly on the block's last frame, and every
+join sits on a downbeat with a short crossfade.
+
+`plan()` is pure (works on the analysis dict); `render()` assembles the audio with numpy.
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+XFADE = 0.04          # seconds of crossfade at a seam
+FADE_IN = 0.8         # when the track starts later than its own beginning
+MAX_OFFSET = 0.45     # start at most this share into the track
+SHORT = 25.0          # blocks shorter than this take the track's last seconds (teasers)
+
+
+def plan(track: dict, length: float) -> dict:
+    """The cheapest way to make the track last `length` seconds (see `plans`)."""
+    return plans(track, length)[0]
+
+
+def plans(track: dict, length: float, top: int = 4) -> list[dict]:
+    """Ways to make the track last `length` seconds, best first: spans of the source to play
+    in order. The ranking uses the analysis only; `library.py fit` re-ranks the first few by
+    measuring their seams in the rendered audio."""
+    T = track["duration"]
+    beats = track.get("beats") or []
+    end_start = (track.get("ending") or {}).get("start") or T
+    loops = track.get("loops") or []
+    found: list[dict] = []
+
+    def consider(spans, offset, seams, cost, how):
+        found.append({"spans": spans, "offset": offset, "seams": seams, "cost": cost, "how": how})
+
+    if length <= SHORT or not beats:
+        off = max(0.0, T - length)
+        consider([[off, T]], off, [], 0.0, "tail" if off else "whole")
+    elif abs(length - T) <= 0.5:
+        consider([[0.0, T]], 0.0, [], 0.0, "whole")
+    elif length > T:
+        for c in loops:
+            if c["end"] > end_start + 1e-6:
+                continue
+            D = c["end"] - c["start"]
+            k = math.ceil((length - T) / D)
+            off = T + k * D - length
+            if off > MAX_OFFSET * T or off > c["start"] + 1e-6:
+                continue
+            spans = [[0.0, c["end"]]] + [[c["start"], c["end"]] for _ in range(k - 1)] + [[c["start"], T]]
+            cost = (1 - c["score"]) * 10 + 0.4 * (k - 1) + 0.04 * off
+            consider(spans, off, [c["score"]] * k, cost, f"loop {c['bars']} bars ×{k + 1}")
+    else:
+        off = T - length
+        if off <= MAX_OFFSET * T and off <= end_start:
+            consider([[0.0, T]], off, [], 0.04 * off + 0.5, "start later")
+        for c in loops:
+            D = c["end"] - c["start"]
+            if c["end"] > end_start + 1e-6 or D > T - length:
+                continue
+            off = T - D - length
+            if off > MAX_OFFSET * T or off > c["start"]:
+                continue
+            spans = [[0.0, c["start"]], [c["end"], T]]
+            cost = (1 - c["score"]) * 10 + 0.04 * off
+            consider(spans, off, [c["score"]], cost, f"skip {c['bars']} bars")
+    if not found:                       # nothing fits cleanly: repeat the track, fade at the end
+        n = math.ceil(length / T)
+        spans = [[0.0, T] for _ in range(n)]
+        consider(spans, 0.0, [0.0] * (n - 1), 99.0, "repeat whole track (no clean loop)")
+    found.sort(key=lambda b: b["cost"])
+    return [_finish(b, length, beats, T) for b in found[:top]]
+
+
+def _finish(best, length, beats, T) -> dict:
+    spans = [list(s) for s in best["spans"]]
+    off = best["offset"]
+    if off > 0:                          # start on the nearest beat, not mid-beat
+        snapped = min(beats, key=lambda b: abs(b - off)) if beats else off
+        if snapped <= spans[0][1] - 1:
+            off = snapped
+        spans[0][0] = off
+    total = sum(b - a for a, b in spans)
+    tail = round(length - total, 3)      # < 0: trim the end (its decay); > 0: silence after the end
+    fade_out = 0.0
+    if tail < 0:
+        spans[-1][1] += tail
+        fade_out = min(1.5, max(0.3, -tail))
+    if best["how"].startswith("repeat"):
+        spans[-1][1] = spans[-1][0] + (length - sum(b - a for a, b in spans[:-1]))
+        fade_out, tail = 2.0, 0.0
+    return {
+        "length": round(length, 3),
+        "how": best["how"],
+        "spans": [[round(a, 3), round(b, 3)] for a, b in spans],
+        "fade_in": FADE_IN if spans[0][0] > 0.05 else 0.0,
+        "fade_out": round(fade_out, 3),
+        "pad_end": round(max(0.0, tail), 3),
+        "seam_scores": [round(s, 3) for s in best["seams"]],
+        "cost": round(best["cost"], 3),
+        "clean": best["cost"] < 3 and all(s >= 0.8 for s in best["seams"]) and _not_repetitive(spans, length),
+    }
+
+
+def _not_repetitive(spans, length) -> bool:
+    """The same stretch heard more than three times, or repeats filling over half the
+    result, is audible as a loop even when every seam is clean."""
+    seen: dict[tuple, int] = {}
+    for a, b in spans[1:-1]:
+        seen[(a, b)] = seen.get((a, b), 0) + 1
+    repeated = sum((b - a) * n for (a, b), n in seen.items())
+    return all(n + 1 <= 3 for n in seen.values()) and repeated <= 0.5 * length
+
+
+def bars_out(spans: list[list[float]], bars: list[float]) -> list[float]:
+    """Where the source bar lines fall in the result (seams excluded)."""
+    out, pos = [], 0.0
+    for a, b in spans:
+        out += [pos + t - a for t in bars if a + 0.2 < t < b - 0.2]
+        pos += b - a
+    return out
+
+
+def render(stereo: np.ndarray, sr: int, p: dict) -> np.ndarray:
+    """Assemble the plan from decoded audio (frames × 2) with crossfades at the seams."""
+    x = int(round(XFADE * sr))
+    out = None
+    for k, (a, b) in enumerate(p["spans"]):
+        i0, i1 = int(round(a * sr)), int(round(b * sr))
+        pre = x // 2 if k > 0 else 0
+        post = x - x // 2 if k + 1 < len(p["spans"]) else 0
+        seg = stereo[max(0, i0 - pre):min(len(stereo), i1 + post)].astype(np.float32)
+        if out is None:
+            out = seg
+            continue
+        n = min(x, len(out), len(seg))
+        # equal-gain, not equal-power: both sides are the same music on the same beat, so they
+        # add in phase — an equal-power fade would bump the level ~3 dB and can clip
+        w = np.linspace(0, 1, n, dtype=np.float32)[:, None]
+        mixed = out[-n:] * (1 - w) + seg[:n] * w
+        out = np.concatenate([out[:-n], mixed, seg[n:]])
+    if p["fade_in"]:
+        n = min(len(out), int(p["fade_in"] * sr))
+        out[:n] *= np.linspace(0, 1, n, dtype=np.float32)[:, None]
+    if p["fade_out"]:
+        n = min(len(out), int(p["fade_out"] * sr))
+        out[-n:] *= np.linspace(1, 0, n, dtype=np.float32)[:, None]
+    want = int(round(p["length"] * sr))
+    if len(out) < want:
+        out = np.concatenate([out, np.zeros((want - len(out), out.shape[1]), np.float32)])
+    return out[:want]
+
+
+def seam_jumps(mono: np.ndarray, sr: int, p: dict, bars_out: list[float] | None = None) -> list[float]:
+    """Objective seam check: spectral change across each seam in the result, relative to
+    the typical change across this track's own bar lines (1.0 = as smooth as a bar line)."""
+    import librosa
+    S = np.abs(librosa.stft(mono, n_fft=2048, hop_length=512))
+    flux = np.r_[0, np.sqrt((np.diff(np.log1p(S), axis=1).clip(min=0) ** 2).sum(axis=0))]
+    t = np.arange(len(flux)) * 512 / sr
+    seams, pos = [], 0.0
+    for a, b in p["spans"][:-1]:
+        pos += b - a
+        seams.append(pos)
+    if not seams:
+        return []
+    ref_at = [c for c in (bars_out or []) if c > 0.5] or list(np.arange(2.0, t[-1] - 2, 2.0))
+    win = lambda c: flux[(t >= c - 0.06) & (t <= c + 0.06)].max(initial=0)  # noqa: E731
+    ref = np.median([win(c) for c in ref_at]) + 1e-9
+    return [round(float(win(c) / ref), 2) for c in seams]
