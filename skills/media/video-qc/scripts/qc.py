@@ -5,6 +5,7 @@
 """Measure a render against the technical acceptance thresholds. Changes nothing.
 
     uv run scripts/qc.py [VIDEO] [--root DIR] [--mode roughcut|preview|final]
+    uv run scripts/qc.py --captions [--root DIR]
 
 VIDEO defaults to `.edit/render/roughcut.mp4`. Reads the render's sidecar
 (`<video>.json`, written by video-render) and `.edit/timeline.json`, measures, and
@@ -12,16 +13,23 @@ writes `.edit/qc/<video-name>.json`. Exit code 0 = passed, 1 = failed, 2 = could
 
 Every failed check names the skill that should fix it (`owner_skill`) and, where it
 can, the timeline clips behind the problem, so the director can route the fix.
+
+`--captions` checks `.edit/captions/` (video-captions) instead of a render: in step with
+the timeline, SRT = cues, timing, line length (failures); reading speed, captions across
+a picture cut, how much the user had to correct (warnings, never failures). Writes
+`.edit/qc/captions.json`.
 """
 
 from __future__ import annotations
 
 import argparse
 import copy
+import difflib
 import os
 import re
 import subprocess
 import sys
+import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -42,8 +50,7 @@ LATER = {
     "loudness": ("audio-master", "integrated loudness -14 LUFS ±1 (preview/final)"),
     "true_peak": ("audio-master", "true peak ≤ -1.0 dBTP (preview/final)"),
     "audio_clipping": ("audio-master", "no clipped samples (preview/final)"),
-    "caption_cer": ("video-captions", "caption error rate < 2% (preview/final)"),
-    "caption_readability": ("video-captions", "≤ 16 CJK chars per line, CPS ≤ 9 (preview/final)"),
+    "captions": ("video-captions", "caption checks run separately: qc.py --captions"),
     "color_match": ("video-color", "neighbouring shots ΔE2000 < 5 (preview/final)"),
 }
 
@@ -154,14 +161,155 @@ def check(cid: str, passed: bool, owner: str, **kw) -> dict:
     return {"id": cid, "passed": bool(passed), "owner_skill": owner, **kw}
 
 
+# ------------------------------------------------------------------ captions
+
+CER_WARN = 0.02        # share of caption characters the user had to correct
+
+
+def _cjk(ch: str) -> bool:
+    return "CJK" in unicodedata.name(ch, "") or "\u3040" <= ch <= "\u30ff"
+
+
+def cap_width(text: str) -> float:
+    return sum(1.0 if (_cjk(ch) or unicodedata.east_asian_width(ch) in ("W", "F")) else 0.5 for ch in text)
+
+
+def cap_cps(cue: dict) -> float:
+    n = sum(1 for ch in cue["text"] if _cjk(ch)) + 0.5 * sum(1 for ch in cue["text"] if ch.isalnum() and not _cjk(ch))
+    return n / max(cue["end"] - cue["start"], 0.01)
+
+
+def parse_srt(text: str) -> list[dict]:
+    out = []
+    for block in re.split(r"\n\s*\n", text.strip()):
+        lines = block.splitlines()
+        m = re.match(r"(\d+):(\d+):(\d+),(\d+) --> (\d+):(\d+):(\d+),(\d+)", lines[1] if len(lines) > 1 else "")
+        if not m:
+            continue
+        g = [int(x) for x in m.groups()]
+        out.append({"start": g[0] * 3600 + g[1] * 60 + g[2] + g[3] / 1000,
+                    "end": g[4] * 3600 + g[5] * 60 + g[6] + g[7] / 1000, "text": "\n".join(lines[2:])})
+    return out
+
+
+def changed_chars(a: str, b: str) -> int:
+    n = 0
+    for op, a0, a1, b0, b1 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op != "equal":
+            n += max(a1 - a0, b1 - b0)
+    return n
+
+
+def caption_checks(ws: Workspace, timeline: dict, tl: dict) -> list[dict]:
+    d = ws.captions_dir
+    cues_p = d / "cues.json"
+    if not cues_p.exists():
+        return [check("captions", False, "video-captions", details="no .edit/captions/cues.json — run video-captions")]
+    data = read_json(cues_p, schema="captions")
+    cues, st = data["cues"], data.get("settings") or {}
+    max_chars, cps_warn = float(st.get("max_chars", 16)), float(st.get("cps_warn", 9))
+    out = []
+    rev_now, rev_c = timeline.get("revision"), data.get("timeline_revision")
+    out.append(check("caption_up_to_date", rev_now == rev_c, "video-captions", value=rev_c, threshold=rev_now,
+                     details="captions match the current timeline" if rev_now == rev_c
+                     else f"captions are from revision {rev_c}, timeline is at {rev_now}: run captions.py build"))
+    srt_p = d / "captions.srt"
+    srt = parse_srt(srt_p.read_text(encoding="utf-8")) if srt_p.exists() else []
+    same = len(srt) == len(cues) and all(abs(a["start"] - b["start"]) < 0.002 and abs(a["end"] - b["end"]) < 0.002
+                                         and a["text"] == b["text"] for a, b in zip(srt, cues))
+    out.append(check("caption_srt", same, "video-captions", value=len(srt), threshold=len(cues),
+                     details="captions.srt matches cues.json" if same else "captions.srt is missing or stale: build again"))
+    dur = tl["settings"]["duration"]
+    bad = []
+    for k, c in enumerate(cues):
+        why = []
+        if c["end"] - c["start"] < 0.2:
+            why.append("shorter than 0.2 s")
+        if k + 1 < len(cues) and c["end"] > cues[k + 1]["start"] + 1e-6:
+            why.append(f"overlaps {cues[k + 1]['id']}")
+        if c["end"] > dur + 1e-6:
+            why.append("ends after the film")
+        if why:
+            bad.append({"start": c["start"], "end": c["end"], "clips": c.get("clips", []), "cue": c["id"],
+                        "text": c["text"], "why": ", ".join(why)})
+    out.append(check("caption_timing", not bad, "video-captions", value=len(bad), threshold=0, events=bad,
+                     details="no overlapping, too short or out-of-film captions" if not bad else "fix the timing"))
+    long_ = [{"start": c["start"], "end": c["end"], "clips": c.get("clips", []), "cue": c["id"], "text": c["text"]}
+             for c in cues if cap_width(c["text"]) > max_chars or "\n" in c["text"]]
+    out.append(check("caption_line_length", not long_, "video-captions", value=len(long_), threshold=0, events=long_,
+                     details=f"every caption is one line of ≤ {max_chars:g} characters" if not long_ else
+                     "shorten these or split them with ' / ' in review.md"))
+    fast = [{"start": c["start"], "end": c["end"], "clips": c.get("clips", []), "cue": c["id"], "text": c["text"],
+             "cps": round(cap_cps(c), 1)} for c in cues if cap_cps(c) > cps_warn]
+    out.append(check("caption_reading_speed", True, "video-captions", warning=bool(fast), value=len(fast),
+                     threshold=cps_warn, events=fast,
+                     details=f"{len(fast)} caption(s) faster than {cps_warn:g} characters/s (kept in sync with the "
+                     "voice; shorten in review.md if they read too fast)" if fast else "all captions readable"))
+    cuts = timemap.cut_points(tl)
+    cross = [{"start": c["start"], "end": c["end"], "clips": c.get("clips", []), "cue": c["id"], "text": c["text"]}
+             for c in cues if any(c["start"] + 0.3 < x < c["end"] - 0.3 for x in cuts)]
+    out.append(check("caption_cut_crossing", True, "video-captions", warning=bool(cross), value=len(cross),
+                     events=cross, details=f"{len(cross)} caption(s) stay on screen across a picture cut "
+                     "(normal when B-roll changes under the voice)"))
+    corr_p = d / "corrections.json"
+    items = read_json(corr_p, schema="caption-corrections")["items"] if corr_p.exists() else []
+    total = max(1, sum(len(c["text"]) for c in cues))
+    user = agent = 0
+    for i in items:
+        hist = i.get("history", [])
+        before_user = next((h["text"] for h in reversed(hist) if h["by"] == "agent"), i["orig"]) if i["by"] == "user" else None
+        if i["by"] == "user":
+            user += changed_chars(before_user, i["text"])
+            agent += changed_chars(i["orig"], before_user)
+        else:
+            agent += changed_chars(i["orig"], i["text"])
+    rate = user / total
+    out.append(check("caption_corrections", True, "video-transcribe", warning=rate > CER_WARN,
+                     value=round(rate, 4), threshold=CER_WARN,
+                     details=f"user corrected {user} of {total} characters ({rate:.1%}); the agent corrected "
+                     f"{agent} before review. High rates mean the transcription needs a better glossary or model."))
+    dropped = data.get("dropped_corrections") or []
+    out.append(check("caption_dropped_corrections", True, "video-captions", warning=bool(dropped), value=len(dropped),
+                     details="all corrections still apply" if not dropped else
+                     f"{len(dropped)} correction(s) no longer match the cut — re-check them in review.md"))
+    return out
+
+
+def captions_main(ws: Workspace) -> int:
+    if not ws.timeline.exists():
+        print("no .edit/timeline.json")
+        return 2
+    timeline = read_json(ws.timeline, schema="timeline")
+    tl = timemap.normalize(copy.deepcopy(timeline))
+    checks = caption_checks(ws, timeline, tl)
+    passed = all(c["passed"] for c in checks)
+    report = {"version": 1, "target": ".edit/captions/captions.srt", "mode": "captions",
+              "timeline_revision": timeline.get("revision"),
+              "measured_at": datetime.now(UTC).isoformat(timespec="seconds"), "passed": passed, "checks": checks}
+    out = ws.qc_dir / "captions.json"
+    write_json(out, report, schema="qc-report")
+    print(f"{'PASSED' if passed else 'FAILED'}  captions → {os.path.relpath(out, ws.root)}")
+    for c in checks:
+        mark = "ok  " if c["passed"] and not c.get("warning") else ("warn" if c["passed"] else "FAIL")
+        print(f"  {mark} {c['id']}: {c.get('details') or c.get('value')}")
+        if not c["passed"] or c.get("warning"):
+            for ev in c.get("events", [])[:8]:
+                extra = f" {ev['cps']} c/s" if "cps" in ev else (f" ({ev['why']})" if "why" in ev else "")
+                print(f"        {ev['cue']} {ev['start']:.1f}s 「{ev['text']}」{extra}")
+    return 0 if passed else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("video", nargs="?")
     ap.add_argument("--root")
     ap.add_argument("--mode", choices=["roughcut", "preview", "final"])
+    ap.add_argument("--captions", action="store_true", help="check .edit/captions/ instead of a render")
     args = ap.parse_args()
 
     ws = Workspace(args.root)
+    if args.captions:
+        return captions_main(ws)
     video = Path(args.video).resolve() if args.video else ws.render_dir / "roughcut.mp4"
     if not video.exists():
         print(f"{video} not found — render it first (video-render).")

@@ -92,6 +92,38 @@
       "type": "object",
       "description": "Brand look: fonts, colours, caption style name.",
       "additionalProperties": true
+    },
+    "captions": {
+      "type": "object",
+      "description": "Caption rules (video-captions, video-qc). Defaults shown.",
+      "properties": {
+        "max_chars": {
+          "type": "integer",
+          "minimum": 4,
+          "default": 16,
+          "description": "Most characters on a caption line (CJK = 1, Latin letter or space = 0.5). One line per caption."
+        },
+        "punctuation": {
+          "enum": [
+            "space",
+            "full",
+            "none"
+          ],
+          "default": "space",
+          "description": "Chinese clause punctuation: 'space' = spaces instead of ，。 (keeps ？！), 'full' = full-width marks, 'none' = no marks. English keeps its own punctuation."
+        },
+        "cps_warn": {
+          "type": "number",
+          "minimum": 0,
+          "default": 9,
+          "description": "Reading speed (CJK characters per second) above which qc warns. Never shortens the text."
+        },
+        "drop_fillers": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [

@@ -1,7 +1,7 @@
 ---
 name: vlog-director
-description: Edit a folder of travel / vlog footage into a story, end to end — the orchestrator and editor of the vlog pipeline. Runs the analysis skills that are missing, builds a compact catalog (days → places → shots → sentences), picks talk-driven or visual-driven editing, proposes an outline for approval (gate 1), writes the cut and compiles a frame-exact timeline (cuts on word gaps, retakes and fillers removed, B-roll over talking), renders and checks the rough cut and applies the user's verbal notes until they approve it (gate 2), then locks the picture. Use this whenever someone wants footage turned into an edited video or wants to change an edit: "幫我把這個資料夾剪成 vlog", "剪一支 12 分鐘的影片", "edit my trip footage", "make a rough cut", "S03 的第二個鏡頭換掉", "02:14 那段太長", "定剪". Not for a single step on its own (only transcribe, only check a render) — those skills run directly.
-compatibility: Needs uv, ffmpeg and the other vlog-pipeline skills installed alongside (video-ingest, video-scenes, video-quality, video-transcribe, video-describe, video-render, video-qc; video-route-map for route animations). Works on hours of footage by reading the compact catalog, not the raw analysis.
+description: Edit a folder of travel / vlog footage into a story, end to end — the orchestrator and editor of the vlog pipeline. Runs the analysis skills that are missing, builds a compact catalog (days → places → shots → sentences), picks talk-driven or visual-driven editing, proposes an outline for approval (gate 1), writes the cut and compiles a frame-exact timeline (cuts on word gaps, retakes and fillers removed, B-roll over talking), renders and checks the rough cut and applies the user's verbal notes until they approve it (gate 2), locks the picture, then runs the caption review (gate 3) with video-captions. Use this whenever someone wants footage turned into an edited video or wants to change an edit: "幫我把這個資料夾剪成 vlog", "剪一支 12 分鐘的影片", "edit my trip footage", "make a rough cut", "S03 的第二個鏡頭換掉", "02:14 那段太長", "定剪", "接下來上字幕". Not for a single step on its own (only transcribe, only check a render) — those skills run directly.
+compatibility: Needs uv, ffmpeg and the other vlog-pipeline skills installed alongside (video-ingest, video-scenes, video-quality, video-transcribe, video-describe, video-render, video-qc, video-captions; video-route-map for route animations). Works on hours of footage by reading the compact catalog, not the raw analysis.
 ---
 
 # vlog-director
@@ -15,7 +15,8 @@ share files in `<footage>/.edit/`.
 1. **Outline** — the story on one page.
 2. **Rough cut** — a watchable cut with ids and timecodes on screen; revised verbally
    until approved, then the picture is locked.
-(Gates 3–4, captions and final, come with Phase 2.)
+3. **Captions** — the caption text, reviewed in a plain file; then the captions are locked.
+(Gate 4, the final film with music, mix and colour, comes later in Phase 2.)
 
 **Work in the user's footage folder itself.** Run every skill with the footage folder as
 the current directory (or `--root` pointing at it), so `.edit/` sits next to the clips.
@@ -80,6 +81,14 @@ After the user approves (or changes) the outline:
 4. When the user approves: `uv run scripts/lock.py picture` (refuses unless the current
    revision was rendered and passed qc). Tell them the picture is locked and what comes
    next.
+
+## 6. Captions — gate 3
+Follow **video-captions**' SKILL.md: build, do your own correction pass, `qc.py --captions`,
+then show the user `review.md` and apply their edits until they approve. Then
+`uv run scripts/lock.py captions` (needs captions built for the current revision and a
+passing captions qc). If the user wants a picture change after this, release the picture
+(`lock.py picture --release` also releases captions), re-cut, rebuild captions — their
+corrections come back by themselves — and have them re-check only the lines that changed.
 
 ## Judgement that matters
 - **The user's words win** over your taste and over the hints. If they want the

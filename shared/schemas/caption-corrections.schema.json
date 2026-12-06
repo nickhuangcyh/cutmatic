@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/caption-corrections.schema.json",
+  "title": "caption-corrections",
+  "description": "Caption text fixes keyed by source word ids, so they survive re-cuts (`.edit/captions/corrections.json`). Written by video-captions.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^x\\d{4}$"
+          },
+          "words": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            },
+            "description": "The source words this text replaces, in order."
+          },
+          "orig": {
+            "type": "string",
+            "description": "Caption text before the fix."
+          },
+          "text": {
+            "type": "string",
+            "description": "Caption text after the fix; '' removes the caption; ' / ' splits it into consecutive captions."
+          },
+          "by": {
+            "enum": [
+              "agent",
+              "user"
+            ]
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "words",
+          "orig",
+          "text",
+          "by"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "items"
+  ]
+}
