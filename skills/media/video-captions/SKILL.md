@@ -1,7 +1,7 @@
 ---
 name: video-captions
 description: Make the captions (subtitles) for an edited vlog once its picture is locked — an SRT file of one-line captions built from the words actually heard in the cut, with fillers removed, clause pauses shown as spaces, and the user's corrections kept across re-cuts. Runs review gate 3 with a plain review.md the user edits. Use this whenever someone wants subtitles / captions / 字幕 / SRT for their edited video, says "上字幕", "做字幕", "校對字幕", "字幕有錯字", "幫我出 SRT", or the vlog-director reaches gate 3. Not for transcribing raw clips (video-transcribe does that), and it needs a picture-locked timeline from vlog-director.
-compatibility: Needs uv. Reads `.edit/timeline.json` (picture-locked), video-transcribe's transcripts and `.edit/project.json`. Python deps (jieba, OpenCC) install on first run.
+compatibility: Needs uv and ffmpeg. Reads `.edit/timeline.json` (picture-locked), video-transcribe's transcripts and `.edit/project.json`. Python deps (jieba, OpenCC) install on first run.
 ---
 
 # video-captions
@@ -28,7 +28,9 @@ A new source clip always starts a new caption (teaser bites don't run together).
 
 1. **Build** (from the footage folder):
    `uv run scripts/captions.py build` → `.edit/captions/review.md`, `captions.srt`,
-   `cues.json`. Refuses unless `timeline.lock.picture` is set (gate 2 approved).
+   `cues.json`, and `.edit/render/roughcut_captions.mp4` — the rough cut with these captions
+   as a switchable subtitle track (rebuilt on every `build`/`apply`). Refuses unless
+   `timeline.lock.picture` is set (gate 2 approved).
 
 2. **Your pass, before the user sees it.** Read all of `review.md` (captions marked `?`
    first — low recognition confidence) and edit the text after `|`:
@@ -46,14 +48,17 @@ A new source clip always starts a new caption (teaser bites don't run together).
    too long, overlap, stale) must be fixed; warnings (fast lines, captions across a cut)
    are reported to the user, not fixed by shortening.
 
-4. **Gate 3 — show the user** `.edit/captions/review.md`: how many captions, what you
+4. **Gate 3 — show the user** `.edit/captions/review.md` and the video to check it against,
+   `.edit/render/roughcut_captions.mp4` (QuickTime: View → Subtitles if they don't show; the
+   review lines' times match the player's). Say how many captions, what you
    fixed (a short list), what you were unsure about (with ids), and the reading-speed
    warnings. Tell them how to edit: change the text after `|`, ` / ` splits, empty
    removes, then say they're done. They can also just tell you ("k0039 的竹峰改主峰").
 
 5. **Apply their edits**: `uv run scripts/captions.py apply --by user` (if they told you
    instead, edit review.md yourself and still use `--by user`), qc again, and say what
-   changed. Repeat until they approve.
+   changed — the preview video is already updated; a player that had it open must reopen it.
+   Repeat until they approve.
 
 6. **Glossary**: `uv run scripts/captions.py terms` lists replaced words; offer to add the
    proper nouns (`captions.py glossary 主峰 攀岩 …`) — the next transcription gets them
@@ -84,3 +89,4 @@ new or changed lines need review.
 - `cues.json` — captions with output times, source word ids and clips (schema
   `references/schemas/captions.schema.json`).
 - `captions.srt` — the deliverable.
+- `../render/roughcut_captions.mp4` — for checking only; not a deliverable.

@@ -14,6 +14,7 @@ from editkit import doctor  # noqa: E402
 r = doctor.Report("video-captions")
 r.add(True, "machine", doctor.machine())
 r.add(bool(shutil.which("uv")), "uv", "runs the scripts", "https://docs.astral.sh/uv/")
+doctor.check_ffmpeg(r)  # the captioned preview video
 doctor.check_module(r, "jsonschema", "validating the caption files")
 doctor.check_module(r, "jieba", "line breaks that never split a Chinese word")
 doctor.check_module(r, "opencc", "Traditional ↔ Simplified for word segmentation")

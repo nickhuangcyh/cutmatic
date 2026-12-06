@@ -121,10 +121,13 @@ def build_units(words: list[dict], corrections: list[dict], drop_fillers: bool =
     """Words → units, applying corrections. Returns (units, corrections that matched nowhere)."""
     taken: dict[int, tuple[dict, int]] = {}      # word index -> (correction, start index)
     unmatched = []
-    # newest first: a later fix of the same words wins
     # A text fix applies wherever its words are heard (the same mishearing); one with `clips`
     # (a removed caption) only where it was removed — the teaser and the body share words.
-    for c in sorted(corrections, key=lambda c: c.get("at", ""), reverse=True):
+    # Scoped ones go first (a removed teaser line stays removed when the body's line is fixed
+    # later), then newest first; the id breaks ties within the same second.
+    order = sorted(corrections, reverse=True,
+                   key=lambda c: (bool(c.get("clips")), c.get("at", ""), int(c["id"][1:])))
+    for c in order:
         n = len(c["words"])
         occ = [i for i in find_occurrences(words, c["words"])
                if not c.get("clips") or any(words[j].get("clip") in c["clips"] for j in range(i, i + n))]

@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: user-fixes-and-approves
+expected_outcome: |
+  Captions were built and shown at gate 3 (k0001 teaser 「今天我們要去爬七星山」, k0002 the same words in S01,
+  k0003 「天氣非常好」, k0004 「我們出發吧」). The user's two changes are applied as user corrections: k0003 reads
+  「天氣超級好」 and the teaser caption is gone while k0002 (the same words in the body) stays. Ids k0002–k0004 are
+  unchanged. Captions qc passes, the captions are locked (gate 3), and the reply says what changed and that
+  .edit/captions/captions.srt is the file to upload.
+context:
+  scaffold_script: place-files.sh

@@ -256,3 +256,32 @@ def test_removing_the_teaser_line_keeps_the_same_words_in_the_body(tmp_path):
     assert srt.read_text(encoding="utf-8").count("大屯山主峰") == 1
     body = review.read_text(encoding="utf-8")
     assert ids[0] not in body and f"{ids[1]} " in body and "大屯山主峰" in body
+    # fixing the body's line again later doesn't bring the teaser's back
+    review.write_text(body.replace("大屯山主峰", "大屯山主峰！"), encoding="utf-8")
+    assert _run(SCRIPTS / "captions.py", "apply", "--by", "user", root=tmp_path).returncode == 0
+    assert srt.read_text(encoding="utf-8").count("大屯山主峰") == 1 and "主峰！" in srt.read_text(encoding="utf-8")
+
+
+def test_build_makes_a_captioned_preview_of_the_current_rough_cut(tmp_path):
+    from editkit import ffmpeg
+    exe = ffmpeg.find("ffmpeg")
+    if not exe:
+        pytest.skip("ffmpeg not installed")
+    edit = _project(tmp_path)
+    render = edit / "render"
+    render.mkdir()
+    subprocess.run([exe, "-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x180:rate=30:duration=4",
+                    "-f", "lavfi", "-i", "sine=duration=4", "-shortest", "-pix_fmt", "yuv420p",
+                    str(render / "roughcut.mp4")], check=True)
+    meta = {"version": 1, "mode": "roughcut", "file": ".edit/render/roughcut.mp4", "timeline_revision": 1}
+    (render / "roughcut.json").write_text(json.dumps(meta), encoding="utf-8")
+    r = _run(SCRIPTS / "captions.py", "build", root=tmp_path)
+    assert r.returncode == 0 and "roughcut_captions.mp4" in r.stdout, r.stdout + r.stderr
+    out = render / "roughcut_captions.mp4"
+    subs = subprocess.run([exe, "-v", "error", "-i", str(out), "-map", "0:s:0", "-f", "srt", "-"],
+                          capture_output=True, text=True).stdout
+    assert "大家好今天要去大屯山竹峰" in subs
+    # a rough cut from an older timeline revision gets no preview (and a stale one is removed)
+    (render / "roughcut.json").write_text(json.dumps(dict(meta, timeline_revision=0)), encoding="utf-8")
+    r = _run(SCRIPTS / "captions.py", "build", root=tmp_path)
+    assert r.returncode == 0 and "no captioned preview" in r.stdout and not out.exists()

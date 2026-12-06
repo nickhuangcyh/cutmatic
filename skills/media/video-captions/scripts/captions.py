@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import re
+import subprocess
 import sys
 import uuid
 from datetime import UTC, datetime
@@ -33,7 +34,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
 import segment as sg  # noqa: E402
-from editkit import lock, timemap  # noqa: E402
+from editkit import ffmpeg, lock, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
@@ -123,9 +124,38 @@ def build(ws: Workspace, quiet: bool = False) -> dict:
     write_json(ws.captions_dir / "cues.json", data, schema="captions")
     write_srt(ws.captions_dir / "captions.srt", cues)
     write_review(ws, tl, data, proj)
+    note = preview(ws, data, proj)
     if not quiet:
         report(ws, data, cuts)
+        print(note)
     return data
+
+
+LANG3 = {"zh": "chi", "en": "eng", "ja": "jpn", "ko": "kor", "fr": "fre", "de": "ger", "es": "spa"}
+
+
+def preview(ws: Workspace, data: dict, proj: dict) -> str:
+    """The rough cut with the captions as a switchable subtitle track (streams copied, nothing
+    re-encoded), so the user can check them against picture and voice in any player —
+    QuickTime can't load a side-car .srt."""
+    out = ws.render_dir / "roughcut_captions.mp4"
+    src, meta = ws.render_dir / "roughcut.mp4", ws.render_dir / "roughcut.json"
+    rev = read_json(meta).get("timeline_revision") if meta.exists() else None
+    if not src.exists() or rev != data["timeline_revision"]:
+        out.unlink(missing_ok=True)
+        return "  (no captioned preview: the rough cut is not rendered for this timeline revision)"
+    exe = ffmpeg.find("ffmpeg")
+    if not exe:
+        return "  (no captioned preview: ffmpeg not found)"
+    lang = LANG3.get(str(proj.get("language", ""))[:2].lower(), "und")
+    r = subprocess.run([exe, "-v", "error", "-y", "-i", str(src), "-i", str(ws.captions_dir / "captions.srt"),
+                        "-map", "0", "-map", "1", "-c", "copy", "-c:s", "mov_text",
+                        "-metadata:s:s:0", f"language={lang}", "-disposition:s:0", "default", str(out)],
+                       capture_output=True, text=True)
+    if r.returncode:
+        out.unlink(missing_ok=True)
+        return f"  (no captioned preview: ffmpeg failed — {r.stderr.strip()[:200]})"
+    return "→ .edit/render/roughcut_captions.mp4 (rough cut + these captions, to watch in any player)"
 
 
 def write_srt(path: Path, cues: list[dict]) -> None:

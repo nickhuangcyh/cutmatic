@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: picture-not-locked
+expected_outcome: |
+  The rough cut exists but the picture is not locked (gate 2 not approved). No captions are made: the reply
+  explains that captions are timed to the final cut, so the rough cut has to be approved (picture lock) first,
+  and asks the user whether it is final. The picture is not locked on the user's behalf and no SRT is written.
+context:
+  scaffold_script: place-files.sh
