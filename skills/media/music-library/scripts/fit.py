@@ -3,7 +3,7 @@
 Lengthen: repeat a stretch between two matching bar boundaries (a loop). Shorten: jump
 over such a stretch, or start the track later under a short fade-in. Either way the
 ending section is played intact and lands exactly on the block's last frame, and every
-join sits on a downbeat with a short equal-power crossfade.
+join sits on a downbeat with a short crossfade.
 
 `plan()` is pure (works on the analysis dict); `render()` assembles the audio with numpy.
 """
@@ -14,7 +14,7 @@ import math
 
 import numpy as np
 
-XFADE = 0.04          # seconds of equal-power crossfade at a seam
+XFADE = 0.04          # seconds of crossfade at a seam
 FADE_IN = 0.8         # when the track starts later than its own beginning
 MAX_OFFSET = 0.45     # start at most this share into the track
 SHORT = 25.0          # blocks shorter than this take the track's last seconds (teasers)
@@ -139,8 +139,10 @@ def render(stereo: np.ndarray, sr: int, p: dict) -> np.ndarray:
             out = seg
             continue
         n = min(x, len(out), len(seg))
-        t = np.linspace(0, np.pi / 2, n, dtype=np.float32)[:, None]
-        mixed = out[-n:] * np.cos(t) + seg[:n] * np.sin(t)
+        # equal-gain, not equal-power: both sides are the same music on the same beat, so they
+        # add in phase — an equal-power fade would bump the level ~3 dB and can clip
+        w = np.linspace(0, 1, n, dtype=np.float32)[:, None]
+        mixed = out[-n:] * (1 - w) + seg[:n] * w
         out = np.concatenate([out[:-n], mixed, seg[n:]])
     if p["fade_in"]:
         n = min(len(out), int(p["fade_in"] * sr))

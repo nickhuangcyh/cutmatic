@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: pick-bed-for-talking
+expected_outcome: |
+  A steady, quiet calm track (Morning Trail or Ridge Line, high talk-bed score) is chosen over the busy ones, fitted to exactly 120 s ending on its own ending, and the reply says no credit is needed for it.
+context:
+  scaffold_script: place-files.sh

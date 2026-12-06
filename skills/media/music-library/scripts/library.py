@@ -364,12 +364,17 @@ def fit_track(lib: Path, tid: str, length: float, render_to: str | None, as_json
 # ------------------------------------------------------------------ credits, attribution, use
 
 def credits(lib: Path, ids: list[str]) -> int:
-    lines = []
+    lines, assumed = [], []
     for tid in ids:
         entry, _ = load_track(lib, tid)
-        if entry["attribution"]["required"]:
-            lines.append(entry["attribution"]["text"])
+        a = entry["attribution"]
+        if a["required"]:
+            lines.append(a["text"])
+        if a.get("source", "").startswith("assumed"):
+            assumed.append(f"{tid} ({'credit' if a['required'] else 'no credit'}: {a['source']})")
     print("\n\n".join(lines) if lines else "(none of these tracks needs attribution)")
+    if assumed:
+        print("\nnot checked by the user — " + "; ".join(assumed), file=sys.stderr)
     return 0
 
 
