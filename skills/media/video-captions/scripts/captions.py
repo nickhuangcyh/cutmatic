@@ -112,6 +112,8 @@ def build(ws: Workspace, quiet: bool = False) -> dict:
     corr = load_corrections(ws)
     terms = tuple(t for g in proj.get("glossary", []) for t in [g["term"], *g.get("aliases", [])])
     cues, unmatched = sg.make_cues(words, corr["items"], cuts, st, dur, terms=terms)
+    prev = ws.captions_dir / "cues.json"
+    sg.keep_ids(cues, read_json(prev)["cues"] if prev.exists() else [])
     scene_of = {c["id"]: c.get("scene") for c in tl["clips"]}
     for c in cues:
         c["scene"] = next((scene_of.get(k) for k in c["clips"] if scene_of.get(k)), None)

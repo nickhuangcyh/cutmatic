@@ -125,6 +125,28 @@ def test_a_corrected_caption_is_not_merged_with_its_neighbours():
     assert texts(sg.make_cues(ws, fixes, [], {})[0]) == ["這邊真的是好陡", "根本看不出來是路"]
 
 
+def test_ids_stay_put_when_a_caption_is_removed_or_split():
+    ws = (words(chars("第一句話"), media="A") + words(chars("路人講話"), media="B", t0=2)
+          + words(chars("第三句話很長的一句"), media="C", t0=4))
+    first, _ = sg.make_cues(ws, [], [], {})
+    assert [c["id"] for c in first] == ["k0001", "k0002", "k0003"]
+    b = [w["id"] for w in ws if w["id"].startswith("B:")]
+    c = [w["id"] for w in ws if w["id"].startswith("C:")]
+    fixes = [{"id": "x0001", "words": b, "orig": "路人講話", "text": "", "by": "user"},
+             {"id": "x0002", "words": c, "orig": "第三句話很長的一句", "text": "第三句話 / 很長的一句", "by": "user"}]
+    second, _ = sg.make_cues(ws, fixes, [], {})
+    sg.keep_ids(second, first)
+    assert [(c["id"], c["text"]) for c in second] == [("k0001", "第一句話"), ("k0003", "第三句話"),
+                                                    ("k0004", "很長的一句")]
+    # the same words heard twice (teaser + body) keep their own ids
+    twice = words(chars("最難的一段")) + words(chars("最難的一段"), t0=30, clip="c050")
+    twice[5:] = [dict(w, id=v["id"]) for w, v in zip(twice[5:], twice[:5])]
+    a, _ = sg.make_cues(twice, [], [], {})
+    b2, _ = sg.make_cues(twice, [], [], {})
+    sg.keep_ids(b2, list(reversed(a)))
+    assert [c["id"] for c in b2] == ["k0001", "k0002"]
+
+
 def test_the_same_words_heard_twice_get_the_fix_twice():
     ws = words(chars("最難的一段"))
     twice = ws + [dict(w, out_start=w["out_start"] + 10, out_end=w["out_end"] + 10, clip="c050") for w in ws]

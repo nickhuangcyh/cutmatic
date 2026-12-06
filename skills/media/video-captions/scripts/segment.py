@@ -453,6 +453,33 @@ def make_cues(words: list[dict], corrections: list[dict], cuts: list[float], set
     return cues, unmatched
 
 
+def keep_ids(cues: list[dict], previous: list[dict]) -> None:
+    """Give each caption the id it had in the previous build, so ids the user already knows
+    ("k0066") keep pointing at the same line after a caption is removed, split or re-cut.
+    Of the old captions sharing source words with it, a caption takes the nearest in time (so the
+    first piece of a split keeps the id, and a teaser bite and its repeat keep theirs); new
+    captions get numbers after the highest one."""
+    if not previous:
+        return
+    pairs = sorted(((-abs(c["start"] - p["start"]), len(set(c["words"]) & set(p["words"])), -n, p["id"])
+                    for n, c in enumerate(cues) for p in previous if set(c["words"]) & set(p["words"])),
+                   reverse=True)
+    given: dict[int, str] = {}
+    used: set[str] = set()
+    for _, _, n, pid in pairs:
+        n = -n
+        if n not in given and pid not in used:
+            given[n] = pid
+            used.add(pid)
+    top = max(int(p["id"][1:]) for p in previous)
+    for n, c in enumerate(cues):
+        if n in given:
+            c["id"] = given[n]
+        else:
+            top += 1
+            c["id"] = f"k{top:04d}"
+
+
 def time_cues(cues: list[dict], duration: float | None) -> None:
     """Linger after speech, keep a minimum time on screen, close flicker gaps, never overlap."""
     for k, c in enumerate(cues):

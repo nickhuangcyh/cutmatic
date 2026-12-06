@@ -74,6 +74,9 @@ new or changed lines need review.
 
 - `review.md` — what the user edits. Lines: `k0012 00:29.2 ?| text`. The `build …` stamp
   in its header must match `cues.json`; `apply` refuses a review from an older build.
+  Ids are kept across rebuilds — removing or splitting a line doesn't renumber the rest
+  (a split's second half and new lines get the next free number), so ids the user already
+  quoted still point at the same line.
 - `corrections.json` — fixes keyed by source word ids (`by: agent|user`, with history).
 - `cues.json` — captions with output times, source word ids and clips (schema
   `references/schemas/captions.schema.json`).
