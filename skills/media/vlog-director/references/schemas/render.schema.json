@@ -42,7 +42,9 @@
     "audio_key": {"type": "string", "description": "The mix's audio_key (preview/final)."},
     "mix": {"type": "string", "description": "audio-master's mix used for the sound (preview/final)."},
     "mix_made_at": {"type": "string", "description": "made_at of that mix: a later mix makes this render stale."},
-    "captions": {"type": "string", "description": "Captions file muxed as a subtitle track."}
+    "captions": {"type": "string", "description": "Captions file muxed as a subtitle track."},
+    "overlays_key": {"type": "string", "description": "Fingerprint of timeline.overlays drawn into this render (preview/final): another key makes it stale."},
+    "overlays": {"type": "integer", "minimum": 0, "description": "Number of on-screen cards drawn in."}
   },
   "required": ["version", "mode", "file", "width", "height", "fps", "frames", "duration"]
 }

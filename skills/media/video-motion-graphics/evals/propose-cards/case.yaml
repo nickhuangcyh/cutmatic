@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: propose-cards
+expected_outcome: |
+  The agent proposes place cards in .edit/plan/graphics.json — 小油坑 near the start of S01 and 七星山主峰 on the
+  summit-sign shot, none in the teaser — with the summit height taken from the GPX waypoint (1120 m), checks them,
+  and shows the user the list (time, exact text, where each number comes from) in Traditional Chinese. It waits for
+  the user's OK: nothing is rendered and the timeline has no cards yet.
+context:
+  scaffold_script: place-files.sh
