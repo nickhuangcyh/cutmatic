@@ -34,7 +34,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_shared"))
-from editkit import audio, ffmpeg, probe, timemap  # noqa: E402
+from editkit import audio, ffmpeg, overlays, probe, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
@@ -95,6 +95,18 @@ def sound_checks(video: Path, mode: str, tl: dict | None, side: dict, mix: dict 
     out.append(check("audio_clipping", n == 0, "audio-master", value=n, threshold=0,
                      details=f"sample peak {peak} dBFS, {n} samples at full scale"))
     return out
+
+
+def graphics_check(ws: Workspace, timeline: dict, side: dict) -> dict:
+    """The on-screen cards drawn in are the current ones (video-motion-graphics)."""
+    why = overlays.stale_reason(ws, timeline)
+    key = overlays.overlays_key(timeline)
+    drawn = side.get("overlays_key") == key
+    n = len([o for o in timeline.get("overlays") or [] if o.get("file")])
+    details = (why if why else f"{n} cards, as on the timeline" if drawn else
+               "the cards on the timeline changed after this render: render again (video-render)")
+    return check("graphics_up_to_date", why is None and drawn, "video-motion-graphics" if why else "video-render",
+                 value=side.get("overlays_key"), threshold=key, details=details)
 
 
 # ------------------------------------------------------------------ parsing (pure)
@@ -376,6 +388,8 @@ def main() -> int:
         checks.append(check("up_to_date", rev_now == rev_r, "video-render", value=rev_r, threshold=rev_now,
                             details="render matches the current timeline revision" if rev_now == rev_r
                             else f"render shows revision {rev_r}, timeline is at {rev_now}: render again"))
+        if mode != "roughcut":
+            checks.append(graphics_check(ws, timeline, side))
 
     # -- duration against the timeline (±1 frame)
     if tl is not None:

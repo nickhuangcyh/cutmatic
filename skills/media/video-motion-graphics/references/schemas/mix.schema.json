@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/mix.schema.json",
+  "title": "mix",
+  "description": "The finished soundtrack (.edit/audio/mix.json next to mix.wav). Written by audio-master, read by video-render --preview/--final and video-qc.",
+  "type": "object",
+  "properties": {
+    "version": {"const": 1},
+    "file": {"type": "string", "description": "The mixed WAV, relative to the footage folder."},
+    "timeline_revision": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+    "audio_key": {"type": "string", "description": "editkit.audio.audio_key of the timeline it was mixed from."},
+    "made_at": {"type": "string"},
+    "duration": {"type": "number", "minimum": 0},
+    "settings": {
+      "type": "object",
+      "description": "Levels and processing used.",
+      "properties": {
+        "target_lufs": {"type": "number"},
+        "true_peak_max": {"type": "number"},
+        "duck_db": {"type": "number", "description": "Music under talking, dB below the voice."},
+        "music_up_db": {"type": "number", "description": "Music where nobody talks, dB below the voice."},
+        "ambience_db": {"type": "number", "description": "Natural sound under the music, dB below the voice."},
+        "voice": {"enum": ["light", "none", "strong"]}
+      }
+    },
+    "measured": {
+      "type": "object",
+      "properties": {
+        "integrated_lufs": {"type": ["number", "null"]},
+        "true_peak_dbtp": {"type": ["number", "null"]},
+        "lra": {"type": ["number", "null"]},
+        "voice_over_music_db": {"type": ["number", "null"], "description": "Voice minus music while talking (RMS)."},
+        "speech_seconds": {"type": "number", "minimum": 0}
+      }
+    },
+    "stems": {"type": "object", "additionalProperties": {"type": "string"}},
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  },
+  "required": ["version", "file", "timeline_revision", "audio_key", "measured"]
+}

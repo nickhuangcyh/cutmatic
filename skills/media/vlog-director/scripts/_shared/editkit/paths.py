@@ -87,6 +87,15 @@ class Workspace:
     def music_plan(self) -> Path:
         return self.edit / "plan" / "music.json"
 
+    @property
+    def graphics_dir(self) -> Path:
+        """Rendered on-screen cards with alpha (video-motion-graphics)."""
+        return self.edit / "graphics"
+
+    @property
+    def graphics_plan(self) -> Path:
+        return self.edit / "plan" / "graphics.json"
+
     def analysis(self, media_id: str) -> Path:
         return self.edit / "analysis" / media_id
 

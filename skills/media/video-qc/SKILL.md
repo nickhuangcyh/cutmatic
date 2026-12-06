@@ -36,6 +36,7 @@ is always another skill's job, named in each failed check.
 | `freeze_frames` | no picture unchanged for ≥ 2 s | vlog-director |
 | `speech_cut` | no word cut off or faded at a clip's sound edge (incl. crossfades); needs video-transcribe | vlog-director |
 | `mix_up_to_date` | (preview/final) the sound is audio-master's mix of the current timeline | audio-master |
+| `graphics_up_to_date` | (preview/final) the cards drawn in are the current `timeline.overlays`, rendered from the current `.edit/plan/graphics.json` | video-motion-graphics / video-render |
 | `loudness`, `true_peak`, `audio_clipping` | (preview/final) -14 LUFS ±1, ≤ -1 dBTP, no sample at full scale | audio-master |
 | captions | separately: `qc.py --captions` | video-captions |
 | `color_match` | neighbouring shots ΔE2000 < 5 (Phase 2) | video-color |

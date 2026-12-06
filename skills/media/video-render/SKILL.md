@@ -1,6 +1,6 @@
 ---
 name: video-render
-description: Render the edit in `.edit/timeline.json` to a video file. `--roughcut` makes the review-gate-2 rough cut — 720p from proxies, original sound only, with scene, clip id and source/output timecodes burned in so the user can point at moments ("S03 的第二個鏡頭換掉", "02:14 那段太長") — and writes `.edit/render/roughcut.mp4` plus a `roughcut.json` sidecar for video-qc. `--preview` (gate 4, 1080p) and `--final` (full size) use the original footage, audio-master's mix and the locked captions as a switchable subtitle track. Handles main + overlay (B-roll) tracks, transitions, speed, J/L cuts; caches segments so re-renders after small edits are fast. Use this whenever a timeline needs to become a watchable video: "render the rough cut", "輸出粗剪", "讓我看看剪出來的樣子", "重新輸出", "輸出預覽", "輸出成片", after every timeline revision. Part of the vlog editing pipeline; never decides what to cut (vlog-director does) and never measures quality (video-qc does).
+description: Render the edit in `.edit/timeline.json` to a video file. `--roughcut` makes the review-gate-2 rough cut — 720p from proxies, original sound only, with scene, clip id and source/output timecodes burned in so the user can point at moments ("S03 的第二個鏡頭換掉", "02:14 那段太長") — and writes `.edit/render/roughcut.mp4` plus a `roughcut.json` sidecar for video-qc. `--preview` (gate 4, 1080p) and `--final` (full size) use the original footage, the on-screen cards of video-motion-graphics, audio-master's mix and the locked captions as a switchable subtitle track. Handles main + overlay (B-roll) tracks, transitions, speed, J/L cuts; caches segments so re-renders after small edits are fast. Use this whenever a timeline needs to become a watchable video: "render the rough cut", "輸出粗剪", "讓我看看剪出來的樣子", "重新輸出", "輸出預覽", "輸出成片", after every timeline revision. Part of the vlog editing pipeline; never decides what to cut (vlog-director does) and never measures quality (video-qc does).
 compatibility: Needs ffmpeg (with drawtext for burn-in; on macOS `brew install ffmpeg-full`), uv, and `.edit/timeline.json` + `.edit/media/index.json`. A Chinese font is found automatically (PingFang/Heiti on macOS, Noto CJK on Linux) or set with EDITKIT_FONT.
 ---
 
@@ -65,7 +65,10 @@ uv run scripts/render.py --final       # full timeline size, for upload
   the timeline (revision and `audio_key`): the sound is that mix, never re-mixed here.
 - Picture from the original files (rotation applied); HLG / log clips use their
   tone-mapped proxy until video-color grades them (the script says which).
+- The cards in `timeline.overlays` (video-motion-graphics: place cards with alpha) are
+  drawn over the picture, frame-exact. Refuses while they are out of date with
+  `.edit/plan/graphics.json` (run video-motion-graphics `graphics.py render`); no
+  graphics.json means no cards wanted.
 - `.edit/captions/captions.srt` goes in as a subtitle track viewers can switch on (YouTube
   takes the .srt itself on upload). No burn-in text.
-- Not yet: colour grading (video-color), graphics (video-motion-graphics), transition
-  looks — the preview shows cuts.
+- Not yet: colour grading (video-color), transition looks — the preview shows cuts.

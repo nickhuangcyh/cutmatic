@@ -11,7 +11,8 @@
 Rough cut (review gate 2): proxies, original sound only, 720p, with the scene, clip and
 timecodes burned in so the user can point at moments ("S03, the second shot").
 Preview (gate 4) and final: the original footage (1080p for the preview, full size for
-the final), audio-master's mix, and the locked captions as a switchable subtitle track.
+the final), video-motion-graphics' cards drawn in, audio-master's mix, and the locked
+captions as a switchable subtitle track.
 Output: `.edit/render/<mode>.mp4` plus `<mode>.json` (what it contains, for video-qc).
 
 How it works: the output is split into picture spans (which source is visible when,
@@ -35,12 +36,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_shared"))
-from editkit import assets, ffmpeg, fonts, lock, probe, timemap  # noqa: E402
+from editkit import assets, ffmpeg, fonts, lock, overlays, probe, timemap  # noqa: E402
 from editkit.audio import SR, audio_key, lanes_mix, render_window, sound_fades  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace, short_id  # noqa: E402
 
-RENDER_VERSION = 3           # part of the segment cache key; bump when segment output changes
+RENDER_VERSION = 4           # part of the segment cache key; bump when segment output changes
 MAX_H = {"roughcut": 720, "preview": 1080, "final": None}
 BAND = 0.075                 # burn-in band height as a fraction of the frame
 LANG3 = {"zh": "chi", "en": "eng", "ja": "jpn", "ko": "kor", "fr": "fre", "de": "ger", "es": "spa"}
@@ -145,8 +146,22 @@ def burnin_filters(span: dict, label: str, w: int, h: int, font: str | None, wor
     ]
 
 
+def card_filters(cards: list[tuple[str, int]], w: int, h: int, fps: float) -> list[str]:
+    """filter_complex parts laying cards (inputs 1…) over [base]; ends in [v]. A card's first
+    frame d is relative to the segment: trimmed when it began earlier, delayed (in whole
+    frames, so it lands exactly) when it starts later."""
+    parts, last = [], "base"
+    for i, (_, d) in enumerate(cards, 1):
+        move = f"trim=start_frame={-d},setpts=PTS-STARTPTS" if d < 0 else f"setpts=PTS-STARTPTS+{d}"
+        parts.append(f"[{i}:v]fps={fps_arg(fps)},{move},scale={w}:{h}:flags=bicubic,format=yuva444p[g{i}]")
+        parts.append(f"[{last}][g{i}]overlay=eof_action=pass:format=auto[o{i}]")
+        last = f"o{i}"
+    parts.append(f"[{last}]format=yuv420p[v]")
+    return parts
+
+
 def render_segment(span: dict, src: str | None, w: int, h: int, fps: float, burn: list[str] | None,
-                   out: Path, workdir: Path, mode: str = "roughcut") -> None:
+                   out: Path, workdir: Path, mode: str = "roughcut", cards: list[tuple[str, int]] | None = None) -> None:
     n = span["frames"]
     if src is None:
         inp = ["-f", "lavfi", "-i", f"color=c=black:s={w}x{h}:r={fps_arg(fps)}"]
@@ -158,8 +173,15 @@ def render_segment(span: dict, src: str | None, w: int, h: int, fps: float, burn
                  f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2", "setsar=1", "format=yuv420p",
                  "tpad=stop=-1:stop_mode=clone"]          # source shorter than asked: hold the last frame
     chain += burn or []
+    if cards:
+        for path, _ in cards:
+            inp += ["-i", path]
+        graph = [f"[0:v]{','.join(chain)}[base]", *card_filters(cards, w, h, fps)]
+        pic = ["-filter_complex", ";".join(graph), "-map", "[v]"]
+    else:
+        pic = ["-vf", ",".join(chain)]
     cmd = [ffmpeg.require("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-loglevel", "error", *inp,
-           "-an", "-sn", "-dn", "-vf", ",".join(chain), "-frames:v", str(n), "-r", fps_arg(fps),
+           "-an", "-sn", "-dn", *pic, "-frames:v", str(n), "-r", fps_arg(fps),
            *encoder_args(h, mode), "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
            "-color_trc", "bt709", "-color_range", "tv", "-video_track_timescale", "90000", str(out.name)]
     tmp = out.with_suffix(".part.mp4")
@@ -202,12 +224,17 @@ def main() -> int:
               f"{', '.join(missing)} — run video-ingest (footage) or the skill that makes that asset.")
         return 1
 
-    mix = None
+    mix, cards_on = None, []
     if m != "roughcut":
         mix, why = current_mix(ws, timeline, tl)
         if why:
             print(why)
             return 1
+        why = overlays.stale_reason(ws, timeline)
+        if why:
+            print(f"Cards: {why}.")
+            return 1
+        cards_on = [o for o in timeline.get("overlays") or [] if o.get("file")]
     st = tl["settings"]
     fps = float(st["fps"])
     w, h = output_size(st, m)
@@ -259,18 +286,20 @@ def main() -> int:
         src = source_for(s["media"]) if s["clip"] else None
         label = label_for(s) if burn_ok else ""
         fp = index[s["media"]].get("fingerprint") if s["clip"] else None
+        on = [(str((ws.root / f).resolve()), d) for f, d in overlays.span_cards(cards_on, s["f0"], s["frames"], fps)]
         k = key_of(RENDER_VERSION, m, src, fp, round(s["src_in"], 4), s["frames"], s["speed"], w, h, fps,
-                   label, round(s["f0_time"], 4), burn_ok, font, sorted(encoders() & {"h264_videotoolbox"}))
+                   label, round(s["f0_time"], 4), burn_ok, font, sorted(encoders() & {"h264_videotoolbox"}),
+                   [(Path(p).name, d) for p, d in on])
         out = cache / f"v-{k}.mp4"
         seg_paths.append(out)
         if not out.exists():
-            jobs.append((s, src, label, k, out))
+            jobs.append((s, src, label, k, out, on))
     print(f"{len(spans)} picture spans, {len(spans) - len(jobs)} cached, rendering {len(jobs)}…", file=sys.stderr)
 
     def do_seg(job):
-        s, src, label, k, out = job
+        s, src, label, k, out, on = job
         burn = burnin_filters(s, label, w, h, font, cache, k) if burn_ok else None
-        render_segment(s, src, w, h, fps, burn, out, cache, m)
+        render_segment(s, src, w, h, fps, burn, out, cache, m, on)
 
     errors = []
     with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
@@ -316,7 +345,7 @@ def main() -> int:
         return 1
     os.replace(tmp, out_path)
     return finish(ws, timeline, tl, m, out_path, spans, clips, w, h, fps, burn_ok, total_frames, warnings,
-                  mix, srt if subs else None)
+                  mix, srt if subs else None, len(cards_on))
 
 
 def current_mix(ws: Workspace, timeline: dict, tl: dict) -> tuple[dict | None, str | None]:
@@ -369,7 +398,8 @@ def rough_sound(ws: Workspace, tl: dict, index: dict, clips: dict, cache: Path, 
     return mix
 
 
-def finish(ws, timeline, tl, m, out_path, spans, clips, w, h, fps, burn_ok, total_frames, warnings, mix, srt) -> int:
+def finish(ws, timeline, tl, m, out_path, spans, clips, w, h, fps, burn_ok, total_frames, warnings, mix, srt,
+           n_cards: int = 0) -> int:
     info = probe.ffprobe(out_path)
     v = probe.first_stream(info, "video") or {}
     got_frames = int(v.get("nb_frames") or round(probe.duration(info) * fps))
@@ -387,6 +417,7 @@ def finish(ws, timeline, tl, m, out_path, spans, clips, w, h, fps, burn_ok, tota
         "warnings": warnings,
         **({"audio_key": mix["audio_key"], "mix": mix["file"], "mix_made_at": mix.get("made_at", "")} if mix else {}),
         **({"captions": os.path.relpath(srt, ws.root)} if srt else {}),
+        **({"overlays_key": overlays.overlays_key(timeline), "overlays": n_cards} if m != "roughcut" else {}),
     }
     write_json(out_path.with_suffix(".json"), side, schema="render")
 
@@ -398,6 +429,8 @@ def finish(ws, timeline, tl, m, out_path, spans, clips, w, h, fps, burn_ok, tota
         print(f"  warning: {wmsg}")
     if srt:
         print(f"  captions: {os.path.relpath(srt, ws.root)} as a switchable subtitle track")
+    if n_cards:
+        print(f"  {n_cards} on-screen cards drawn in")
     print("Next: run video-qc on it before showing it to the user.")
     return 0
 

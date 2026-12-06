@@ -380,6 +380,11 @@ def main() -> int:
                         "are locked again, run music-library place (the tracks in .edit/plan/music.json are kept)")
     elif old and old.get("music"):
         tl["music"] = old["music"]
+    if old and old.get("overlays") and not same:
+        warnings.append(f"the {len(old['overlays'])} on-screen cards were dropped: scene times changed. After the "
+                        "captions are locked again, check .edit/plan/graphics.json and run video-motion-graphics render")
+    elif old and old.get("overlays"):
+        tl["overlays"] = old["overlays"]
 
     # ---- report
     total = tl["settings"]["duration"]

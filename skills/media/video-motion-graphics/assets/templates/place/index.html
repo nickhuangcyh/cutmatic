@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- place card: a translucent dark box (the user's choice, 2026-12) with a green bar,
+     the place name and one line of detail. graphics.py fills the __NAME__ fields; title / subtitle come in as
+     HyperFrames variables. Designed on a 1920-wide stage that is scaled to the output size. -->
+<html lang="zh-Hant" data-composition-variables='[
+  {"id":"title","type":"string","label":"Place","default":""},
+  {"id":"subtitle","type":"string","label":"Detail","default":""}
+]'>
+<head>
+<meta charset="UTF-8" />
+<style>
+  __FONT_FACE__
+  html, body { margin: 0; width: __W__px; height: __H__px; overflow: hidden; background: transparent; }
+  #root { position: relative; width: __W__px; height: __H__px; }
+  .stage { position: absolute; left: 0; top: 0; width: 1920px; height: __STAGE_H__px;
+           transform: scale(__SCALE__); transform-origin: 0 0; font-family: __FONT_FAMILY__; }
+  .card { position: absolute; left: 120px; bottom: 150px; display: flex; gap: 22px; align-items: stretch;
+          padding: 22px 40px 24px 26px; border-radius: 18px; background: rgba(12,16,14,.55);
+          animation: rise .5s cubic-bezier(.2,.8,.2,1) 0s both, fade __FADE__s ease-in __OUT_AT__s forwards; }
+  .bar { width: 8px; background: #8fd16a; border-radius: 4px; transform-origin: bottom;
+         animation: grow .5s cubic-bezier(.2,.8,.2,1) 0s both, fade __FADE__s ease-in __OUT_AT__s forwards; }
+  .text { display: flex; flex-direction: column; justify-content: center; }
+  .title { color: #fff; font-size: 64px; font-weight: 700; letter-spacing: .04em; line-height: 1.15;
+           animation: rise .6s cubic-bezier(.2,.8,.2,1) .15s both, fade __FADE__s ease-in __OUT_AT__s forwards; }
+  .sub { color: #fff; font-size: 34px; font-weight: 500; letter-spacing: .08em; line-height: 1.4;
+         animation: rise .6s cubic-bezier(.2,.8,.2,1) .3s both, fade __FADE__s ease-in __OUT_AT__s forwards; }
+  .sub:empty { display: none; }
+  @keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  @keyframes fade { to { opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="__W__" data-height="__H__">
+  <div id="card" class="stage clip" data-start="0" data-duration="__DURATION__">
+    <div class="card">
+      <div class="bar"></div>
+      <div class="text"><div class="title" id="title"></div><div class="sub" id="subtitle"></div></div>
+    </div>
+  </div>
+</div>
+<script>
+  const v = window.__hyperframes.getVariables();
+  document.getElementById("title").textContent = v.title || "";
+  document.getElementById("subtitle").textContent = v.subtitle || "";
+</script>
+</body>
+</html>

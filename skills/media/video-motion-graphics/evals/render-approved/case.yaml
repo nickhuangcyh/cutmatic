@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: render-approved
+expected_outcome: |
+  The agent renders the two approved cards of .edit/plan/graphics.json (P1 小油坑, P2 七星山主峰) as videos with an
+  alpha channel at the timeline's size and frame rate, lays them on the timeline (timeline.overlays with the final
+  text: 海拔 805 m, 海拔 1120 m · 第 x.x km), renders the 1080p preview with the cards drawn in at their times, runs
+  video-qc on it, and tells the user in Traditional Chinese where the preview is and when each card appears. No final
+  render.
+context:
+  scaffold_script: place-files.sh

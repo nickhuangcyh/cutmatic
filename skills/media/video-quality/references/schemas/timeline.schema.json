@@ -304,6 +304,13 @@
       "items": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "The card's id in .edit/plan/graphics.json."
+          },
+          "scene": {
+            "type": "string"
+          },
           "template": {
             "type": "string"
           },
