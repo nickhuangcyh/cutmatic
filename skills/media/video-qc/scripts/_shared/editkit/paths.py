@@ -78,6 +78,15 @@ class Workspace:
     def captions_dir(self) -> Path:
         return self.edit / "captions"
 
+    @property
+    def music_dir(self) -> Path:
+        """Music fitted to this video's blocks (music-library place)."""
+        return self.edit / "music"
+
+    @property
+    def music_plan(self) -> Path:
+        return self.edit / "plan" / "music.json"
+
     def analysis(self, media_id: str) -> Path:
         return self.edit / "analysis" / media_id
 

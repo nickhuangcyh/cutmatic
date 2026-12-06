@@ -19,6 +19,11 @@ usable footage is talking); scenery is laid over your talking and used between s
 ...
 N. **S08 小油坑：終點 (10:40–12:00)** — <arrival, sulphur steam, the closing summary>.
 
+## Music
+1. **M0 預告 (S00, 0:10)** — happy, punchy; its own track
+2. **M1 出發 (S01–S02, 2:30)** — calm, steady enough to sit under talking
+...
+
 ## Left out (and why)
 - <material deliberately not used: repeated walking shots, an explanation that repeats
   an earlier one, a clip that seems to be from another trip>
@@ -40,5 +45,11 @@ Guidelines:
 - **Every scene has a job** (purpose). A scene without a job is a candidate to cut.
 - **Name the material** by group and moment, not by ids — ids go in cut.json.
 - **Strategy:** state the choice and the number behind it, so the user can overrule it.
+- **Music blocks:** group neighbouring scenes into blocks of about 2–3 minutes, each with
+  one mood (calm, bright, happy, inspirational, dramatic, funky — the library's mood
+  folders). The track changes only at the first cut of a block; the teaser is a block of
+  its own; no track is used twice. Change of place or of feeling is where a new block
+  starts. Moods only here — the tracks are picked after the captions are locked (SKILL.md
+  step 7), when the block lengths are final.
 - Don't render or build anything before the user answers. A changed outline is a new
   version of this file; keep the old wording out of the chat.

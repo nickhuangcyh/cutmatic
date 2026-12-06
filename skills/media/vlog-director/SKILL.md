@@ -1,7 +1,7 @@
 ---
 name: vlog-director
-description: Edit a folder of travel / vlog footage into a story, end to end — the orchestrator and editor of the vlog pipeline. Runs the analysis skills that are missing, builds a compact catalog (days → places → shots → sentences), picks talk-driven or visual-driven editing, proposes an outline for approval (gate 1), writes the cut and compiles a frame-exact timeline (cuts on word gaps, retakes and fillers removed, B-roll over talking), renders and checks the rough cut and applies the user's verbal notes until they approve it (gate 2), locks the picture, then runs the caption review (gate 3) with video-captions. Use this whenever someone wants footage turned into an edited video or wants to change an edit: "幫我把這個資料夾剪成 vlog", "剪一支 12 分鐘的影片", "edit my trip footage", "make a rough cut", "S03 的第二個鏡頭換掉", "02:14 那段太長", "定剪", "接下來上字幕". Not for a single step on its own (only transcribe, only check a render) — those skills run directly.
-compatibility: Needs uv, ffmpeg and the other vlog-pipeline skills installed alongside (video-ingest, video-scenes, video-quality, video-transcribe, video-describe, video-render, video-qc, video-captions; video-route-map for route animations). Works on hours of footage by reading the compact catalog, not the raw analysis.
+description: Edit a folder of travel / vlog footage into a story, end to end — the orchestrator and editor of the vlog pipeline. Runs the missing analysis skills, builds a compact catalog (days → places → shots → sentences), picks talk- or visual-driven editing, proposes an outline (gate 1), writes the cut and compiles a frame-exact timeline (cuts on word gaps, retakes and fillers removed, B-roll over talking), renders and checks the rough cut and applies the user's verbal notes until they approve it (gate 2), locks the picture, runs the caption review (gate 3), then picks and fits a track per music block from the user's library for them to hear. Use this whenever someone wants footage turned into an edited video or wants to change an edit: "幫我把這個資料夾剪成 vlog", "剪一支 12 分鐘的影片", "edit my trip footage", "make a rough cut", "S03 的第二個鏡頭換掉", "02:14 那段太長", "定剪", "接下來上字幕", "上配樂", "M2 換一首". Not for a single step on its own (only transcribe, only check a render) — those skills run directly.
+compatibility: Needs uv, ffmpeg and the other vlog-pipeline skills installed alongside (video-ingest, video-scenes, video-quality, video-transcribe, video-describe, video-render, video-qc, video-captions, music-library; video-route-map for route animations). Works on hours of footage by reading the compact catalog, not the raw analysis.
 ---
 
 # vlog-director
@@ -16,7 +16,8 @@ share files in `<footage>/.edit/`.
 2. **Rough cut** — a watchable cut with ids and timecodes on screen; revised verbally
    until approved, then the picture is locked.
 3. **Captions** — the caption text, reviewed in a plain file; then the captions are locked.
-(Gate 4, the final film with music, mix and colour, comes later in Phase 2.)
+4. **Final** — starts with the music: one track per block, heard and approved by the
+   user. (Mix, colour and the final render are being added in Phase 2.)
 
 **Work in the user's footage folder itself.** Run every skill with the footage folder as
 the current directory (or `--root` pointing at it), so `.edit/` sits next to the clips.
@@ -50,6 +51,8 @@ Don't read the raw analysis JSON.
 - **Length:** use the user's target (project.json `target_duration`) or propose one.
 - **Teaser:** open with ~10 s of the best moments (scene S00) unless project.json says
   `teaser: false` — viewers stay when they know what's coming.
+- **Music blocks:** neighbouring scenes grouped into blocks of 2–3 min, each with a mood;
+  the teaser is its own block (outline-template.md, "Music blocks").
 - Write `.edit/plan/outline.md` following `references/outline-template.md` and show it.
   Ask only real questions (footage that seems to be from another trip, a funny but
   shaky moment). Then **stop and wait** for the user.
@@ -89,6 +92,34 @@ then show the user `review.md` and apply their edits until they approve. Then
 passing captions qc). If the user wants a picture change after this, release the picture
 (`lock.py picture --release` also releases captions), re-cut, rebuild captions — their
 corrections come back by themselves — and have them re-check only the lines that changed.
+
+## 7. Music — gate 4 begins
+Only after the captions are locked: block lengths are final then, and the fit is exact.
+1. **Library:** the footage folder must be linked to the user's music folder
+   (`.edit/project.json` → `music.library`). If it isn't, ask where their music is, then
+   run music-library's `library.py scan "<folder>"` (if not scanned) and `library.py use "<folder>"`.
+2. **Blocks:** write `.edit/plan/music.json` from the outline's music section:
+   `{"version": 1, "blocks": [{"id": "M0", "title": "預告", "scenes": ["S00"], "mood": "happy"}, …]}`.
+   Every scene in exactly one block, each block one stretch of neighbouring scenes.
+   `library.py place --dry-run` prints each block's exact length and share of voice clips,
+   and what is wrong with the plan.
+3. **Tracks:** for each block, `library.py list --mood <mood> --min-len <about 60% of the
+   block> [--bed]` and add `"track": "<id>"` (and a short `why`). Blocks with talking need
+   a track that sits under a voice (`bed` ≥ 0.6); the teaser and montages can be punchy.
+   Never the same track twice. A track much shorter than its block is looped many times —
+   prefer one that is at least ~60% of the block.
+4. `library.py place` — fits each track to its block (whole bars, its own ending on the
+   block's last frame), renders `.edit/music/<block>-<track>.wav`, writes `timeline.music`
+   and `.edit/music/credits.txt`. Blocks reported **NOT clean** get another track or the
+   user's OK.
+5. **Show the user** a table — block, scenes, time range, track, how it was fitted — the
+   files to listen to, the credit lines, and the tracks whose attribution was only assumed
+   (ask them to confirm it against the Audio Library). Wait for their answer. A swap is a
+   `track` change in music.json and `place` again (unchanged blocks are reused).
+6. Then the mix (audio-master) — Phase 2, being added.
+
+If the picture is reopened later, build.py drops the placed music (scene times change);
+music.json keeps the choices, so `place` again after the captions are re-locked.
 
 ## Judgement that matters
 - **The user's words win** over your taste and over the hints. If they want the

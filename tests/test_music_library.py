@@ -104,6 +104,14 @@ def test_fit_says_when_a_short_loop_would_be_heard(analysed):
     assert not p["clean"]                          # the same 4 bars eight times
 
 
+def test_a_short_teaser_block_gets_the_track_at_full_tilt_not_its_dying_chord(analysed):
+    p = fit.plan(analysed, 4.3)                                   # the tail would be 4 s of decay
+    a, b = p["spans"][0]
+    assert p["how"].startswith("excerpt") and p["fade_in"] < 0.1
+    assert min(abs(a - x) for x in analysed["bars"]) < 0.05       # starts on a downbeat
+    assert fit._energy(analysed, a, b) > fit._energy(analysed, analysed["duration"] - 4.3, analysed["duration"]) + 3
+
+
 def _write_wav(path, y, sr=SR):
     path.parent.mkdir(parents=True, exist_ok=True)
     pcm = (np.clip(y, -1, 1) * 32767).astype("<i2")
@@ -157,3 +165,84 @@ def test_scan_moods_duplicates_attribution_and_reuse(tmp_path):
     assert r.returncode == 0, r.stderr
     p = json.loads(r.stdout)
     assert p["length"] == 70 and p["clean"] and (tmp_path / "f.wav").exists()
+
+
+# ------------------------------------------------------------------ place: a video's music blocks
+
+place = pytest.importorskip("place")
+
+
+def _timeline(lengths: dict[str, float], voice: set[str] = frozenset(), captions=True) -> dict:
+    """Main-track clips, one per scene, `voice` scenes talking, the rest ambience."""
+    from editkit import timemap
+    clips = [{"id": f"c{i}", "scene": s, "media": "m", "in": 0.0, "out": n,
+              "audio": {"role": "voice" if s in voice else "ambience"}} for i, (s, n) in enumerate(lengths.items())]
+    tl = {"version": 1, "settings": {"width": 1920, "height": 1080, "fps": 30},
+          "lock": {"picture": True, "captions": captions}, "revision": 3,
+          "scenes": [{"id": s, "title": s} for s in lengths], "clips": clips}
+    return timemap.normalize(tl)
+
+
+def test_blocks_run_back_to_back_from_zero_to_the_end():
+    tl = _timeline({"S00": 9.5, "S01": 60, "S02": 90, "S03": 120}, voice={"S01", "S02"})
+    plan = {"version": 1, "blocks": [{"id": "M1", "scenes": ["S01", "S02"], "track": "b"},
+                                     {"id": "M0", "scenes": ["S00"], "track": "a"},
+                                     {"id": "M2", "scenes": ["S03"], "track": "c"}]}
+    tracks = {"a": {"talk_bed": 0.2}, "b": {"talk_bed": 0.3}, "c": {"talk_bed": 0.9}}
+    out, errors, warnings = place.blocks(plan, tl, tracks)
+    assert not errors
+    assert [(b["id"], b["start"], b["end"]) for b in out] == [("M0", 0.0, 9.5), ("M1", 9.5, 159.5), ("M2", 159.5, 279.5)]
+    assert out[1]["voice_share"] == 1.0 and out[2]["voice_share"] == 0.0
+    assert any("M1" in w and "busy under a voice" in w for w in warnings)        # b under talking
+    assert not any("M0" in w for w in warnings)                                  # the teaser is no voice block here
+
+
+def test_plan_errors_say_what_breaks_the_rules():
+    tl = _timeline({"S00": 10, "S01": 70, "S02": 70, "S03": 70})
+    bad = {"version": 1, "blocks": [{"id": "M0", "scenes": ["S00"], "track": "a"},
+                                    {"id": "M1", "scenes": ["S01", "S03"], "track": "b"}]}
+    _, errors, _ = place.blocks(bad, tl, {"a": {}, "b": {}})
+    assert any("not neighbours" in e for e in errors) and any("S02" in e and "whole video" in e for e in errors)
+    twice = {"version": 1, "blocks": [{"id": "M0", "scenes": ["S00"], "track": "a"},
+                                      {"id": "M1", "scenes": ["S01", "S02"], "track": "a"},
+                                      {"id": "M2", "scenes": ["S03"]}]}
+    _, errors, warnings = place.blocks(twice, tl, {"a": {}})
+    assert any("used twice" in e for e in errors) and any("M2 has no track" in e for e in errors)
+
+
+def test_place_fits_each_block_and_writes_the_music_track(tmp_path):
+    lib = tmp_path / "music library"
+    y = song()
+    _write_wav(lib / "放鬆" / "Some Artist - Easy Walk.wav", y)                    # 53 s
+    _write_wav(lib / "歡樂" / "Other Band - Jump.wav", np.roll(y, SR // 3))
+    assert _cli("scan", str(lib), cwd=tmp_path).returncode == 0
+    foot = tmp_path / "footage"
+    (foot / ".edit" / "plan").mkdir(parents=True)
+    tl = _timeline({"S00": 8.0, "S01": 40.0, "S02": 45.0}, voice={"S01"})
+    (foot / ".edit" / "timeline.json").write_text(json.dumps(tl), "utf-8")
+    assert _cli("use", str(lib), cwd=foot).returncode == 0
+    plan = {"version": 1, "blocks": [{"id": "M0", "scenes": ["S00"], "mood": "happy", "track": "other-band-jump"},
+                                     {"id": "M1", "scenes": ["S01", "S02"], "mood": "calm"}]}
+    (foot / ".edit" / "plan" / "music.json").write_text(json.dumps(plan), "utf-8")
+    r = _cli("place", cwd=foot)
+    assert r.returncode == 1 and "M1 has no track" in r.stdout and "--mood calm" in r.stdout
+    plan["blocks"][1]["track"] = "some-artist-easy-walk"
+    (foot / ".edit" / "plan" / "music.json").write_text(json.dumps(plan), "utf-8")
+    r = _cli("place", cwd=foot)
+    assert r.returncode == 0, r.stdout + r.stderr
+    got = json.loads((foot / ".edit" / "timeline.json").read_text("utf-8"))
+    assert got["revision"] == 3
+    m = got["music"]
+    assert [(e["block"], e["at"], round(e["out"], 3)) for e in m] == [("M0", 0.0, 8.0), ("M1", 8.0, 85.0)]
+    for e in m:
+        with wave.open(str(foot / e["track"])) as w:
+            assert w.getframerate() == 48000 and abs(w.getnframes() - round(e["out"] * 48000)) <= 1
+    assert m[1]["how"].startswith("loop") and m[1]["clean"]
+    assert (foot / ".edit" / "music" / "credits.txt").exists()
+    # swapping nothing refits nothing; unlocking the captions stops it
+    r = _cli("place", cwd=foot)
+    assert r.returncode == 0
+    got["lock"]["captions"] = False
+    (foot / ".edit" / "timeline.json").write_text(json.dumps(got), "utf-8")
+    r = _cli("place", cwd=foot)
+    assert r.returncode == 1 and "lock.captions" in r.stdout

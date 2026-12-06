@@ -38,6 +38,13 @@ def main() -> int:
     voiced = [m["id"] for m in idx["media"] if m["kind"] == "video" and m.get("audio")]
     have = {k: sum((ws.analysis(m) / f"{k}.json").exists() for m in (voiced if k == "transcript" else vids))
             for k in ("scenes", "quality", "transcript", "describe")}
+
+    def nothing_to_describe(m: str) -> bool:
+        """video-describe skips clips whose every shot video-quality rejected."""
+        q = load(ws.analysis(m) / "quality.json")
+        return bool(q and q.get("shots")) and not any(s.get("usable", True) for s in q["shots"])
+
+    have["describe"] = sum((ws.analysis(m) / "describe.json").exists() or nothing_to_describe(m) for m in vids)
     plan = ws.edit / "plan"
     steps = [
         ("video-ingest", len(vids), len(vids)),
@@ -76,6 +83,12 @@ def main() -> int:
         (ws.qc_dir / "captions.json").stat().st_mtime >= (ws.captions_dir / "cues.json").stat().st_mtime
     print(f"13. captions qc: {('passed' if cqc['passed'] else 'FAILED') if cq_ok else ('stale' if cqc else 'none')}")
     print(f"14. captions lock (gate 3): {'locked' if locked.get('captions') else 'open'}")
+    mplan = load(ws.music_plan)
+    music = (tl or {}).get("music") or []
+    m_rough = [m["block"] for m in music if m.get("clean") is False]
+    print(f"15. music: {str(len(music)) + ' blocks placed' + (' (NOT clean: ' + ', '.join(m_rough) + ')' if m_rough else '') if music else ('blocks planned, not placed' if mplan else 'none')}")
+    if nxt is not None and tl and locked.get("picture"):
+        nxt = None          # the cut is locked: unanalysed clips are ones the edit didn't need
     if nxt is None:
         if not cat.exists():
             nxt = "build the catalog (scripts/catalog.py)"
@@ -99,8 +112,12 @@ def main() -> int:
             nxt = "fix what qc --captions reported (review.md, then captions.py apply)"
         elif not locked.get("captions"):
             nxt = "gate 3: the user reviews .edit/captions/review.md; apply their edits, or lock captions when approved"
+        elif not mplan or not all(b.get("track") for b in mplan.get("blocks", [])):
+            nxt = "gate 4, music: write .edit/plan/music.json from the outline's music blocks and pick a track per block (step 7)"
+        elif not music:
+            nxt = "fit the music: music-library place, then let the user listen to each block"
         else:
-            nxt = "captions locked — next: music, mix, colour, final render (Phase 2, not built yet)"
+            nxt = "music placed — next: mix (audio-master), colour, final render (Phase 2, in progress)"
     print(f"\nNext: {nxt}")
     return 0
 

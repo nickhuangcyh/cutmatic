@@ -143,6 +143,18 @@ def cut_points(timeline: dict) -> list[float]:
     return sorted(pts)
 
 
+def scene_spans(timeline: dict) -> dict[str, tuple[float, float]]:
+    """Output range ``(start, end)`` of each scene's main-track clips. Expects a normalized timeline."""
+    spans: dict[str, list[float]] = {}
+    for c in timeline.get("clips", []):
+        if c.get("track", "main") != "main" or not c.get("scene"):
+            continue
+        a, b = c["at"], c["at"] + clip_duration(c)
+        s = spans.setdefault(c["scene"], [a, b])
+        s[0], s[1] = min(s[0], a), max(s[1], b)
+    return {k: (round(a, 6), round(b, 6)) for k, (a, b) in spans.items()}
+
+
 def picture_spans(timeline: dict) -> list[dict]:
     """Split the output into spans that each show one source picture (or nothing).
 

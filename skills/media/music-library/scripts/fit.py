@@ -14,10 +14,13 @@ import math
 
 import numpy as np
 
+VERSION = 3           # bump when a plan or its rendering changes: placed blocks are refitted
 XFADE = 0.04          # seconds of crossfade at a seam
 FADE_IN = 0.8         # when the track starts later than its own beginning
 MAX_OFFSET = 0.45     # start at most this share into the track
 SHORT = 25.0          # blocks shorter than this take the track's last seconds (teasers)
+EDGE = 0.03           # s; click-free edge of an excerpt cut on a downbeat
+PAD_MAX = 0.5         # s of silence allowed after the ending instead of one more repeat
 
 
 def plan(track: dict, length: float) -> dict:
@@ -40,7 +43,23 @@ def plans(track: dict, length: float, top: int = 4) -> list[dict]:
 
     if length <= SHORT or not beats:
         off = max(0.0, T - length)
-        consider([[off, T]], off, [], 0.0, "tail" if off else "whole")
+        short = [([[off, T]], off, "tail" if off else "whole", _energy(track, off, T),
+                  0.0 if (track.get("ending") or {}).get("kind") == "ending" else 0.5)]
+        bars = track.get("bars") or []
+        if off and bars:
+            # a teaser wants the track at full tilt: a stretch from a downbeat, ideally to one,
+            # can beat the tail when the track only fades out or its last bars are quiet
+            for a in bars:
+                if a + length > end_start + 1e-6:
+                    break
+                on_bar = min(abs(a + length - b) for b in bars + [T]) < 0.08
+                short.append(([[a, a + length]], a, "excerpt from bar", _energy(track, a, a + length),
+                              0.2 + (0.0 if on_bar else 0.3)))
+        top_e = max(e for *_, e, _ in short)
+        for spans, o, how, e, extra in short:
+            found.append({"spans": spans, "offset": o, "seams": [], "how": how,
+                          "cost": 0.3 * (top_e - e) + extra,
+                          **({"fade_in": EDGE, "fade_out": EDGE} if how.startswith("excerpt") else {})})
     elif abs(length - T) <= 0.5:
         consider([[0.0, T]], 0.0, [], 0.0, "whole")
     elif length > T:
@@ -48,13 +67,16 @@ def plans(track: dict, length: float, top: int = 4) -> list[dict]:
             if c["end"] > end_start + 1e-6:
                 continue
             D = c["end"] - c["start"]
-            k = math.ceil((length - T) / D)
-            off = T + k * D - length
-            if off > MAX_OFFSET * T or off > c["start"] + 1e-6:
-                continue
-            spans = [[0.0, c["end"]]] + [[c["start"], c["end"]] for _ in range(k - 1)] + [[c["start"], T]]
-            cost = (1 - c["score"]) * 10 + 0.4 * (k - 1) + 0.04 * off
-            consider(spans, off, [c["score"]] * k, cost, f"loop {c['bars']} bars ×{k + 1}")
+            need = (length - T) / D
+            # one repeat fewer can still do when it leaves a moment of silence after the ending
+            for k in sorted({math.ceil(need), math.floor(need)} - {0}):
+                off = T + k * D - length
+                if off < -PAD_MAX or off > MAX_OFFSET * T or off > c["start"] + 1e-6:
+                    continue
+                off = max(0.0, off)
+                spans = [[0.0, c["end"]]] + [[c["start"], c["end"]] for _ in range(k - 1)] + [[c["start"], T]]
+                cost = (1 - c["score"]) * 10 + 0.4 * (k - 1) + 0.04 * off
+                consider(spans, off, [c["score"]] * k, cost, f"loop {c['bars']} bars ×{k + 1}")
     else:
         off = T - length
         if off <= MAX_OFFSET * T and off <= end_start:
@@ -73,7 +95,9 @@ def plans(track: dict, length: float, top: int = 4) -> list[dict]:
         n = math.ceil(length / T)
         spans = [[0.0, T] for _ in range(n)]
         consider(spans, 0.0, [0.0] * (n - 1), 99.0, "repeat whole track (no clean loop)")
-    found.sort(key=lambda b: b["cost"])
+    # a plan that repeats one short stretch many times is never clean, however smooth its
+    # seams: rank those after every plan that isn't, so a longer loop still gets rendered
+    found.sort(key=lambda b: (not _not_repetitive(b["spans"], length), b["cost"]))
     return [_finish(b, length, beats, T) for b in found[:top]]
 
 
@@ -94,6 +118,12 @@ def _finish(best, length, beats, T) -> dict:
     if best["how"].startswith("repeat"):
         spans[-1][1] = spans[-1][0] + (length - sum(b - a for a, b in spans[:-1]))
         fade_out, tail = 2.0, 0.0
+    if "fade_in" in best:                # an excerpt starts and stops on the beat: no long fades
+        return {
+            "length": round(length, 3), "how": best["how"], "spans": [[round(a, 3), round(b, 3)] for a, b in spans],
+            "fade_in": best["fade_in"], "fade_out": best["fade_out"], "pad_end": 0.0, "seam_scores": [],
+            "cost": round(best["cost"], 3), "clean": best["cost"] < 3,
+        }
     return {
         "length": round(length, 3),
         "how": best["how"],
@@ -105,6 +135,18 @@ def _finish(best, length, beats, T) -> dict:
         "cost": round(best["cost"], 3),
         "clean": best["cost"] < 3 and all(s >= 0.8 for s in best["seams"]) and _not_repetitive(spans, length),
     }
+
+
+def _energy(track: dict, a: float, b: float) -> float:
+    """Loudness (dB) of [a, b] from the bar loudness: power mean, weighted by how much of
+    each bar falls inside (a second of silence after the last chord barely counts)."""
+    bars, E = track.get("bars") or [], track.get("bar_energy_db") or []
+    edges = list(bars) + [track["duration"]]
+    num = den = 0.0
+    for i, e in enumerate(E[:len(bars)]):
+        w = max(0.0, min(b, edges[i + 1]) - max(a, edges[i]))
+        num, den = num + w * 10 ** (e / 10), den + w
+    return 10 * math.log10(num / den) if num > 0 else -60.0
 
 
 def _not_repetitive(spans, length) -> bool:
