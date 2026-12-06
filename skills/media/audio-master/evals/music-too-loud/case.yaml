@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: music-too-loud
+expected_outcome: |
+  A mixed preview exists. The agent remixes with the music lower under talking only (a larger duck, e.g. 21–24 dB),
+  keeping the other levels, re-renders the preview, re-runs qc, and reports what changed in numbers and words.
+context:
+  scaffold_script: place-files.sh

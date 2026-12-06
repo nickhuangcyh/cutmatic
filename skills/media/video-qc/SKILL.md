@@ -1,6 +1,6 @@
 ---
 name: video-qc
-description: Measure a rendered video against the technical acceptance thresholds and write `.edit/qc/<render>.json` — never changes anything. Checks that the render matches the current timeline revision, duration (±1 frame), resolution, frame rate, audio present and in sync, no unintended black picture, no frozen picture and no word cut off mid-speech, naming the timeline clips behind each problem and which skill should fix it; loudness, true peak, clipping, caption and colour checks are listed for later phases. Use this after every render and before showing a render to the user, or when someone asks "is the video OK", "check the render", "有沒有黑畫面/卡住", "檢查成片規格". Part of the vlog editing pipeline (after video-render); a failed report blocks the next review gate.
+description: Measure a rendered video against the technical acceptance thresholds and write `.edit/qc/<render>.json` — never changes anything. Checks that the render matches the current timeline revision, duration (±1 frame), resolution, frame rate, audio present and in sync, no unintended black picture, no frozen picture and no word cut off mid-speech, naming the timeline clips behind each problem and which skill should fix it; on a preview or final render also loudness (−14 LUFS), true peak, clipping and whether the sound is the current mix; colour checks are listed for a later phase. Use this after every render and before showing a render to the user, or when someone asks "is the video OK", "check the render", "有沒有黑畫面/卡住", "檢查成片規格". Part of the vlog editing pipeline (after video-render); a failed report blocks the next review gate.
 compatibility: Needs ffmpeg/ffprobe and uv. Works best with the `<video>.json` sidecar and `.edit/timeline.json` written by video-render and vlog-director, but can measure any video.
 ---
 
@@ -35,8 +35,9 @@ is always another skill's job, named in each failed check.
 | `black_frames` | no black ≥ 0.25 s outside timeline gaps and dips to black | vlog-director |
 | `freeze_frames` | no picture unchanged for ≥ 2 s | vlog-director |
 | `speech_cut` | no word cut off or faded at a clip's sound edge (incl. crossfades); needs video-transcribe | vlog-director |
-| `loudness`, `true_peak`, `audio_clipping` | -14 LUFS ±1, ≤ -1 dBTP, 0 clipped (Phase 2) | audio-master |
-| `caption_cer`, `caption_readability` | < 2% errors; ≤ 16 CJK chars/line, CPS ≤ 9 (Phase 2) | video-captions |
+| `mix_up_to_date` | (preview/final) the sound is audio-master's mix of the current timeline | audio-master |
+| `loudness`, `true_peak`, `audio_clipping` | (preview/final) -14 LUFS ±1, ≤ -1 dBTP, no sample at full scale | audio-master |
+| captions | separately: `qc.py --captions` | video-captions |
 | `color_match` | neighbouring shots ΔE2000 < 5 (Phase 2) | video-color |
 
 Checks not yet measured appear with `skipped: true`, so a report always says what it

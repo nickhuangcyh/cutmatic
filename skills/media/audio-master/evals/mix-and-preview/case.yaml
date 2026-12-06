@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: mix-and-preview
+expected_outcome: |
+  The agent mixes the locked edit with audio-master (voice cleaned lightly, music ducked under talking,
+  natural sound under the music, mastered to -14 LUFS), renders the 1080p preview with that mix and the captions
+  track, runs video-qc on the preview (loudness, true peak, clipping pass), and reports in Traditional Chinese the
+  loudness, how far the voice stays above the music while talking, and where the preview is. It stops for the
+  user to watch: no final render.
+context:
+  scaffold_script: place-files.sh

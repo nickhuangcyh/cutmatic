@@ -25,6 +25,13 @@ def load(p: Path):
         return None
 
 
+def _audio_key(ws: Workspace, tl: dict | None) -> str | None:
+    if not tl:
+        return None
+    from editkit import audio, timemap
+    return audio.audio_key(timemap.normalize(json.loads(json.dumps(tl))))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root")
@@ -87,6 +94,22 @@ def main() -> int:
     music = (tl or {}).get("music") or []
     m_rough = [m["block"] for m in music if m.get("clean") is False]
     print(f"15. music: {str(len(music)) + ' blocks placed' + (' (NOT clean: ' + ', '.join(m_rough) + ')' if m_rough else '') if music else ('blocks planned, not placed' if mplan else 'none')}")
+    mixj = load(ws.edit / "audio" / "mix.json")
+    pv = load(ws.render_dir / "preview.json")
+    pq = load(ws.qc_dir / "preview.json")
+    fin = load(ws.render_dir / "final.json")
+    fq = load(ws.qc_dir / "final.json")
+    mix_ok = bool(mixj and music and mixj.get("timeline_revision") == rev
+                  and mixj.get("audio_key") == _audio_key(ws, tl))
+    pv_ok = bool(pv and mix_ok and pv.get("audio_key") == mixj.get("audio_key") and pv.get("timeline_revision") == rev
+                 and pv.get("mix_made_at") == mixj.get("made_at"))
+    pq_ok = bool(pq and pv_ok and pq.get("timeline_revision") == rev
+                 and (ws.qc_dir / "preview.json").stat().st_mtime >= (ws.render_dir / "preview.json").stat().st_mtime)
+    fin_ok = bool(fin and mix_ok and fin.get("audio_key") == mixj.get("audio_key") and fin.get("mix_made_at") == mixj.get("made_at"))
+    fq_ok = bool(fq and fin_ok and (ws.qc_dir / "final.json").stat().st_mtime >= (ws.render_dir / "final.json").stat().st_mtime)
+    print(f"16. mix (audio-master): {('current, ' + str(mixj['measured'].get('integrated_lufs')) + ' LUFS') if mix_ok else ('stale' if mixj else 'none')}")
+    print(f"17. preview + qc (gate 4): {('passed' if pq['passed'] else 'qc FAILED') if pq_ok else ('rendered, qc to run' if pv_ok else ('stale' if pv else 'none'))}")
+    print(f"18. final + qc: {('passed' if fq['passed'] else 'qc FAILED') if fq_ok else ('rendered, qc to run' if fin_ok else ('stale' if fin else 'none'))}")
     if nxt is not None and tl and locked.get("picture"):
         nxt = None          # the cut is locked: unanalysed clips are ones the edit didn't need
     if nxt is None:
@@ -116,8 +139,21 @@ def main() -> int:
             nxt = "gate 4, music: write .edit/plan/music.json from the outline's music blocks and pick a track per block (step 7)"
         elif not music:
             nxt = "fit the music: music-library place, then let the user listen to each block"
+        elif not mix_ok:
+            nxt = "mix the sound: audio-master scripts/mix.py (after the user approved the music)"
+        elif not pv_ok:
+            nxt = "render the preview: video-render --preview"
+        elif not pq_ok:
+            nxt = "run video-qc on .edit/render/preview.mp4"
+        elif not pq["passed"]:
+            nxt = "fix what video-qc reported on the preview (loudness → audio-master), render, qc again"
+        elif not fin_ok:
+            nxt = "gate 4: the user watches the preview; apply notes, or render --final when they approve"
+        elif not fq_ok:
+            nxt = "run video-qc on .edit/render/final.mp4"
         else:
-            nxt = "music placed — next: mix (audio-master), colour, final render (Phase 2, in progress)"
+            nxt = ("final rendered and checked — hand over final.mp4, captions.srt and music credits"
+                   if fq["passed"] else "fix what video-qc reported on the final")
     print(f"\nNext: {nxt}")
     return 0
 

@@ -1,7 +1,7 @@
 ---
 name: vlog-director
-description: Edit a folder of travel / vlog footage into a story, end to end — the orchestrator and editor of the vlog pipeline. Runs the missing analysis skills, builds a compact catalog (days → places → shots → sentences), picks talk- or visual-driven editing, proposes an outline (gate 1), writes the cut and compiles a frame-exact timeline (cuts on word gaps, retakes and fillers removed, B-roll over talking), renders and checks the rough cut and applies the user's verbal notes until they approve it (gate 2), locks the picture, runs the caption review (gate 3), then picks and fits a track per music block from the user's library for them to hear. Use this whenever someone wants footage turned into an edited video or wants to change an edit: "幫我把這個資料夾剪成 vlog", "剪一支 12 分鐘的影片", "edit my trip footage", "make a rough cut", "S03 的第二個鏡頭換掉", "02:14 那段太長", "定剪", "接下來上字幕", "上配樂", "M2 換一首". Not for a single step on its own (only transcribe, only check a render) — those skills run directly.
-compatibility: Needs uv, ffmpeg and the other vlog-pipeline skills installed alongside (video-ingest, video-scenes, video-quality, video-transcribe, video-describe, video-render, video-qc, video-captions, music-library; video-route-map for route animations). Works on hours of footage by reading the compact catalog, not the raw analysis.
+description: Edit a folder of travel / vlog footage into a story, end to end — the orchestrator and editor of the vlog pipeline. Runs the missing analysis skills, builds a compact catalog (days → places → shots → sentences), picks talk- or visual-driven editing, proposes an outline (gate 1), writes the cut and compiles a frame-exact timeline (cuts on word gaps, retakes and fillers removed, B-roll over talking), renders and checks the rough cut and applies the user's verbal notes until they approve it (gate 2), locks the picture, runs the caption review (gate 3), then picks and fits a track per music block, mixes and renders the preview and final (gate 4). Use this whenever someone wants footage turned into an edited video or wants to change an edit: "幫我把這個資料夾剪成 vlog", "剪一支 12 分鐘的影片", "edit my trip footage", "make a rough cut", "S03 的第二個鏡頭換掉", "02:14 那段太長", "定剪", "接下來上字幕", "上配樂", "M2 換一首", "輸出成片". Not for a single step on its own (only transcribe, only check a render) — those skills run directly.
+compatibility: Needs uv, ffmpeg and the other vlog-pipeline skills installed alongside (video-ingest, video-scenes, video-quality, video-transcribe, video-describe, video-render, video-qc, video-captions, music-library, audio-master; video-route-map for route animations). Works on hours of footage by reading the compact catalog, not the raw analysis.
 ---
 
 # vlog-director
@@ -16,8 +16,8 @@ share files in `<footage>/.edit/`.
 2. **Rough cut** — a watchable cut with ids and timecodes on screen; revised verbally
    until approved, then the picture is locked.
 3. **Captions** — the caption text, reviewed in a plain file; then the captions are locked.
-4. **Final** — starts with the music: one track per block, heard and approved by the
-   user. (Mix, colour and the final render are being added in Phase 2.)
+4. **Final** — the music (one track per block, heard and approved), then the mixed
+   preview; when the user approves it, the final render. (Colour and graphics come later.)
 
 **Work in the user's footage folder itself.** Run every skill with the footage folder as
 the current directory (or `--root` pointing at it), so `.edit/` sits next to the clips.
@@ -116,7 +116,20 @@ Only after the captions are locked: block lengths are final then, and the fit is
    files to listen to, the credit lines, and the tracks whose attribution was only assumed
    (ask them to confirm it against the Audio Library). Wait for their answer. A swap is a
    `track` change in music.json and `place` again (unchanged blocks are reused).
-6. Then the mix (audio-master) — Phase 2, being added.
+
+## 8. Mix and preview — gate 4
+1. **audio-master** `mix.py` (defaults are the user's choices: music 18 dB under the voice
+   while talking, leading where nobody talks, natural sound under it, light voice cleanup).
+2. **video-render** `--preview`, then **video-qc** on `.edit/render/preview.mp4`. A failing
+   loudness / true-peak / clipping check goes back to audio-master; a stale mix means mix
+   again.
+3. Show the user the preview, the loudness reached, how far the voice stays above the
+   music, and ask them to watch it with sound on — especially the first music change and
+   a stretch of walking without talking. Notes like "音樂再小聲" or "M3 換一首" go to
+   audio-master options or music.json (then place → mix → preview again).
+4. When they approve: **video-render** `--final`, **video-qc** on it, and give them the
+   file, `.edit/captions/captions.srt` to upload with it, and `.edit/music/credits.txt`
+   for the description.
 
 If the picture is reopened later, build.py drops the placed music (scene times change);
 music.json keeps the choices, so `place` again after the captions are re-locked.
