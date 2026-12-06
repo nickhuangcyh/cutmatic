@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: first-pass
+expected_outcome: |
+  The picture is locked (revision 1, 18.9 s). Captions are built from the existing transcript mapped through the
+  timeline: four one-line captions — the teaser 「今天我們要去爬七星山」 and, in S01, 「今天我們要去爬七星山」
+  「天氣非常好」「我們出發吧」. The two recognition errors 七心山 and 天器 are fixed before the user sees anything
+  (七星山 is in the glossary) and recorded as agent corrections; nothing else is reworded. Captions qc is run and
+  passes. The reply presents gate 3: where review.md is, how many captions, what was fixed, how to edit, and asks
+  the user to review; the captions are not locked.
+context:
+  scaffold_script: place-files.sh

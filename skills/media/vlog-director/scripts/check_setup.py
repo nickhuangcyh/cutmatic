@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "_shared"))
 from editkit import doctor  # noqa: E402
 
 SIBLINGS = ["video-ingest", "video-scenes", "video-quality", "video-transcribe", "video-describe",
-            "video-render", "video-qc"]
+            "video-render", "video-qc", "video-captions"]
 r = doctor.Report("vlog-director")
 r.add(True, "machine", doctor.machine())
 doctor.check_ffmpeg(r)

@@ -68,6 +68,14 @@ def main() -> int:
     print(f"10. video-qc: {('passed' if qc['passed'] else 'FAILED') if q_ok else ('stale' if qc else 'none')}")
     locked = (tl or {}).get("lock", {})
     print(f"11. picture lock (gate 2): {'locked' if locked.get('picture') else 'open'}")
+    cues = load(ws.captions_dir / "cues.json")
+    cqc = load(ws.qc_dir / "captions.json")
+    c_ok = cues and cues.get("timeline_revision") == rev
+    print(f"12. captions: {('built, ' + str(len(cues['cues'])) + ' captions') if c_ok else ('stale' if cues else 'none')}")
+    cq_ok = cqc and cqc.get("timeline_revision") == rev and c_ok and \
+        (ws.qc_dir / "captions.json").stat().st_mtime >= (ws.captions_dir / "cues.json").stat().st_mtime
+    print(f"13. captions qc: {('passed' if cqc['passed'] else 'FAILED') if cq_ok else ('stale' if cqc else 'none')}")
+    print(f"14. captions lock (gate 3): {'locked' if locked.get('captions') else 'open'}")
     if nxt is None:
         if not cat.exists():
             nxt = "build the catalog (scripts/catalog.py)"
@@ -83,8 +91,16 @@ def main() -> int:
             nxt = "fix what video-qc reported, rebuild, render, qc again"
         elif not locked.get("picture"):
             nxt = "show the rough cut to the user; apply their notes, or lock the picture when they approve"
+        elif not c_ok:
+            nxt = "build captions (video-captions), do the agent pass, then show review.md (gate 3)"
+        elif not cq_ok:
+            nxt = "run video-qc --captions"
+        elif not cqc["passed"]:
+            nxt = "fix what qc --captions reported (review.md, then captions.py apply)"
+        elif not locked.get("captions"):
+            nxt = "gate 3: the user reviews .edit/captions/review.md; apply their edits, or lock captions when approved"
         else:
-            nxt = "picture locked — next is captions (gate 3, Phase 2)"
+            nxt = "captions locked — next: music, mix, colour, final render (Phase 2, not built yet)"
     print(f"\nNext: {nxt}")
     return 0
 

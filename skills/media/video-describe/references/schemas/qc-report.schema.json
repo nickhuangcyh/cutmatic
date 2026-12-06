@@ -15,7 +15,8 @@
       "enum": [
         "roughcut",
         "preview",
-        "final"
+        "final",
+        "captions"
       ]
     },
     "timeline_revision": {
@@ -62,6 +63,10 @@
           "owner_skill": {
             "type": "string",
             "description": "Which skill should fix a failure."
+          },
+          "warning": {
+            "type": "boolean",
+            "description": "A warning: reported, does not fail the check set."
           }
         },
         "required": [
