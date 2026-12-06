@@ -38,7 +38,11 @@
         "required": ["start", "end", "clip"]
       }
     },
-    "warnings": {"type": "array", "items": {"type": "string"}}
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "audio_key": {"type": "string", "description": "The mix's audio_key (preview/final)."},
+    "mix": {"type": "string", "description": "audio-master's mix used for the sound (preview/final)."},
+    "mix_made_at": {"type": "string", "description": "made_at of that mix: a later mix makes this render stale."},
+    "captions": {"type": "string", "description": "Captions file muxed as a subtitle track."}
   },
   "required": ["version", "mode", "file", "width", "height", "fps", "frames", "duration"]
 }

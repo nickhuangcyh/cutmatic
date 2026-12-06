@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/render.schema.json",
+  "title": "render",
+  "description": "What a render contains, next to the video file. Written by video-render, read by video-qc and review gates.",
+  "type": "object",
+  "properties": {
+    "version": {"const": 1},
+    "mode": {"enum": ["roughcut", "preview", "final"]},
+    "file": {"type": "string", "description": "Video path relative to the footage folder."},
+    "timeline_revision": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+    "rendered_at": {"type": "string"},
+    "width": {"type": "integer"},
+    "height": {"type": "integer"},
+    "fps": {"type": "number"},
+    "frames": {"type": "integer", "minimum": 0},
+    "duration": {"type": "number", "minimum": 0, "description": "seconds"},
+    "burnin": {
+      "type": "object",
+      "description": "Pixel bands covered by burned-in text (excluded from picture checks).",
+      "properties": {"top": {"type": "integer", "minimum": 0}, "bottom": {"type": "integer", "minimum": 0}}
+    },
+    "intentional_black": {
+      "type": "array",
+      "description": "Output ranges meant to be black: timeline gaps, dips to black.",
+      "items": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 2, "maxItems": 2}
+    },
+    "spans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "start": {"type": "number", "minimum": 0},
+          "end": {"type": "number", "minimum": 0},
+          "clip": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "scene": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+        },
+        "required": ["start", "end", "clip"]
+      }
+    },
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "audio_key": {"type": "string", "description": "The mix's audio_key (preview/final)."},
+    "mix": {"type": "string", "description": "audio-master's mix used for the sound (preview/final)."},
+    "mix_made_at": {"type": "string", "description": "made_at of that mix: a later mix makes this render stale."},
+    "captions": {"type": "string", "description": "Captions file muxed as a subtitle track."}
+  },
+  "required": ["version", "mode", "file", "width", "height", "fps", "frames", "duration"]
+}

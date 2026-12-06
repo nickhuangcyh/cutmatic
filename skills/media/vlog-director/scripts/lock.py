@@ -97,7 +97,7 @@ def lock_captions(ws: Workspace, tl: dict, force: bool) -> int:
         return 1
     lock.set_lock(tl, "captions", True)
     write_json(ws.timeline, tl, schema="timeline")
-    print(f"captions locked at revision {rev}. Music, mix, colour and graphics (Phase 2) can start."
+    print(f"captions locked at revision {rev}. Next: the music (SKILL.md step 7)."
           + (" (forced past: " + "; ".join(problems) + ")" if problems else ""))
     return 0
 

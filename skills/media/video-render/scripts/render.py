@@ -5,11 +5,14 @@
 """Render `.edit/timeline.json` to a video.
 
     uv run scripts/render.py --roughcut [--root DIR] [--jobs N] [--no-burnin] [--out PATH]
+    uv run scripts/render.py --preview  [--root DIR] [--jobs N] [--out PATH]
+    uv run scripts/render.py --final    [--root DIR] [--jobs N] [--out PATH]
 
 Rough cut (review gate 2): proxies, original sound only, 720p, with the scene, clip and
 timecodes burned in so the user can point at moments ("S03, the second shot").
-Output: `.edit/render/roughcut.mp4` plus `roughcut.json` (what it contains, for
-video-qc). Preview/final modes (colour, music, captions, graphics) come in Phase 2.
+Preview (gate 4) and final: the original footage (1080p for the preview, full size for
+the final), audio-master's mix, and the locked captions as a switchable subtitle track.
+Output: `.edit/render/<mode>.mp4` plus `<mode>.json` (what it contains, for video-qc).
 
 How it works: the output is split into picture spans (which source is visible when,
 overlays included), each span is rendered once to a cached segment, and the segments
@@ -27,21 +30,20 @@ import json
 import os
 import subprocess
 import sys
-import wave
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_shared"))
-from editkit import assets, ffmpeg, fonts, probe, timemap  # noqa: E402
+from editkit import assets, ffmpeg, fonts, lock, probe, timemap  # noqa: E402
+from editkit.audio import SR, audio_key, lanes_mix, render_window, sound_fades  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace, short_id  # noqa: E402
 
 RENDER_VERSION = 3           # part of the segment cache key; bump when segment output changes
-SR = 48000
-ROUGH_MAX_H = 720
-EDGE_FADE = 0.012            # s, fade at every sound edge so cuts don't click
+MAX_H = {"roughcut": 720, "preview": 1080, "final": None}
 BAND = 0.075                 # burn-in band height as a fraction of the frame
+LANG3 = {"zh": "chi", "en": "eng", "ja": "jpn", "ko": "kor", "fr": "fre", "de": "ger", "es": "spa"}
 
 
 # ------------------------------------------------------------------ planning (pure)
@@ -52,8 +54,9 @@ def even(n: float) -> int:
 
 def output_size(settings: dict, mode: str) -> tuple[int, int]:
     w, h = int(settings["width"]), int(settings["height"])
-    if mode == "roughcut" and h > ROUGH_MAX_H:
-        w, h = even(w * ROUGH_MAX_H / h), ROUGH_MAX_H
+    cap = MAX_H[mode]
+    if cap and h > cap:
+        w, h = even(w * cap / h), cap
     return even(w), even(h)
 
 
@@ -77,60 +80,14 @@ def intentional_black(timeline: dict, spans: list[dict]) -> list[list[float]]:
     return sorted(rng)
 
 
-def sound_fades(timeline: dict) -> dict[str, tuple[float, float]]:
-    """Per clip: (fade-in, fade-out) seconds. Transition overlaps become crossfades."""
-    fades = {c["id"]: (EDGE_FADE, EDGE_FADE) for c in timeline["clips"]}
-    main = [c for c in timeline["clips"] if c.get("track", "main") == "main"]
-    for prev, cur in zip(main, main[1:]):
-        overlap = prev["at"] + timemap.clip_duration(prev) - cur["at"]
-        if overlap > EDGE_FADE:
-            fades[prev["id"]] = (fades[prev["id"]][0], overlap)
-            fades[cur["id"]] = (overlap, fades[cur["id"]][1])
-    return fades
-
-
-def lanes_mix(windows: list[tuple[int, Path]], total: int, out: Path, block: int = SR * 10) -> int:
-    """Sum 48 kHz stereo s16 WAVs placed at sample offsets into one WAV of `total` samples.
-
-    Works block by block, so a 60-minute timeline never sits in memory. Returns the
-    number of clipped samples (sums that overflowed 16 bits).
-    """
-    import numpy as np
-
-    readers = []
-    for start, path in sorted(windows):
-        w = wave.open(str(path), "rb")
-        readers.append([start, start + w.getnframes(), w])
-    clipped = 0
-    with wave.open(str(out), "wb") as o:
-        o.setnchannels(2)
-        o.setsampwidth(2)
-        o.setframerate(SR)
-        for b0 in range(0, total, block):
-            b1 = min(total, b0 + block)
-            acc = np.zeros((b1 - b0, 2), dtype=np.int32)
-            for r in readers:
-                s, e, w = r
-                if e <= b0 or s >= b1:
-                    continue
-                lo, hi = max(s, b0), min(e, b1)
-                w.setpos(lo - s)
-                data = np.frombuffer(w.readframes(hi - lo), dtype="<i2").reshape(-1, 2)
-                acc[lo - b0:lo - b0 + len(data)] += data
-            over = (acc > 32767) | (acc < -32768)
-            clipped += int(over.sum())
-            o.writeframes(np.clip(acc, -32768, 32767).astype("<i2").tobytes())
-    for _, _, w in readers:
-        w.close()
-    return clipped
-
-
 # ------------------------------------------------------------------ ffmpeg helpers
 
-def encoder_args(height: int) -> list[str]:
+def encoder_args(height: int, mode: str = "roughcut") -> list[str]:
     if "h264_videotoolbox" in encoders():
-        return ["-c:v", "h264_videotoolbox", "-b:v", "4M" if height <= 720 else "10M", "-allow_sw", "1"]
-    return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23"]
+        rate = "4M" if height <= 720 else "12M" if height <= 1080 else "45M"
+        return ["-c:v", "h264_videotoolbox", "-b:v", rate, "-allow_sw", "1"]
+    return ["-c:v", "libx264", "-preset", "veryfast" if mode != "final" else "medium",
+            "-crf", "23" if mode == "roughcut" else "18"]
 
 
 _ENC: set[str] | None = None
@@ -189,7 +146,7 @@ def burnin_filters(span: dict, label: str, w: int, h: int, font: str | None, wor
 
 
 def render_segment(span: dict, src: str | None, w: int, h: int, fps: float, burn: list[str] | None,
-                   out: Path, workdir: Path) -> None:
+                   out: Path, workdir: Path, mode: str = "roughcut") -> None:
     n = span["frames"]
     if src is None:
         inp = ["-f", "lavfi", "-i", f"color=c=black:s={w}x{h}:r={fps_arg(fps)}"]
@@ -203,7 +160,7 @@ def render_segment(span: dict, src: str | None, w: int, h: int, fps: float, burn
     chain += burn or []
     cmd = [ffmpeg.require("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-loglevel", "error", *inp,
            "-an", "-sn", "-dn", "-vf", ",".join(chain), "-frames:v", str(n), "-r", fps_arg(fps),
-           *encoder_args(h), "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
+           *encoder_args(h, mode), "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
            "-color_trc", "bt709", "-color_range", "tv", "-video_track_timescale", "90000", str(out.name)]
     tmp = out.with_suffix(".part.mp4")
     cmd[-1] = tmp.name
@@ -211,35 +168,6 @@ def render_segment(span: dict, src: str | None, w: int, h: int, fps: float, burn
     if r.returncode != 0:
         raise RuntimeError(f"segment {span.get('clip')} @ {span['start']:.2f}s failed: {r.stderr.strip()[-400:]}")
     os.replace(tmp, out)
-
-
-def render_window(win: timemap.AudioWindow, src: str, src_dur: float, gain_db: float,
-                  fade: tuple[float, float], out: Path) -> bool:
-    """Cut one clip's sound window to a 48 kHz stereo WAV (output-time length)."""
-    s_in, s_out = win.src_in, min(win.src_out, src_dur) if src_dur else win.src_out
-    if s_out - max(s_in, 0.0) <= 0.01:
-        return False
-    lead = max(0.0, -s_in) / win.speed                   # j-cut reaching before the source starts
-    length = (s_out - max(s_in, 0.0)) / win.speed
-    af = []
-    if abs(win.speed - 1.0) > 1e-3:
-        af.append(f"atempo={win.speed}")
-    af += [f"aresample={SR}", "aformat=sample_fmts=s16:channel_layouts=stereo",
-           f"afade=t=in:st=0:d={min(fade[0], length / 2):.4f}",
-           f"afade=t=out:st={max(0.0, length - min(fade[1], length / 2)):.4f}:d={min(fade[1], length / 2):.4f}"]
-    if gain_db:
-        af.append(f"volume={gain_db}dB")
-    if lead > 0:
-        af.append(f"adelay={int(lead * 1000)}:all=1")
-    tmp = out.with_suffix(".part.wav")
-    r = subprocess.run([ffmpeg.require("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-loglevel", "error",
-                        "-ss", f"{max(s_in, 0.0):.4f}", "-t", f"{s_out - max(s_in, 0.0):.4f}", "-i", src,
-                        "-vn", "-af", ",".join(af), "-c:a", "pcm_s16le", "-ar", str(SR), "-ac", "2", str(tmp)],
-                       capture_output=True, text=True)
-    if r.returncode != 0:
-        raise RuntimeError(f"sound of {win.clip_id} failed: {r.stderr.strip()[-400:]}")
-    os.replace(tmp, out)
-    return True
 
 
 # ------------------------------------------------------------------ main
@@ -253,15 +181,13 @@ def main() -> int:
     ap.add_argument("--root")
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--roughcut", action="store_true", help="review gate 2: proxies, original sound, burn-in")
-    mode.add_argument("--preview", action="store_true", help="(Phase 2) colour, music, captions")
-    mode.add_argument("--final", action="store_true", help="(Phase 2) full quality")
+    mode.add_argument("--preview", action="store_true", help="review gate 4: original footage at 1080p, the mix, captions")
+    mode.add_argument("--final", action="store_true", help="full size, the mix, captions")
     ap.add_argument("--no-burnin", action="store_true", help="rough cut without scene/timecode text")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--out", help="output video path (default .edit/render/<mode>.mp4)")
     args = ap.parse_args()
-    if not args.roughcut:
-        print("Preview and final renders arrive with Phase 2 (captions, music, colour). Use --roughcut for now.")
-        return 2
+    m = "roughcut" if args.roughcut else "preview" if args.preview else "final"
 
     ws = Workspace(args.root)
     if not ws.timeline.exists():
@@ -276,7 +202,12 @@ def main() -> int:
               f"{', '.join(missing)} — run video-ingest (footage) or the skill that makes that asset.")
         return 1
 
-    m = "roughcut"
+    mix = None
+    if m != "roughcut":
+        mix, why = current_mix(ws, timeline, tl)
+        if why:
+            print(why)
+            return 1
     st = tl["settings"]
     fps = float(st["fps"])
     w, h = output_size(st, m)
@@ -287,15 +218,23 @@ def main() -> int:
     scenes = {s["id"]: s for s in tl.get("scenes", [])}
     clips = {c["id"]: c for c in tl["clips"]}
     font = fonts.any_font()
-    burn_ok = not args.no_burnin and not ffmpeg.missing_filters(["drawtext"])
+    burn_ok = m == "roughcut" and not args.no_burnin and not ffmpeg.missing_filters(["drawtext"])
     warnings = []
-    if not args.no_burnin and not burn_ok:
+    if m == "roughcut" and not args.no_burnin and not burn_ok:
         warnings.append("ffmpeg has no drawtext filter: rendered without burn-in. " + ffmpeg.INSTALL_HINT.get(sys.platform, ""))
     elif burn_ok and not fonts.cjk_font():
         warnings.append("no Chinese font found: burn-in shows scene ids only (set EDITKIT_FONT to a .ttc/.ttf)")
 
+    graded_later = set()
+
     def source_for(mid: str) -> str:
         e = index[mid]
+        if m != "roughcut":
+            # original footage, unless it needs a colour transform the proxy already has
+            # (HLG / log): that is video-color's job, until then the proxy stands in
+            if (e.get("color") or {}).get("guess", "rec709") == "rec709" or not e.get("proxy"):
+                return str(ws.root / e["path"])
+            graded_later.add(mid)
         p = ws.root / (e.get("proxy") or e["path"])
         return str(p if p.exists() else ws.root / e["path"])
 
@@ -331,7 +270,7 @@ def main() -> int:
     def do_seg(job):
         s, src, label, k, out = job
         burn = burnin_filters(s, label, w, h, font, cache, k) if burn_ok else None
-        render_segment(s, src, w, h, fps, burn, out, cache)
+        render_segment(s, src, w, h, fps, burn, out, cache, m)
 
     errors = []
     with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
@@ -344,7 +283,61 @@ def main() -> int:
         print("\n".join(errors[:10]))
         return 1
 
-    # ---- sound
+    if graded_later:
+        warnings.append(f"{len(graded_later)} HLG/log clips use their tone-mapped proxy until video-color grades "
+                        "them: " + ", ".join(sorted(short_id(x) for x in graded_later)[:8]))
+
+    # ---- sound: the rough cut's original sound, or audio-master's mix
+    if mix is not None:
+        sound = ws.root / mix["file"]
+    else:
+        sound = rough_sound(ws, tl, index, clips, cache, total_frames / fps, args.jobs, warnings)
+
+    # ---- join
+    out_path = Path(args.out) if args.out else ws.render_dir / f"{m}.mp4"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    lst = cache / "concat.txt"
+    lst.write_text("".join(f"file '{p.name}'\n" for p in seg_paths), encoding="utf-8")
+    tmp = out_path.with_name(out_path.stem + ".part.mp4")
+    srt = ws.captions_dir / "captions.srt"
+    subs = m != "roughcut" and lock.is_locked(timeline, "captions") and srt.exists()
+    cmd = [ffmpeg.require("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-loglevel", "error",
+           "-f", "concat", "-safe", "0", "-i", lst.name, "-i", str(sound.resolve())]
+    if subs:
+        cmd += ["-i", str(srt.resolve())]
+    cmd += ["-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k" if m == "roughcut" else "320k"]
+    if subs:
+        lang = LANG3.get(str(read_json(ws.project).get("language", "") if ws.project.exists() else "")[:2].lower(), "und")
+        cmd += ["-map", "2:s", "-c:s", "mov_text", "-metadata:s:s:0", f"language={lang}", "-disposition:s:0", "default"]
+    cmd += ["-movflags", "+faststart", "-t", f"{total_frames / fps:.6f}", str(tmp.resolve())]
+    r = subprocess.run(cmd, cwd=cache, capture_output=True, text=True)
+    if r.returncode != 0:
+        print(f"joining segments failed: {r.stderr.strip()[-600:]}")
+        return 1
+    os.replace(tmp, out_path)
+    return finish(ws, timeline, tl, m, out_path, spans, clips, w, h, fps, burn_ok, total_frames, warnings,
+                  mix, srt if subs else None)
+
+
+def current_mix(ws: Workspace, timeline: dict, tl: dict) -> tuple[dict | None, str | None]:
+    """audio-master's mix for this timeline, or why there is none to use."""
+    if not lock.is_locked(timeline, "captions"):
+        return None, ("The preview and final come after review gate 3: the captions are not locked yet "
+                      "(vlog-director lock.py captions).")
+    side = ws.edit / "audio" / "mix.json"
+    if not side.exists():
+        return None, "No mix yet: run audio-master (scripts/mix.py) first — it makes .edit/audio/mix.wav."
+    mix = read_json(side, schema="mix")
+    if mix.get("audio_key") != audio_key(tl) or mix.get("timeline_revision") != timeline.get("revision"):
+        return None, ("The mix is out of date (the timeline's sound or music changed since it was made): "
+                      "run audio-master again.")
+    if not (ws.root / mix["file"]).exists():
+        return None, f"{mix['file']} is missing: run audio-master again."
+    return mix, None
+
+
+def rough_sound(ws: Workspace, tl: dict, index: dict, clips: dict, cache: Path, seconds: float, jobs: int,
+                warnings: list[str]) -> Path:
     fades = sound_fades(tl)
     win_jobs, placed = [], []
     for win in timemap.audio_windows(tl):
@@ -367,32 +360,16 @@ def main() -> int:
             return (max(start, 0), out)
         return None
 
-    with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        for r in pool.map(do_win, win_jobs):
-            if r:
-                placed.append(r)
-    total_samples = round(total_frames / fps * SR)
+    with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        placed = [r for r in pool.map(do_win, win_jobs) if r]
     mix = cache / "mix.wav"
-    clipped = lanes_mix(placed, total_samples, mix)
+    clipped = lanes_mix(placed, round(seconds * SR), mix)
     if clipped:
         warnings.append(f"{clipped} sound samples clipped where clips overlap (lower audio.gain_db on J/L cuts)")
+    return mix
 
-    # ---- join
-    out_path = Path(args.out) if args.out else ws.render_dir / f"{m}.mp4"
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    lst = cache / "concat.txt"
-    lst.write_text("".join(f"file '{p.name}'\n" for p in seg_paths), encoding="utf-8")
-    tmp = out_path.with_name(out_path.stem + ".part.mp4")
-    r = subprocess.run([ffmpeg.require("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-loglevel", "error",
-                        "-f", "concat", "-safe", "0", "-i", lst.name, "-i", mix.name,
-                        "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
-                        "-movflags", "+faststart", "-t", f"{total_frames / fps:.6f}", str(tmp.resolve())],
-                       cwd=cache, capture_output=True, text=True)
-    if r.returncode != 0:
-        print(f"joining segments failed: {r.stderr.strip()[-600:]}")
-        return 1
-    os.replace(tmp, out_path)
 
+def finish(ws, timeline, tl, m, out_path, spans, clips, w, h, fps, burn_ok, total_frames, warnings, mix, srt) -> int:
     info = probe.ffprobe(out_path)
     v = probe.first_stream(info, "video") or {}
     got_frames = int(v.get("nb_frames") or round(probe.duration(info) * fps))
@@ -408,6 +385,8 @@ def main() -> int:
         "spans": [{"start": round(s["f0"] / fps, 4), "end": round((s["f0"] + s["frames"]) / fps, 4),
                    "clip": s["clip"], "scene": clips[s["clip"]].get("scene") if s["clip"] else None} for s in spans],
         "warnings": warnings,
+        **({"audio_key": mix["audio_key"], "mix": mix["file"], "mix_made_at": mix.get("made_at", "")} if mix else {}),
+        **({"captions": os.path.relpath(srt, ws.root)} if srt else {}),
     }
     write_json(out_path.with_suffix(".json"), side, schema="render")
 
@@ -417,6 +396,8 @@ def main() -> int:
         print(f"  frame count {got_frames} differs from the timeline's {total_frames} — run video-qc")
     for wmsg in warnings:
         print(f"  warning: {wmsg}")
+    if srt:
+        print(f"  captions: {os.path.relpath(srt, ws.root)} as a switchable subtitle track")
     print("Next: run video-qc on it before showing it to the user.")
     return 0
 

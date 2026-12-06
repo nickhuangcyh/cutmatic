@@ -14,7 +14,7 @@ render = pytest.importorskip("render")
 sys.path.insert(0, str(REPO / "skills" / "media" / "video-qc" / "scripts"))
 qc = pytest.importorskip("qc")
 
-from editkit import ffmpeg, timemap  # noqa: E402
+from editkit import audio, ffmpeg, timemap  # noqa: E402
 
 
 def test_output_size_and_frames():
@@ -33,7 +33,7 @@ def test_sound_fades_crossfade_on_transitions():
         {"id": "b", "media": "B", "in": 0, "out": 4, "transition_in": {"type": "xfade", "duration": 0.5}}]})
     f = render.sound_fades(tl)
     assert f["a"][1] == pytest.approx(0.5) and f["b"][0] == pytest.approx(0.5)
-    assert f["a"][0] == render.EDGE_FADE
+    assert f["a"][0] == audio.EDGE_FADE
 
 
 def test_lanes_mix_places_and_sums(tmp_path):

@@ -1,6 +1,6 @@
 ---
 name: video-render
-description: Render the edit in `.edit/timeline.json` to a video file. `--roughcut` makes the review-gate-2 rough cut — 720p from proxies, original sound only, with scene, clip id and source/output timecodes burned in so the user can point at moments ("S03 的第二個鏡頭換掉", "02:14 那段太長") — and writes `.edit/render/roughcut.mp4` plus a `roughcut.json` sidecar for video-qc. Handles main + overlay (B-roll) tracks, transitions, speed, J/L cuts; caches segments so re-renders after small edits are fast. Use this whenever a timeline needs to become a watchable video: "render the rough cut", "輸出粗剪", "讓我看看剪出來的樣子", "重新輸出", after every timeline revision. Part of the vlog editing pipeline; never decides what to cut (vlog-director does) and never measures quality (video-qc does).
+description: Render the edit in `.edit/timeline.json` to a video file. `--roughcut` makes the review-gate-2 rough cut — 720p from proxies, original sound only, with scene, clip id and source/output timecodes burned in so the user can point at moments ("S03 的第二個鏡頭換掉", "02:14 那段太長") — and writes `.edit/render/roughcut.mp4` plus a `roughcut.json` sidecar for video-qc. `--preview` (gate 4, 1080p) and `--final` (full size) use the original footage, audio-master's mix and the locked captions as a switchable subtitle track. Handles main + overlay (B-roll) tracks, transitions, speed, J/L cuts; caches segments so re-renders after small edits are fast. Use this whenever a timeline needs to become a watchable video: "render the rough cut", "輸出粗剪", "讓我看看剪出來的樣子", "重新輸出", "輸出預覽", "輸出成片", after every timeline revision. Part of the vlog editing pipeline; never decides what to cut (vlog-director does) and never measures quality (video-qc does).
 compatibility: Needs ffmpeg (with drawtext for burn-in; on macOS `brew install ffmpeg-full`), uv, and `.edit/timeline.json` + `.edit/media/index.json`. A Chinese font is found automatically (PingFang/Heiti on macOS, Noto CJK on Linux) or set with EDITKIT_FONT.
 ---
 
@@ -53,5 +53,19 @@ computed, so the director never does that arithmetic.
 - `roughcut.json` (schema `references/schemas/render.schema.json`) records the timeline
   revision, frame count, burn-in bands, intentional black ranges and which clip is on
   screen when — video-qc uses it to name the clip behind a problem.
-- `--preview` and `--final` (colour, music, captions, graphics, full resolution) arrive
-  with Phase 2.
+
+## Preview and final (gate 4)
+
+```bash
+uv run scripts/render.py --preview     # 1080p, for the user to watch and judge the mix
+uv run scripts/render.py --final       # full timeline size, for upload
+```
+
+- Refuse until the captions are locked and audio-master's `.edit/audio/mix.json` matches
+  the timeline (revision and `audio_key`): the sound is that mix, never re-mixed here.
+- Picture from the original files (rotation applied); HLG / log clips use their
+  tone-mapped proxy until video-color grades them (the script says which).
+- `.edit/captions/captions.srt` goes in as a subtitle track viewers can switch on (YouTube
+  takes the .srt itself on upload). No burn-in text.
+- Not yet: colour grading (video-color), graphics (video-motion-graphics), transition
+  looks — the preview shows cuts.

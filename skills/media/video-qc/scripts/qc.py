@@ -34,7 +34,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_shared"))
-from editkit import ffmpeg, probe, timemap  # noqa: E402
+from editkit import audio, ffmpeg, probe, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
@@ -44,15 +44,57 @@ BLACK_PIC = 0.98       # share of black pixels for a black frame
 FREEZE_MIN = 2.0       # s of an unchanging picture
 FREEZE_NOISE = 0.001   # freezedetect noise tolerance (≈ -60 dB)
 AV_SYNC_TOL = 0.1      # s difference allowed between audio and video length
+LOUDNESS = (-14.0, 1.0)  # integrated LUFS target ± tolerance (YouTube's playback reference)
+TRUE_PEAK_MAX = -1.0     # dBTP
 
-# Measured in later phases; listed so a roughcut report says what it did not check.
-LATER = {
+# Not measured in every mode; listed so a report says what it did not check.
+SOUND = {
     "loudness": ("audio-master", "integrated loudness -14 LUFS ±1 (preview/final)"),
     "true_peak": ("audio-master", "true peak ≤ -1.0 dBTP (preview/final)"),
     "audio_clipping": ("audio-master", "no clipped samples (preview/final)"),
-    "captions": ("video-captions", "caption checks run separately: qc.py --captions"),
-    "color_match": ("video-color", "neighbouring shots ΔE2000 < 5 (preview/final)"),
 }
+LATER = {
+    "captions": ("video-captions", "caption checks run separately: qc.py --captions"),
+    "color_match": ("video-color", "neighbouring shots ΔE2000 < 5 (not built yet)"),
+}
+_PEAK = re.compile(r"Overall.*?Peak level dB:\s*(-?[\d.]+|-?inf).*?Peak count:\s*([\d.]+)", re.S)
+
+
+def clipped_samples(video: Path) -> tuple[float | None, int]:
+    """(peak level dBFS, samples at a full-scale peak) of the decoded sound."""
+    r = subprocess.run([ffmpeg.require("ffmpeg"), "-hide_banner", "-nostats", "-i", str(video), "-vn",
+                        "-af", "astats=measure_perchannel=none", "-f", "null", "-"], capture_output=True, text=True)
+    m = _PEAK.search(r.stderr)
+    if not m or "inf" in m.group(1):
+        return None, 0
+    peak = float(m.group(1))
+    return peak, int(float(m.group(2))) if peak >= -0.01 else 0
+
+
+def sound_checks(video: Path, mode: str, tl: dict | None, side: dict, mix: dict | None = None) -> list[dict]:
+    if mode == "roughcut":
+        return [check(cid, True, owner, skipped=True, details=f"not measured in {mode}: {what}")
+                for cid, (owner, what) in SOUND.items()]
+    out = []
+    if tl is not None and side.get("audio_key"):
+        ok = side["audio_key"] == audio.audio_key(tl)
+        newer = bool(mix and side.get("mix_made_at") != mix.get("made_at"))
+        out.append(check("mix_up_to_date", ok and not newer, "audio-master", value=side["audio_key"],
+                         threshold=audio.audio_key(tl),
+                         details="the sound is the current mix of the current timeline" if ok and not newer else
+                         "the timeline's sound or music changed after this mix: run audio-master, then render again"
+                         if not ok else "the sound was mixed again after this render: render again (video-render)"))
+    lo = audio.loudness(video)
+    i, tp = lo["integrated_lufs"], lo["true_peak_dbtp"]
+    target, tol = LOUDNESS
+    out.append(check("loudness", i is not None and abs(i - target) <= tol, "audio-master", value=i, threshold=target,
+                     details=f"integrated {i} LUFS (target {target:g} ±{tol:g}), loudness range {lo['lra']} LU"))
+    out.append(check("true_peak", tp is not None and tp <= TRUE_PEAK_MAX, "audio-master", value=tp,
+                     threshold=TRUE_PEAK_MAX, details=f"true peak {tp} dBTP (max {TRUE_PEAK_MAX:g})"))
+    peak, n = clipped_samples(video)
+    out.append(check("audio_clipping", n == 0, "audio-master", value=n, threshold=0,
+                     details=f"sample peak {peak} dBFS, {n} samples at full scale"))
+    return out
 
 
 # ------------------------------------------------------------------ parsing (pure)
@@ -411,6 +453,9 @@ def main() -> int:
         checks.append(check("speech_cut", True, "vlog-director", skipped=True,
                             details="no transcripts (video-transcribe) to check word boundaries"))
 
+    if a is not None:
+        mix_side = ws.edit / "audio" / "mix.json"
+        checks += sound_checks(video, mode, tl, side, read_json(mix_side) if mix_side.exists() else None)
     for cid, (owner, what) in LATER.items():
         checks.append(check(cid, True, owner, skipped=True, details=f"not measured in {mode}: {what}"))
 
