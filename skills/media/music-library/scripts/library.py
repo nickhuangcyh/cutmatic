@@ -7,6 +7,7 @@
     uv run scripts/library.py scan [DIR]            analyse new/changed files, report gaps
     uv run scripts/library.py list [--mood calm] [--min-len 120] [--bed] [--json]
     uv run scripts/library.py fit TRACK SECONDS [--render out.wav] [--json]
+    uv run scripts/library.py place [--dry-run]     (in a footage folder) fit .edit/plan/music.json's blocks
     uv run scripts/library.py credits TRACK …       attribution lines for a video description
     uv run scripts/library.py attribution TRACK (--required [--text T] | --not-required)
     uv run scripts/library.py use DIR               (in a footage folder) link this project to DIR
@@ -322,29 +323,39 @@ def listing(lib: Path, mood: str | None, min_len: float, bed: bool, as_json: boo
 
 # ------------------------------------------------------------------ fit
 
-def fit_track(lib: Path, tid: str, length: float, render_to: str | None, as_json: bool) -> int:
+def best_fit(stereo: np.ndarray, sr: int, detail: dict, length: float) -> tuple[dict, np.ndarray]:
+    """Render the best few plans, measure their seams, keep the cleanest."""
     import fit as ft
     import librosa
-    entry, detail = load_track(lib, tid)
-    stereo = decode(lib / entry["file"], channels=2, sr=44100)
     best = None
     for p in ft.plans(detail, length):
-        audio = ft.render(stereo, 44100, p)
-        mono = librosa.resample(audio.mean(axis=1), orig_sr=44100, target_sr=22050)
+        audio = ft.render(stereo, sr, p)
+        mono = librosa.resample(audio.mean(axis=1), orig_sr=sr, target_sr=22050)
         p["seam_jumps"] = ft.seam_jumps(mono, 22050, p, ft.bars_out(p["spans"], detail.get("bars", [])))
         worst = max(p["seam_jumps"], default=0.0)
         p["clean"] = p["clean"] and worst <= 1.8
         rank = (not p["clean"], worst > 1.5, p["cost"])
         if best is None or rank < best[0]:
             best = (rank, p, audio)
-    _, p, audio = best
+    return best[1], best[2]
+
+
+def write_audio(out: Path, audio: np.ndarray, sr: int) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(out.stem + ".part" + out.suffix)
+    subprocess.run([ffmpeg.find("ffmpeg"), "-v", "error", "-y", "-f", "f32le", "-ar", str(sr), "-ac", "2",
+                    "-i", "-", str(tmp)], input=np.clip(audio, -1, 1).astype(np.float32).tobytes(), check=True)
+    tmp.replace(out)
+
+
+def fit_track(lib: Path, tid: str, length: float, render_to: str | None, as_json: bool) -> int:
+    entry, detail = load_track(lib, tid)
+    stereo = decode(lib / entry["file"], channels=2, sr=44100)
+    p, audio = best_fit(stereo, 44100, detail, length)
     p = {"track": tid, "file": entry["file"], **p}
     if render_to:
-        out = Path(render_to)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run([ffmpeg.find("ffmpeg"), "-v", "error", "-y", "-f", "f32le", "-ar", "44100", "-ac", "2",
-                        "-i", "-", str(out)], input=audio.astype(np.float32).tobytes(), check=True)
-        p["rendered"] = str(out)
+        write_audio(Path(render_to), audio, 44100)
+        p["rendered"] = str(render_to)
     if as_json:
         print(json.dumps(p, ensure_ascii=False, indent=1))
         return 0
@@ -363,7 +374,8 @@ def fit_track(lib: Path, tid: str, length: float, render_to: str | None, as_json
 
 # ------------------------------------------------------------------ credits, attribution, use
 
-def credits(lib: Path, ids: list[str]) -> int:
+def credit_lines(lib: Path, ids: list[str]) -> tuple[list[str], list[str]]:
+    """(credit texts, tracks whose attribution is an unchecked assumption)."""
     lines, assumed = [], []
     for tid in ids:
         entry, _ = load_track(lib, tid)
@@ -372,6 +384,11 @@ def credits(lib: Path, ids: list[str]) -> int:
             lines.append(a["text"])
         if a.get("source", "").startswith("assumed"):
             assumed.append(f"{tid} ({'credit' if a['required'] else 'no credit'}: {a['source']})")
+    return lines, assumed
+
+
+def credits(lib: Path, ids: list[str]) -> int:
+    lines, assumed = credit_lines(lib, ids)
     print("\n\n".join(lines) if lines else "(none of these tracks needs attribution)")
     if assumed:
         print("\nnot checked by the user — " + "; ".join(assumed), file=sys.stderr)
@@ -405,6 +422,96 @@ def use(lib: Path) -> int:
     return 0
 
 
+# ------------------------------------------------------------------ place (a video's music blocks)
+
+PLACE_SR = 48000          # the timeline's audio rate (video-render, audio-master)
+
+
+def place_cmd(lib_arg: str | None, dry_run: bool) -> int:
+    import copy
+
+    import fit as ft
+    import place as pl
+    from editkit import lock, timemap
+    ws = Workspace(find_root())
+    if not ws.timeline.exists():
+        print("No .edit/timeline.json here — run this in the footage folder after the cut is built.")
+        return 1
+    raw = read_json(ws.timeline, schema="timeline")
+    try:
+        lock.require(raw, "captions", skill="music-library place")
+    except lock.LockError as ex:
+        print(ex)
+        return 1
+    if not ws.music_plan.exists():
+        print("No .edit/plan/music.json — vlog-director writes the music blocks first (its SKILL.md, step 7).")
+        return 1
+    plan = read_json(ws.music_plan, schema="music-plan")
+    lib = library_dir(lib_arg)
+    tracks = {t["id"]: t for t in load_index(lib)["tracks"]}
+    tl = timemap.normalize(copy.deepcopy(raw))
+    blocks, errors, warnings = pl.blocks(plan, tl, tracks)
+    for b in blocks:
+        print(f"{b['id']:4} {b.get('title', '')[:12]:12} {'+'.join(b['scenes'])[:18]:18} "
+              f"{fmt_len(b['start']):>5}–{fmt_len(b['end']):>5} {b['length']:6.1f} s  voice {b['voice_share']:4.0%}  "
+              f"{b.get('track') or '(no track)'}")
+    if errors:
+        print("Fix .edit/plan/music.json:\n  " + "\n  ".join(errors))
+        return 1
+    for w in warnings:
+        print(f"  warning: {w}")
+    if dry_run:
+        print("(dry run: nothing fitted)")
+        return 0
+
+    state_path = ws.music_dir / "placement.json"
+    old = {b["id"]: b for b in (read_json(state_path).get("blocks", []) if state_path.exists() else [])}
+    state, entries, rough = [], [], []
+    for b in blocks:
+        t = tracks[b["track"]]
+        key = hashlib.sha1(json.dumps([t["sha1"], b["length"], ANALYSIS_VERSION, ft.VERSION, PLACE_SR])
+                           .encode()).hexdigest()[:16]
+        out = ws.music_dir / f"{b['id']}-{b['track']}.wav"
+        prev = old.get(b["id"])
+        if prev and prev["key"] == key and prev["file"] == out.name and out.exists():
+            p = prev["fit"]
+        else:
+            _, detail = load_track(lib, b["track"])
+            stereo = decode(lib / t["file"], channels=2, sr=PLACE_SR)
+            p, audio = best_fit(stereo, PLACE_SR, detail, b["length"])
+            write_audio(out, audio, PLACE_SR)
+        state.append({"id": b["id"], "track": b["track"], "key": key, "file": out.name, "fit": p})
+        entries.append({"block": b["id"], "source": b["track"], "track": str(out.relative_to(ws.root)),
+                        "at": round(b["start"], 4), "in": 0.0, "out": b["length"],
+                        "gain_db": float(b.get("gain_db", 0.0)), "fade_in": 0.0, "fade_out": 0.0,
+                        "duck_under_voice": True, "how": p["how"], "clean": bool(p["clean"])})
+        seams = f", seams {', '.join(map(str, p['seam_jumps']))}" if p.get("seam_jumps") else ""
+        print(f"  {b['id']}: {b['track']} {fmt_len(t['duration'])} → {b['length']:.1f} s by {p['how']}{seams}"
+              + ("" if p["clean"] else "  ← NOT clean"))
+        if not p["clean"]:
+            rough.append(b["id"])
+    for gone in {o["file"] for o in old.values()} - {s["file"] for s in state}:
+        (ws.music_dir / gone).unlink(missing_ok=True)
+    write_json(state_path, {"version": 1, "library": str(lib), "blocks": state})
+    raw["music"] = entries
+    write_json(ws.timeline, raw, schema="timeline")
+
+    lines, assumed = credit_lines(lib, [b["track"] for b in blocks])
+    (ws.music_dir / "credits.txt").write_text(("\n\n".join(lines) or "(no credit needed)") + "\n", encoding="utf-8")
+    print(f"\ntimeline.json: {len(entries)} music blocks (timeline revision {raw.get('revision')} unchanged)")
+    print("listen (one file per block, as it will play):\n  "
+          + "\n  ".join(str((ws.music_dir / x["file"]).relative_to(ws.root)) for x in state))
+    print(f"credits for the description: {(ws.music_dir / 'credits.txt').relative_to(ws.root)} "
+          f"({len(lines)} of {len(blocks)} tracks need one)")
+    if assumed:
+        print("  attribution not checked by the user: " + "; ".join(assumed))
+    if rough:
+        print(f"NOT clean: {', '.join(rough)} — an audible loop or seam. Pick a longer track for "
+              "those blocks, or move a block boundary to another scene cut, then place again.")
+    print("Next: audio-master mixes voice, ambience and these blocks (ducked under talking).")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -422,6 +529,9 @@ def main() -> int:
     s.add_argument("--library")
     s.add_argument("--render")
     s.add_argument("--json", action="store_true")
+    s = sub.add_parser("place", help="fit and lay the music blocks of .edit/plan/music.json on the timeline")
+    s.add_argument("--library")
+    s.add_argument("--dry-run", action="store_true", help="show the blocks and check the plan, fit nothing")
     s = sub.add_parser("credits")
     s.add_argument("tracks", nargs="+")
     s.add_argument("--library")
@@ -445,6 +555,8 @@ def main() -> int:
         return listing(lib, a.mood, a.min_len, a.bed, a.json)
     if a.cmd == "fit":
         return fit_track(lib, a.track, a.seconds, a.render, a.json)
+    if a.cmd == "place":
+        return place_cmd(a.library, a.dry_run)
     if a.cmd == "credits":
         return credits(lib, a.tracks)
     return set_attribution(lib, a.track, a.required, a.text)

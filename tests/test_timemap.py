@@ -134,3 +134,13 @@ def test_picture_spans_transition_incoming_wins():
     timemap.normalize(tl)
     got = [(s["clip"], s["start"], s["end"], s["src_in"]) for s in timemap.picture_spans(tl)]
     assert got == [("a", 0.0, 3.0, 0.0), ("b", 3.0, 7.0, 2.0)]
+
+
+def test_scene_spans_cover_each_scenes_main_clips_only():
+    tl = timemap.normalize({"clips": [
+        {"id": "a", "scene": "S00", "media": "m", "in": 0, "out": 4},
+        {"id": "b", "scene": "S01", "media": "m", "in": 10, "out": 16},
+        {"id": "o", "scene": "S01", "track": "overlay", "media": "n", "in": 0, "out": 30, "at": 5},
+        {"id": "c", "scene": "S01", "media": "m", "in": 20, "out": 23, "transition_in": {"type": "xfade", "duration": 1}},
+    ]})
+    assert timemap.scene_spans(tl) == {"S00": (0.0, 4.0), "S01": (4.0, 12.0)}

@@ -375,6 +375,11 @@ def main() -> int:
     tl["revision"] = (old.get("revision", 0) if same else (old or {}).get("revision", 0) + 1) if old else 1
     if old and args.unlock and lock.is_locked(old, "picture"):
         warnings.append("picture lock released (captions lock too); lock again after the user approves")
+    if old and old.get("music") and not same:
+        warnings.append(f"the {len(old['music'])} music blocks were dropped: scene times changed. After the captions "
+                        "are locked again, run music-library place (the tracks in .edit/plan/music.json are kept)")
+    elif old and old.get("music"):
+        tl["music"] = old["music"]
 
     # ---- report
     total = tl["settings"]["duration"]

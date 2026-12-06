@@ -242,8 +242,17 @@
       "items": {
         "type": "object",
         "properties": {
+          "block": {
+            "type": "string",
+            "description": "Music block id from .edit/plan/music.json."
+          },
+          "source": {
+            "type": "string",
+            "description": "Library track id the file was fitted from."
+          },
           "track": {
-            "type": "string"
+            "type": "string",
+            "description": "Audio file to play, relative to the footage folder (a block fitted by music-library: .edit/music/<block>-<track>.wav)."
           },
           "in": {
             "type": "number",
@@ -273,13 +282,22 @@
           },
           "duck_under_voice": {
             "type": "boolean"
+          },
+          "how": {
+            "type": "string",
+            "description": "How the track was fitted to the block (loop, skip, tail …)."
+          },
+          "clean": {
+            "type": "boolean",
+            "description": "False when the fit has an audible loop or seam."
           }
         },
         "required": [
           "track",
           "at"
         ]
-      }
+      },
+      "description": "Background music, one entry per music block. Written by music-library place from .edit/plan/music.json; mixed by audio-master."
     },
     "overlays": {
       "type": "array",

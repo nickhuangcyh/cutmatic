@@ -1,6 +1,6 @@
 ---
 name: music-library
-description: Catalogue the user's own background-music folder (YouTube Audio Library downloads, royalty-free tracks) and fit tracks to a video — tempo, bars and downbeats, sections, loudness, how well a track sits under talking, where it really ends, clean loop / skip points, and which tracks need attribution. Fits a track to an exact length by looping or skipping whole bars so it still ends on its own ending, and renders a preview to listen to. Use this whenever someone wants to organise or analyse their music library, pick background music / BGM / 配樂 for a vlog, make a song fit a section, check a loop, or get the music credits for a video description — "幫我分析我的音樂庫", "這首配樂幫我延長到 2 分半", "找一首適合墊在講話底下的歌", "配樂要標示出處嗎", "music library", "loop this track". Not for mixing music under speech (audio-master) or generating new music.
+description: Catalogue the user's own background-music folder (YouTube Audio Library downloads, royalty-free tracks) and fit tracks to a video — tempo, bars and downbeats, sections, loudness, how well a track sits under talking, where it really ends, clean loop / skip points, and which tracks need attribution. Fits a track to an exact length by looping or skipping whole bars so it still ends on its own ending, and renders a preview to listen to. Lays a video's music blocks on its timeline once the captions are locked. Use this whenever someone wants to organise or analyse their music library, pick background music / BGM / 配樂 for a vlog, make a song fit a section, check a loop, or get the music credits for a video description — "幫我分析我的音樂庫", "這首配樂幫我延長到 2 分半", "找一首適合墊在講話底下的歌", "配樂要標示出處嗎", "把配樂放上時間軸", "music library", "loop this track". Not for mixing music under speech (audio-master) or generating new music.
 compatibility: Needs uv and ffmpeg. Python deps (librosa, numpy) install on first run. The library index lives in the music folder itself (`.library/`), shared by every project.
 ---
 
@@ -33,8 +33,9 @@ changes. A footage folder points to its library with `.edit/project.json` → `m
 
 4. **Fit a track to a block**: `uv run scripts/library.py fit <track> <seconds> --render <out.wav>`.
    It tries the ways to reach the length — repeat a stretch between two matching downbeats,
-   skip one, start later under a short fade-in, or for blocks under 25 s take the track's
-   last seconds — renders the best few, measures each seam against the track's own bar lines
+   skip one, start later under a short fade-in, or for blocks under 25 s (a teaser) take
+   the track's last seconds when it ends on a real final hit, else its loudest stretch from
+   a downbeat — renders the best few, measures each seam against the track's own bar lines
    (1.0 = as smooth as a bar line) and keeps the cleanest. The ending is always played
    intact and lands on the block's last frame. If it says **NOT clean** (a short stretch
    repeated many times, or a rough seam), choose a longer track or a different block length
@@ -46,6 +47,18 @@ changes. A footage folder points to its library with `.edit/project.json` → `m
    to a music file (same name) holds the exact text the Audio Library shows and wins.
    `library.py attribution <track> --not-required` / `--required --text "…"` records what the
    user checked; rescans keep it.
+
+6. **Place a video's music** (vlog-director, after the captions are locked):
+   `uv run scripts/library.py place [--dry-run]` in the footage folder. Reads
+   `.edit/plan/music.json` — blocks of neighbouring scenes, each with a mood and a track
+   (schema `references/schemas/music-plan.schema.json`) — and checks it: every scene in
+   exactly one block, a block is one stretch of neighbouring scenes, no track twice,
+   blocks of 2–3 min, a busy track under a lot of talking. `--dry-run` stops there and
+   prints each block's exact length. Otherwise it fits every block like `fit`, renders
+   `.edit/music/<block>-<track>.wav` (48 kHz, as it will play), writes `timeline.music`
+   (one entry per block; the timeline revision does not change) and
+   `.edit/music/credits.txt`. Unchanged blocks are reused, so swapping one track refits
+   only that block. Report NOT clean blocks and the unchecked attributions to the user.
 
 ## Placing music in a video
 
@@ -62,6 +75,8 @@ bars and still ends on its own ending.
   `references/schemas/music-library.schema.json`): id (slug of artist + title, stable),
   file(s), moods, duration, bpm, steady_tempo, loudness, dynamics, talk_bed, ending, section
   letters (`ABAB…`, repeats share a letter), loop count, attribution.
+- `.edit/music/` (in a footage folder) — the fitted block files, `placement.json` (what
+  was fitted from what, for reuse) and `credits.txt`.
 - `<library>/.library/tracks/<id>.json` — beats, bars (downbeats), bar loudness, sections and
   loop points with their scores; what `fit` works from.
 - Beats: tracks played to a click (most library music) get an exact tempo grid; a track that
