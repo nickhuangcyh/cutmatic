@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: capcut-finished-edit
+expected_outcome: |
+  The agent makes a new CapCut draft in ./_capcut-drafts from the finished edit, frame-exact: the main clips on the main video track, the two place cards (alpha) on a video track above, the finished mix.wav on a playing audio track and the clips' own sound and the music on separate muted audio tracks. It leaves the user's own draft "七星山 手剪版" untouched and does not change the edit. It tells the user in Traditional Chinese the draft's name, that transitions became hard cuts (CapCut transitions are to be added there) and that the captions .srt is separate.
+context:
+  scaffold_script: place-files.sh

@@ -154,6 +154,9 @@ When the user wants to finish or adjust the edit by hand — "匯出到 DaVinci"
 / Premiere 用", "我想自己微調" — run **video-export-otio**. It works at any stage (it warns
 when the picture or captions are not locked yet) and puts the cut, B-roll, cards, the
 finished mix and the muted stems on tracks. Status line 20 says when an export is stale.
+For CapCut ("匯出到 CapCut", "我想在剪映裡加特效") run **video-export-capcut** instead: it
+makes a new CapCut draft with the same tracks (transitions become hard cuts, captions stay
+out); status line 21 says when that draft is stale.
 
 If the picture is reopened later, build.py drops the placed music and cards (scene times
 change); music.json and graphics.json keep the choices, so `place` and `graphics.py

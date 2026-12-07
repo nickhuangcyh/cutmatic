@@ -16,13 +16,12 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "skills" / "media" / "video-export-otio" / "scripts"
 sys.path[:0] = [str(SCRIPTS), str(SCRIPTS / "_shared")]
-edl = pytest.importorskip("edl")
 pytest.importorskip("opentimelineio")
 import readback  # noqa: E402
 import to_fcpxml  # noqa: E402
 import to_otio  # noqa: E402
 import to_xmeml  # noqa: E402
-from editkit import audio, ffmpeg, timemap  # noqa: E402
+from editkit import audio, edl, ffmpeg, timemap  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
 needs_ffmpeg = pytest.mark.skipif(ffmpeg.find("ffmpeg") is None, reason="ffmpeg not installed")
@@ -245,8 +244,8 @@ def test_xmeml_fits_smaller_and_upright_clips(tmp_path):
 
 # ------------------------------------------------------------------ real files
 
-@needs_ffmpeg
-def test_export_end_to_end(tmp_path):
+def make_real_files(tmp_path):
+    """make_ws with real (tiny) media: two clips with timecode, music, a mix, a card with alpha, captions."""
     ff = ffmpeg.require("ffmpeg")
     make_ws(tmp_path)
     for name, tc in (("A.mp4", "00:00:00;00"), ("B.mp4", "00:01:00;02")):
@@ -261,6 +260,11 @@ def test_export_end_to_end(tmp_path):
                     str(tmp_path / ".edit/graphics/P1.mov")], check=True)
     (tmp_path / ".edit/captions").mkdir(parents=True)
     (tmp_path / ".edit/captions/captions.srt").write_text("1\n00:00:01,000 --> 00:00:02,000\n出發\n")
+
+
+@needs_ffmpeg
+def test_export_end_to_end(tmp_path):
+    make_real_files(tmp_path)
     r = subprocess.run(["uv", "run", "--quiet", str(SCRIPTS / "export.py"), "--root", str(tmp_path),
                         "--name", "七星山 vlog"], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr

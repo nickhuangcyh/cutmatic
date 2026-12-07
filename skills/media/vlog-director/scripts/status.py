@@ -135,6 +135,11 @@ def main() -> int:
         current = bool(tl) and exj.get("export_key") == export_key(ws, tl)
         print(f"20. export for Resolve / Final Cut / Premiere (video-export-otio, optional): "
               f"{'current' if current else 'stale — export again'}")
+    ccj = load(ws.export_dir / "capcut.json")
+    if ccj:
+        current = bool(tl) and ccj.get("export_key") == export_key(ws, tl)
+        print(f"21. CapCut draft \"{ccj.get('name')}\" (video-export-capcut, optional): "
+              f"{'current' if current else 'stale — export again'}")
     if nxt is not None and tl and locked.get("picture"):
         nxt = None          # the cut is locked: unanalysed clips are ones the edit didn't need
     if nxt is None:
@@ -183,7 +188,8 @@ def main() -> int:
             nxt = "run video-qc on .edit/render/final.mp4"
         else:
             nxt = ("final rendered and checked — hand over final.mp4, captions.srt and music credits "
-                   "(to finish it in DaVinci Resolve, Final Cut Pro or Premiere Pro: video-export-otio)"
+                   "(to finish it in DaVinci Resolve, Final Cut Pro or Premiere Pro: video-export-otio; "
+                   "in CapCut: video-export-capcut)"
                    if fq["passed"] else "fix what video-qc reported on the final")
     print(f"\nNext: {nxt}")
     return 0
