@@ -7,7 +7,7 @@ description: >-
   muted tracks for remixing, scene markers and the captions .srt. Use this whenever the user wants to open or finish
   the edit in another app — "匯出到 DaVinci", "給 Final Cut 用", "輸出 Premiere 的 XML", "我想自己微調剪輯",
   "export to Resolve", "send this edit to FCP", "OTIO / FCPXML". Not for rendering a video file (video-render),
-  not for CapCut drafts, not for changing the cut (vlog-director).
+  not for CapCut drafts (video-export-capcut), not for changing the cut (vlog-director).
 compatibility: Needs uv and ffprobe (ffmpeg). Uses OpenTimelineIO (Apache-2.0, installed by uv). Reads `.edit/timeline.json`, the media index, and when present the mix (audio-master), the cards (video-motion-graphics) and the captions.
 ---
 

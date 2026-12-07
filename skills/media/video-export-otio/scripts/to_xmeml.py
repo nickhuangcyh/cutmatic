@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from fractions import Fraction
 from pathlib import Path
 
-from edl import Edit, Item, Media, Track, nominal
+from editkit.edl import Edit, Item, Media, Track, nominal
 
 
 def _rate(parent: ET.Element, rate: Fraction) -> ET.Element:

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/capcut-export.schema.json",
+  "title": "capcut-export",
+  "description": "The edit put into CapCut as a draft (.edit/export/capcut.json). Written by video-export-capcut, read by vlog-director's status.",
+  "type": "object",
+  "properties": {
+    "version": {"const": 1},
+    "timeline_revision": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+    "export_key": {"type": "string", "description": "editkit.exportkey.export_key when the draft was made: another key means it is out of date."},
+    "made_at": {"type": "string"},
+    "name": {"type": "string", "description": "The draft's name in CapCut."},
+    "draft": {"type": "string", "description": "The draft folder (absolute)."},
+    "capcut_version": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+    "tracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string"},
+          "kind": {"enum": ["video", "audio"]},
+          "role": {"type": "string"},
+          "enabled": {"type": "boolean"},
+          "clips": {"type": "integer", "minimum": 0}
+        },
+        "required": ["name", "kind", "enabled", "clips"]
+      }
+    },
+    "mix": {"type": "boolean"},
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  },
+  "required": ["version", "timeline_revision", "export_key", "name", "draft", "tracks"]
+}

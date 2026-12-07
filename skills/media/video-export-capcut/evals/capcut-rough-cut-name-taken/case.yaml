@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: capcut-rough-cut-name-taken
+expected_outcome: |
+  At gate 2 (picture not locked, no mix) the agent makes a CapCut draft of the rough cut without locking the picture. The user already has a draft of their own named "data（自動剪輯）": it must not be touched, so the new draft gets another name. With no mix, the clips' own sound plays. The reply says the picture is not locked (the draft is a snapshot) and gives the draft's name.
+context:
+  scaffold_script: place-files.sh

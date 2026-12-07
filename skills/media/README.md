@@ -27,6 +27,7 @@
 | [`video-motion-graphics`](video-motion-graphics) | 動態字卡：抵達地點時在左下角出現地點卡（地名＋海拔／里程，數字從 GPX 航點或拍攝當下的航跡帶入），用 HyperFrames 渲染成帶透明的影片疊在成片上；director 提案、你確認文字後才渲染 |
 | [`video-route-map`](video-route-map) | 路線動畫：從 GPX 產生每一段的 3D 地形路線動畫與全程總覽（標題卡、山名海拔、即時距離與海拔、高度剖面圖），並檢查 GPX 是否準確 |
 | [`video-export-otio`](video-export-otio) | 交給剪輯軟體：把時間軸輸出成 DaVinci Resolve（.otio）、Final Cut Pro（.fcpxml）、Premiere Pro（FCP7 .xml）可直接打開編輯的專案，精確到幀；主軌與轉場、B-roll、帶透明的地點卡、混好的聲音（播放）與每段原音（含 J/L cut）和配樂分軌（靜音，可重混）、場次標記，附上字幕 SRT；媒體留在原處不複製 |
+| [`video-export-capcut`](video-export-capcut) | 交給 CapCut（實驗性）：在 CapCut 桌面版直接建立一份新草稿，精確到幀；主軌（轉場改成硬切）、B-roll、帶透明的地點卡、混好的聲音（播放）與每段原音和配樂分軌（靜音）；不動使用者自己的草稿，重新匯出時舊草稿移到 CapCut 回收桶；字幕不放進草稿 |
 | [`vlog-director`](vlog-director) | 剪輯總監：建立素材目錄、提出大綱（關卡 1）、寫剪輯決定並編成精確到幀的時間軸（切在字與字之間、去贅詞與重講、B-roll 蓋在講話上、開場精彩預告），粗剪後依口頭意見修改直到定剪（關卡 2），再進行字幕校對（關卡 3）；字幕鎖定後依大綱的配樂段落挑曲、配到剛好的長度給你試聽，提議地點卡給你確認，混音後輸出預覽與成片（關卡 4） |
 
 ## 自動剪輯 Vlog 套件（開發中）

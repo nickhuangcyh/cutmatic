@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 from fractions import Fraction
 from pathlib import Path
 
-from edl import Edit, Item, Media
+from editkit.edl import Edit, Item, Media
 
 CROSS_DISSOLVE = "FxPlug:4731E73A-8DAC-4113-9A30-AE85B1761265"
 GAP_START = Fraction(3600)          # Final Cut's own gaps start at 1:00:00:00 inside

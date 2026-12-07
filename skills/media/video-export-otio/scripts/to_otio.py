@@ -10,7 +10,7 @@ from fractions import Fraction
 from pathlib import Path
 
 import opentimelineio as otio
-from edl import Edit, Item, Media, Track
+from editkit.edl import Edit, Item, Media, Track
 
 RT = otio.opentime.RationalTime
 TR = otio.opentime.TimeRange

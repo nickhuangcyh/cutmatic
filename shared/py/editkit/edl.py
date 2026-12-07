@@ -22,10 +22,10 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
-from editkit import audio, overlays, probe, timemap
-from editkit.assets import load_media
-from editkit.jsonio import read_json
-from editkit.paths import Workspace
+from . import audio, overlays, probe, timemap
+from .assets import load_media
+from .jsonio import read_json
+from .paths import Workspace
 
 TRANSITION_KINDS = {"xfade": "dissolve", "wipe": "dissolve", "dip_black": "dissolve", "dip_white": "dissolve"}
 

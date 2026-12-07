@@ -28,9 +28,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
-import edl  # noqa: E402
 import readback  # noqa: E402
-from editkit import lock  # noqa: E402
+from editkit import edl, lock  # noqa: E402
 from editkit.exportkey import export_key  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402

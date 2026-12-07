@@ -12,7 +12,7 @@ from fractions import Fraction
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from edl import Edit
+from editkit.edl import Edit
 
 Row = tuple[str, int, bool, int, int, int, str, float]
 
