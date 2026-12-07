@@ -22,4 +22,9 @@ jobs:
       - name: Unit tests
         run: uv run --group dev pytest -q
       - name: Skills are discoverable by npx skills
-        run: npx -y skills add ./ --list
+        run: |
+          npx -y skills add ./ --list 2>&1 | tee skills-list.txt
+          if grep -q SKILLS_SKILL_SKIPPED skills-list.txt; then
+            echo "::error::npx skills skipped a SKILL.md it could not parse (see above)"
+            exit 1
+          fi

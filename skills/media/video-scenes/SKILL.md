@@ -1,6 +1,7 @@
 ---
 name: video-scenes
-description: Split footage into shots and make labelled contact sheets an agent (or a person) can scan at a glance — detects hard cuts with PySceneDetect, breaks long takes into ~15 s sub-shots, saves 3 keyframes per shot and writes `.edit/analysis/<clip>/scenes.json` plus `sheet-NN.jpg` grids. Use this whenever footage needs to be looked at shot by shot: before choosing B-roll, before describing or rating clips, when someone asks "what shots do I have", "find the cuts", "make a contact sheet / thumbnails of my clips", "幫我切鏡頭", "做縮圖總覽". Part of the vlog editing pipeline (runs after video-ingest). Not for judging quality or meaning — video-quality and video-describe do that.
+description: >-
+  Split footage into shots and make labelled contact sheets an agent (or a person) can scan at a glance — detects hard cuts with PySceneDetect, breaks long takes into ~15 s sub-shots, saves 3 keyframes per shot and writes `.edit/analysis/<clip>/scenes.json` plus `sheet-NN.jpg` grids. Use this whenever footage needs to be looked at shot by shot: before choosing B-roll, before describing or rating clips, when someone asks "what shots do I have", "find the cuts", "make a contact sheet / thumbnails of my clips", "幫我切鏡頭", "做縮圖總覽". Part of the vlog editing pipeline (runs after video-ingest). Not for judging quality or meaning — video-quality and video-describe do that.
 compatibility: Requires ffmpeg, uv, and an existing `.edit/media/index.json` from video-ingest. Python deps (PySceneDetect, OpenCV, Pillow) are installed by uv.
 ---
 
