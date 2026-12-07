@@ -96,6 +96,11 @@ class Workspace:
     def graphics_plan(self) -> Path:
         return self.edit / "plan" / "graphics.json"
 
+    @property
+    def export_dir(self) -> Path:
+        """The edit for other editors: .otio, .fcpxml, FCP7 .xml (video-export-otio)."""
+        return self.edit / "export"
+
     def analysis(self, media_id: str) -> Path:
         return self.edit / "analysis" / media_id
 

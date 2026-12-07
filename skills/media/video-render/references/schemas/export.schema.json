@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/export.schema.json",
+  "title": "export",
+  "description": "The edit handed to other editors (.edit/export/export.json next to the files). Written by video-export-otio, read by vlog-director's status.",
+  "type": "object",
+  "properties": {
+    "version": {"const": 1},
+    "timeline_revision": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+    "export_key": {"type": "string", "description": "Fingerprint of everything the export was made from (timeline, mix, cards): another key means it is out of date."},
+    "made_at": {"type": "string"},
+    "name": {"type": "string"},
+    "fps": {"type": "string", "description": "Sequence rate as a fraction, e.g. 30000/1001."},
+    "frames": {"type": "integer", "minimum": 0},
+    "files": {
+      "type": "object",
+      "description": "What was written, relative to the footage folder.",
+      "properties": {
+        "otio": {"type": "string"},
+        "fcpxml": {"type": "string"},
+        "xml": {"type": "string"},
+        "srt": {"type": "string"}
+      }
+    },
+    "tracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string"},
+          "kind": {"enum": ["video", "audio"]},
+          "role": {"type": "string"},
+          "enabled": {"type": "boolean"},
+          "clips": {"type": "integer", "minimum": 0}
+        },
+        "required": ["name", "kind", "enabled", "clips"]
+      }
+    },
+    "mix": {"type": "boolean", "description": "The finished mix is on the timeline (A1); the stems are muted."},
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  },
+  "required": ["version", "timeline_revision", "export_key", "files", "tracks"]
+}

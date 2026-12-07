@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/music-plan.schema.json",
+  "title": "music-plan",
+  "description": "The director's music blocks (.edit/plan/music.json): neighbouring scenes that share one track. Written by vlog-director, read by music-library place.",
+  "type": "object",
+  "properties": {
+    "version": {"const": 1},
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]+$"},
+          "title": {"type": "string"},
+          "scenes": {"type": "array", "items": {"type": "string"}, "minItems": 1,
+                     "description": "Scene ids from timeline.scenes, neighbours, in story order."},
+          "mood": {"type": "string", "description": "A library mood (calm, bright, happy, inspirational, dramatic, funky …) or its folder name."},
+          "track": {"type": "string", "description": "Library track id (library.py list). Chosen after the captions are locked."},
+          "gain_db": {"type": "number", "description": "Extra level for this block's music, on top of what audio-master sets."},
+          "why": {"type": "string"}
+        },
+        "required": ["id", "scenes"]
+      }
+    }
+  },
+  "required": ["version", "blocks"]
+}

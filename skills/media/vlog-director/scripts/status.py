@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_shared"))
+from editkit.exportkey import export_key  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
 
@@ -129,6 +130,11 @@ def main() -> int:
     print(f"17. mix (audio-master): {('current, ' + str(mixj['measured'].get('integrated_lufs')) + ' LUFS') if mix_ok else ('stale' if mixj else 'none')}")
     print(f"18. preview + qc (gate 4): {('passed' if pq['passed'] else 'qc FAILED') if pq_ok else ('rendered, qc to run' if pv_ok else ('stale' if pv else 'none'))}")
     print(f"19. final + qc: {('passed' if fq['passed'] else 'qc FAILED') if fq_ok else ('rendered, qc to run' if fin_ok else ('stale' if fin else 'none'))}")
+    exj = load(ws.export_dir / "export.json")
+    if exj:
+        current = bool(tl) and exj.get("export_key") == export_key(ws, tl)
+        print(f"20. export for Resolve / Final Cut / Premiere (video-export-otio, optional): "
+              f"{'current' if current else 'stale — export again'}")
     if nxt is not None and tl and locked.get("picture"):
         nxt = None          # the cut is locked: unanalysed clips are ones the edit didn't need
     if nxt is None:
@@ -176,7 +182,8 @@ def main() -> int:
         elif not fq_ok:
             nxt = "run video-qc on .edit/render/final.mp4"
         else:
-            nxt = ("final rendered and checked — hand over final.mp4, captions.srt and music credits"
+            nxt = ("final rendered and checked — hand over final.mp4, captions.srt and music credits "
+                   "(to finish it in DaVinci Resolve, Final Cut Pro or Premiere Pro: video-export-otio)"
                    if fq["passed"] else "fix what video-qc reported on the final")
     print(f"\nNext: {nxt}")
     return 0

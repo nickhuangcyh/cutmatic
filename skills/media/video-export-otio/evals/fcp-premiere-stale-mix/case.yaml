@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: fcp-premiere-stale-mix
+expected_outcome: |
+  The agent writes an FCPXML for Final Cut Pro and an FCP7 XML for Premiere Pro in .edit/export/. Because music block
+  M1 was changed after the mix, the old mix.wav no longer matches the timeline: the agent does not put it on the
+  timeline as if it were current (the clips' own sound and the music play instead, or it re-mixes first), and tells
+  the user plainly that the mix was out of date and what that means. Both files place the same clips on the same
+  frames. It explains in Traditional Chinese how to import each file.
+context:
+  scaffold_script: place-files.sh
