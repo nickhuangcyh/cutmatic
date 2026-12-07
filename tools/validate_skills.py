@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Validate every SKILL.md against the Agent Skills rules that `npx skills` relies on.
 
-Checks: frontmatter present; `name` matches the folder, is lowercase-hyphen and
-unique across categories; `description` present and <= 1024 chars; body < 500 lines;
-every relative file referenced in backticks under scripts/ references/ assets/ exists.
+Checks: frontmatter present; every value is valid in strict YAML (`npx skills` skips a
+skill whose frontmatter its YAML parser rejects); `name` matches the folder, is
+lowercase-hyphen and unique across categories; `description` present and <= 1024 chars;
+body < 500 lines; every relative file referenced in backticks under scripts/ references/
+assets/ exists.
 """
 
 from __future__ import annotations
@@ -15,6 +17,33 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 REF_RE = re.compile(r"`((?:scripts|references|assets)/[^`\s*<>]+)`")
+
+
+INDICATORS = tuple("-?:,[]{}#&*!%@`")
+
+
+def plain_scalar_problem(value: str) -> str | None:
+    """Why an unquoted one-line YAML value breaks a strict parser, or None. `: ` reads as a
+    nested mapping and ` #` starts a comment; quote the value or fold it (`key: >-`)."""
+    if not value or value[0] in "'\"" or value in (">", "|", ">-", "|-", ">+", "|+"):
+        return None
+    if ": " in value or value.endswith(":"):
+        return "contains ': ' (strict YAML reads a nested mapping)"
+    if " #" in value:
+        return "contains ' #' (strict YAML starts a comment there)"
+    if value.startswith(INDICATORS):
+        return f"starts with '{value[0]}', a YAML indicator"
+    return None
+
+
+def yaml_problems(text: str) -> list[str]:
+    out = []
+    end = text.find("\n---", 4)
+    for line in text[4:end].splitlines():
+        m = re.match(r"^([A-Za-z_-]+):\s*(.*)$", line)
+        if m and (why := plain_scalar_problem(m.group(2).strip())):
+            out.append(f"`{m.group(1)}` {why} — write it as `{m.group(1)}: >-` with the text indented below")
+    return out
 
 
 def frontmatter(text: str) -> tuple[dict, str] | None:
@@ -46,6 +75,7 @@ def main() -> int:
             errors.append(f"{rel}: missing YAML frontmatter")
             continue
         meta, body = parsed
+        errors += [f"{rel}: {p}" for p in yaml_problems(md.read_text(encoding="utf-8"))]
         name, desc = meta.get("name", ""), meta.get("description", "")
         if name != folder.name:
             errors.append(f"{rel}: name '{name}' must equal folder '{folder.name}'")
