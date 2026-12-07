@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: resolve-finished-edit
+expected_outcome: |
+  The agent exports the finished edit as an OpenTimelineIO file for DaVinci Resolve in .edit/export/, frame-exact,
+  with the main clips on V1, the overlays above, the two place cards (alpha) on the top video track, the finished
+  mix.wav on a playing audio track and the clips' own sound and the music on separate muted tracks, plus the
+  captions .srt. It does not change the edit. It tells the user in Traditional Chinese which file to open and how
+  (File › Import › Timeline, set the project frame rate first), which tracks hold what, and that the stems are muted.
+context:
+  scaffold_script: place-files.sh

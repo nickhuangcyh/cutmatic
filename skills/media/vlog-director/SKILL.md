@@ -149,6 +149,12 @@ Only after the captions are locked. Read video-motion-graphics' SKILL.md ("Choos
    file, `.edit/captions/captions.srt` to upload with it, and `.edit/music/credits.txt`
    for the description.
 
+## 10. Hand over to an editor (optional)
+When the user wants to finish or adjust the edit by hand — "匯出到 DaVinci", "給 Final Cut
+/ Premiere 用", "我想自己微調" — run **video-export-otio**. It works at any stage (it warns
+when the picture or captions are not locked yet) and puts the cut, B-roll, cards, the
+finished mix and the muted stems on tracks. Status line 20 says when an export is stale.
+
 If the picture is reopened later, build.py drops the placed music and cards (scene times
 change); music.json and graphics.json keep the choices, so `place` and `graphics.py
 render` again after the captions are re-locked.

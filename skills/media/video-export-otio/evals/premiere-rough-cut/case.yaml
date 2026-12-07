@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: premiere-rough-cut
+expected_outcome: |
+  The agent writes an FCP7 XML for Premiere Pro from the rough cut in .edit/export/ without locking the picture or
+  otherwise changing timeline.json, with the clips' own sound audible (there is no mix yet), and tells the user in
+  Traditional Chinese how to import it, that it is a snapshot of an unlocked cut that may still change, and that
+  edits made in Premiere do not come back into the pipeline's timeline.
+context:
+  scaffold_script: place-files.sh
