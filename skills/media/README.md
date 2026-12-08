@@ -23,6 +23,7 @@
 | [`video-qc`](video-qc) | 技術驗收：量測時長、解析度、幀率、聲音、意外黑畫面與凍結畫面、成片響度（−14 LUFS）、true peak 與破音，以及字幕的長度、時間與閱讀速度；指出問題來自哪個鏡頭、該由哪個 skill 修正；不修改任何東西 |
 | [`video-captions`](video-captions) | 字幕：定剪後從已轉好的字級時間軸產生一行字幕（最多 16 字、去贅詞、停頓用空格、不在詞中間斷行），agent 先校一次再給你改 review.md（關卡 3），修正跟著原始字走、重剪也不會遺失，輸出 SRT |
 | [`music-library`](music-library) | 配樂庫：分析你自己的音樂資料夾（子資料夾就是情境標籤），量出 BPM、小節、段落、響度、適不適合墊在講話底下、真正的結尾和可無縫循環的位置，把曲子延長或縮短到剛好的長度但仍收在原曲結尾，把影片的每個配樂段落配好曲、放上時間軸，並產生影片說明欄的出處文字 |
+| [`music-generate`](music-generate) | 生成配樂：音樂庫找不到合適的歌時，用 ACE-Step 1.5（MIT、本機執行，Apple Silicon 用 MLX）生成純音樂，每段 3 首、比配樂區塊長 15 秒，存進音樂庫的「AI 生成」資料夾並記下提示詞與 seed，由 music-library 分析、挑選、對齊；不需標示出處 |
 | [`audio-master`](audio-master) | 混音與母帶：人聲輕度清理（濾低頻、輕降噪、輕壓縮），依逐字稿在講話時把配樂壓到人聲下 18 dB、沒人講話時讓配樂帶情緒，現場聲音小聲墊底，最後整支調到 YouTube 響度 −14 LUFS |
 | [`video-motion-graphics`](video-motion-graphics) | 動態字卡：抵達地點時在左下角出現地點卡（地名＋海拔／里程，數字從 GPX 航點或拍攝當下的航跡帶入），用 HyperFrames 渲染成帶透明的影片疊在成片上；director 提案、你確認文字後才渲染 |
 | [`video-route-map`](video-route-map) | 路線動畫：從 GPX 產生每一段的 3D 地形路線動畫與全程總覽（標題卡、山名海拔、即時距離與海拔、高度剖面圖），並檢查 GPX 是否準確 |

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: replace-block-with-generated
+expected_outcome: |
+  The agent generates new instrumental calm music for block M1 with ACE-Step 1.5 (acoustic guitar, steady enough to sit under talking), at least as long as the block, saves the takes into the linked library under 音樂/AI 生成/<calm folder> with their prompt and seed recorded, analyses them with music-library, puts the best take into .edit/plan/music.json as M1's track and places it, so timeline.music's M1 block plays the generated take fitted cleanly to the block. M0 is unchanged. It tells the user in Traditional Chinese which take is in M1 and why, where the other takes are, and that no credit line is needed.
+context:
+  scaffold_script: place-files.sh
