@@ -45,6 +45,13 @@ npx skills add nickhuangcyh/skills --skill vlog-director
 npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
+互動式選單會依分類分組顯示（Finance Skills、Media Skills）。用 Claude Code 的話，也可以把整個分類當成 plugin 安裝：
+
+```
+/plugin install media-skills --marketplace nickhuangcyh/skills
+/plugin install finance-skills --marketplace nickhuangcyh/skills
+```
+
 接著在素材資料夾裡打開你的 agent，直接說出你要什麼：
 
 - *「幫我把這個資料夾剪成 vlog，兩天的登山行程，長度大約 12 分鐘。」*
@@ -131,6 +138,7 @@ flowchart LR
 
 ```text
 skills/
+├── .claude-plugin/         marketplace.json：一個分類一個 plugin，也就是 npx skills 的分組
 ├── skills/                 ← npx skills 會掃描這裡：skills/<分類>/<skill>/SKILL.md
 │   ├── media/              16 個剪輯 skills
 │   ├── finance/            投資研究
@@ -161,7 +169,8 @@ skills/
    ```
 
 3. 更新該分類的 `README.md` 清單。
-4. 本機驗證：
+4. 在 `.claude-plugin/marketplace.json` 的 `<分類>-skills` plugin 底下加上它的路徑（新分類就新增一個 plugin）。這個 plugin 就是它在 `npx skills add` 裡的分組；漏加的 skill 會被歸到「Other」，`tests/test_repo.py` 也會失敗。
+5. 本機驗證：
 
    ```bash
    python3 tools/sync_shared.py --check

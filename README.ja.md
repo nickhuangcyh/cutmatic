@@ -45,6 +45,13 @@ npx skills add nickhuangcyh/skills --skill vlog-director
 npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
+対話式の選択画面では、スキルがカテゴリごとにまとめて表示されます（Finance Skills、Media Skills）。Claude Code なら、カテゴリ全体をプラグインとしてインストールすることもできます。
+
+```
+/plugin install media-skills --marketplace nickhuangcyh/skills
+/plugin install finance-skills --marketplace nickhuangcyh/skills
+```
+
 あとは素材フォルダでエージェントを開いて、やりたいことを伝えるだけです。
 
 - *「このフォルダを vlog に編集して。2 日間のハイキングで、12 分くらいにまとめたいな。」*
@@ -131,6 +138,7 @@ flowchart LR
 
 ```text
 skills/
+├── .claude-plugin/         marketplace.json：カテゴリごとに 1 プラグイン（npx skills のグループ）
 ├── skills/                 ← npx skills はここをスキャン：skills/<category>/<skill>/SKILL.md
 │   ├── media/              動画編集スキル 16 個
 │   ├── finance/            投資リサーチ
@@ -161,7 +169,8 @@ skills/
    ```
 
 3. カテゴリの `README.md` に追加します。
-4. ローカルで確認します。
+4. `.claude-plugin/marketplace.json` の `<category>-skills` プラグインにパスを追加します（新しいカテゴリには新しいプラグインを作ります）。このプラグインが `npx skills add` でのグループになります。追加し忘れたスキルは「Other」に入り、`tests/test_repo.py` が失敗します。
+5. ローカルで確認します。
 
    ```bash
    python3 tools/sync_shared.py --check
