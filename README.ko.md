@@ -45,6 +45,13 @@ npx skills add nickhuangcyh/skills --skill vlog-director
 npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
+대화형 선택 화면은 스킬을 카테고리별로 묶어 보여 줍니다(Finance Skills, Media Skills). Claude Code에서는 카테고리 전체를 플러그인으로 설치할 수도 있습니다.
+
+```
+/plugin install media-skills --marketplace nickhuangcyh/skills
+/plugin install finance-skills --marketplace nickhuangcyh/skills
+```
+
 그다음 촬영 원본 폴더에서 에이전트를 열고 원하는 걸 말하세요.
 
 - *"이 폴더를 브이로그로 편집해 줘. 2일짜리 등산이고, 12분 정도로 맞춰 줘."*
@@ -131,6 +138,7 @@ flowchart LR
 
 ```text
 skills/
+├── .claude-plugin/         marketplace.json: 카테고리마다 플러그인 하나 (npx skills의 그룹)
 ├── skills/                 ← npx skills가 여기를 스캔: skills/<category>/<skill>/SKILL.md
 │   ├── media/              영상 편집 스킬 16개
 │   ├── finance/            투자 리서치
@@ -161,7 +169,8 @@ skills/
    ```
 
 3. 카테고리의 `README.md`에 추가하세요.
-4. 로컬에서 확인하세요.
+4. `.claude-plugin/marketplace.json`의 `<category>-skills` 플러그인 아래에 경로를 추가하세요(새 카테고리라면 플러그인을 새로 만드세요). 이 플러그인이 `npx skills add`에서의 그룹이 됩니다. 빠뜨린 스킬은 "Other"로 들어가고 `tests/test_repo.py`가 실패합니다.
+5. 로컬에서 확인하세요.
 
    ```bash
    python3 tools/sync_shared.py --check

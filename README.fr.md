@@ -45,6 +45,13 @@ npx skills add nickhuangcyh/skills --skill vlog-director
 npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
+Le sélecteur interactif regroupe les skills par catégorie (Finance Skills, Media Skills). Avec Claude Code, vous pouvez aussi installer toute une catégorie comme plugin :
+
+```
+/plugin install media-skills --marketplace nickhuangcyh/skills
+/plugin install finance-skills --marketplace nickhuangcyh/skills
+```
+
 Ouvrez ensuite votre agent dans un dossier de rushes et dites ce que vous voulez :
 
 - *« Monte ce dossier en vlog. C'est une randonnée de deux jours ; vise environ 12 minutes. »*
@@ -131,6 +138,7 @@ Chaque skill a un `scripts/check_setup.py` qui vous dit exactement ce qui manque
 
 ```text
 skills/
+├── .claude-plugin/         marketplace.json : un plugin par catégorie (les groupes de npx skills)
 ├── skills/                 ← npx skills scanne ici : skills/<category>/<skill>/SKILL.md
 │   ├── media/              16 skills de montage vidéo
 │   ├── finance/            recherche en investissement
@@ -161,7 +169,8 @@ Chaque dossier de skill est autonome : `SKILL.md`, `scripts/`, `references/`, `a
    ```
 
 3. Ajoutez-le au `README.md` de la catégorie.
-4. Vérifiez-le en local :
+4. Ajoutez son chemin sous le plugin `<category>-skills` dans `.claude-plugin/marketplace.json` (une nouvelle catégorie reçoit un nouveau plugin). Ce plugin est son groupe dans `npx skills add`. Un skill oublié atterrit dans « Other » et fait échouer `tests/test_repo.py`.
+5. Vérifiez-le en local :
 
    ```bash
    python3 tools/sync_shared.py --check

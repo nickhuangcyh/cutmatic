@@ -45,6 +45,13 @@ npx skills add nickhuangcyh/skills --skill vlog-director
 npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
+Интерактивный выбор группирует скиллы по категориям (Finance Skills, Media Skills). В Claude Code можно также установить целую категорию как плагин:
+
+```
+/plugin install media-skills --marketplace nickhuangcyh/skills
+/plugin install finance-skills --marketplace nickhuangcyh/skills
+```
+
 Затем откройте агента в папке с материалом и скажите, что вам нужно:
 
 - *«Смонтируй из этой папки влог. Это двухдневный поход, уложись минут в 12.»*
@@ -131,6 +138,7 @@ flowchart LR
 
 ```text
 skills/
+├── .claude-plugin/         marketplace.json: по одному плагину на категорию (группы в npx skills)
 ├── skills/                 ← npx skills сканирует здесь: skills/<category>/<skill>/SKILL.md
 │   ├── media/              16 скиллов для видеомонтажа
 │   ├── finance/            инвестиционные исследования
@@ -161,7 +169,8 @@ skills/
    ```
 
 3. Добавьте его в `README.md` категории.
-4. Проверьте локально:
+4. Добавьте его путь в плагин `<category>-skills` в `.claude-plugin/marketplace.json` (для новой категории — новый плагин). Этот плагин и есть его группа в `npx skills add`. Забытый скилл попадёт в «Other», и `tests/test_repo.py` упадёт.
+5. Проверьте локально:
 
    ```bash
    python3 tools/sync_shared.py --check
