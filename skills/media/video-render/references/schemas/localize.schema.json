@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/localize.schema.json",
+  "title": "localize",
+  "description": "Which other languages a video has (`.edit/localize/localize.json`), written by video-localize; read by youtube-publish (caption tracks) and vlog-director's status.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "audience": {
+      "type": "object",
+      "description": "The agent's audience analysis and the user's choice.",
+      "properties": {
+        "notes": {
+          "type": "string"
+        },
+        "recommended": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "chosen": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "languages": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "prepared_at": {
+            "type": "string"
+          },
+          "applied_at": {
+            "type": "string"
+          },
+          "cues_stamp": {
+            "type": "string",
+            "description": "Fingerprint of the captions translated."
+          },
+          "captions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "srt": {
+            "type": "string",
+            "description": "Relative to the footage folder."
+          },
+          "metadata": {
+            "type": "boolean"
+          },
+          "thumbnails": {
+            "type": "boolean"
+          },
+          "errors": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "version",
+    "languages"
+  ]
+}

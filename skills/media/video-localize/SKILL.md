@@ -1,0 +1,115 @@
+---
+name: video-localize
+description: >-
+  Make other-language versions of a finished vlog — first works out with the user which viewers abroad would want
+  this video (what it shows, where the channel's viewers already are, who searches for these places) and recommends
+  languages, then after the user picks, translates the captions (timed to the original, condensed to each
+  language's line length and reading speed), the title / description / chapter names / tags for that market's
+  searches, and the thumbnail text; checks every line, keeps place names consistent through a glossary, writes
+  `captions.<lang>.srt`, the YouTube localizations and the thumbnail texts. Use this whenever someone wants their
+  video in another language: "翻成英文字幕", "做日文版標題", "多國語言", "給外國人看", "要翻成哪些語言",
+  "translate the subtitles", "localize the title", "add English captions". Not for the original captions
+  (video-captions), not for uploading (youtube-publish).
+compatibility: Needs uv. Reads the locked captions (`.edit/captions/cues.json`), `.edit/publish/metadata.json` (youtube-metadata) and `.edit/plan/thumbnails.json` (video-thumbnail). The agent translates; no translation service is used.
+---
+
+# video-localize
+
+You translate. The script prepares the files, checks what you wrote against each language's
+subtitle rules, and puts the results where youtube-metadata, video-thumbnail and
+youtube-publish pick them up. Translate for a viewer of that language, not word for word.
+
+## 1. Who would watch it? (before any translating)
+
+`uv run scripts/localize.py audience` prints what bears on the choice:
+- what the film shows and the places on screen
+- the channel's audience
+- where viewers already come from, if youtube-analytics has run
+
+Then **ask the user, in one message**:
+- which markets they want to grow in, and which they already get comments from
+- how much effort they want: captions only, or titles and thumbnails too
+
+Recommend 1–3 languages with a reason each, using `references/audiences.md`. For example,
+a Taiwan hiking vlog → English (international hikers and expats), Japanese (Japanese hikers
+love Taiwan's mountains), Korean. Ranking an extra language low is fine; recommending ten
+isn't. Record your recommendation with
+`localize.py audience --recommend en ja --note "<why>"`. **Wait for the user to choose**,
+then record their choice with `localize.py audience --choose en ja`.
+
+## 2. Prepare
+
+The captions must be locked (gate 3). The title should be approved (youtube-metadata), and
+the thumbnails rendered if they should be translated too.
+
+`uv run scripts/localize.py prepare en ja`. Per language it writes
+`.edit/localize/<lang>/review.md` (captions) and `text.json` (title, hook, body, chapter
+names, tags, hashtags, thumbnail texts). It also adds the glossary,
+`.edit/localize/glossary.json`. **Fill the glossary first**: every place and proper noun in
+each language (七星山 → Mt. Qixing / 七星山（チーシンシャン）). `apply` checks that every
+caption uses these names. `references/names.md` explains how Taiwanese place names are
+written in each language.
+
+## 3. Translate
+
+- **Captions** (`review.md`): write the translation after the second `|` on each line.
+  - Condense: a subtitle is read while watching, so meaning beats every word.
+  - Keep the speaker's tone (playful stays playful).
+  - ` / ` breaks a long line into two (Latin scripts: 2 × 42 characters; Japanese and
+    Korean: 2 × 16).
+  - `^` joins this caption's time to the line above, when two short Chinese lines read
+    better as one sentence.
+  - `-` leaves a caption out (a filler that means nothing in translation).
+
+  Work scene by scene. For long films, subagents can take scenes in parallel if each gets
+  the glossary.
+- **`text.json`**: these are adaptations, not translations.
+  - **Title**: rewrite it for that market's search, with the place in the form they search
+    ("Mt. Qixing", "Taipei hike") and the hook. ≤ 100 characters, the important part first.
+  - **Hook and body**: natural, with the practical facts foreigners need (how to get
+    there, the MRT/bus, difficulty).
+  - **Chapter names**: each one must be named.
+  - **Tags**: 5–10 search terms in that language. **Hashtags**: 2–3.
+  - **Thumbnail texts**: as short as the original, or shorter. Use the accent `[word]`
+    marks again.
+- Never add facts the original doesn't contain.
+
+## 4. Apply and check
+
+`uv run scripts/localize.py apply en` checks every caption (length per line, number of
+lines, glossary names) and every text. Fix the ERRORs and apply again. Reading-speed warnings
+are fixed by condensing or by `^`. When it is clean, it writes:
+- `.edit/localize/en/captions.en.srt`
+- `.edit/publish/metadata.json` → `localizations.en`
+- `.edit/plan/thumbnails.json` → `localized.en`
+
+It also prints a few **spot-check lines**.
+
+Then run the sibling skills:
+- youtube-metadata `metadata.py check`: composes the language's description with its
+  chapters and footer, and checks the limits. The user approves the metadata again.
+- video-thumbnail `thumbnail.py render --lang en`: draws `T1.en.jpg …` and
+  `preview.en.jpg`. Look at the preview, because text length changes the layout.
+
+## 5. Show the user (the review point)
+
+Per language, show:
+- the title and the hook
+- the spot-check lines with a back-translation into Chinese, so a user who doesn't read
+  the language can judge them
+- the thumbnail preview
+- what you condensed or adapted on purpose
+
+Apply their notes, apply again, and repeat until they agree. Then hand over to
+**youtube-publish**: it sends the localized title and description and uploads each
+`captions.<lang>.srt` as a caption track. The API sets one thumbnail per video. Use the
+localized thumbnails where YouTube Studio offers a thumbnail per language, or for posts on
+other platforms.
+
+## When things change
+
+- **The captions are re-edited** after translating: `prepare` again. Translations of
+  unchanged lines are kept, and only new or changed lines are empty.
+- **The title changed**: `apply` warns. Update `text.json`.
+
+`localize.py status` and vlog-director's status line 24 show each language.
