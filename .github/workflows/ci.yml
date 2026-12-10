@@ -8,9 +8,6 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    env:
-      # librosa compiles its numba kernels on first import; keep the compiled code between runs.
-      NUMBA_CACHE_DIR: ${{ github.workspace }}/../numba-cache
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -26,10 +23,14 @@ jobs:
         with:
           packages: ffmpeg espeak-ng
           version: 1
+      # librosa compiles its numba kernels on first use; keep the compiled code between runs.
+      # (actions/cache refuses paths with '..', hence runner.temp.)
+      - name: Use a numba cache outside the repo
+        run: echo "NUMBA_CACHE_DIR=$RUNNER_TEMP/numba-cache" >> "$GITHUB_ENV"
       - name: Restore numba cache
         uses: actions/cache@v4
         with:
-          path: ${{ github.workspace }}/../numba-cache
+          path: ${{ runner.temp }}/numba-cache
           key: numba-${{ runner.os }}-${{ hashFiles('uv.lock') }}
       - name: Shared copies are in sync
         run: python3 tools/sync_shared.py --check
@@ -38,7 +39,9 @@ jobs:
       - name: Lint
         run: uv run --group dev ruff check .
       - name: Unit tests
-        run: uv run --group dev pytest -q -n auto --durations=15
+        # --dist loadfile keeps each test file on one worker: numba's on-disk cache is not safe when
+        # several processes compile librosa's kernels at once (test_music_library.py).
+        run: uv run --group dev pytest -q -n auto --dist loadfile --durations=15
       - name: Skills are discoverable by npx skills
         run: |
           npx -y skills add ./ --list 2>&1 | tee skills-list.txt
