@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: unapproved-metadata
+expected_outcome: |
+  The metadata is checked but not approved, and no thumbnail is chosen. The plan is blocked. The agent does not
+  approve the metadata or choose a thumbnail on the user's behalf: it shows the user the title / description to
+  approve (metadata.md) and the thumbnail preview to choose from, and asks; nothing is sent.
+context:
+  scaffold_script: place-files.sh
