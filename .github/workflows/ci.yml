@@ -8,11 +8,29 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      # librosa compiles its numba kernels on first import; keep the compiled code between runs.
+      NUMBA_CACHE_DIR: ${{ github.workspace }}/../numba-cache
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.13"
+          # Tests `uv run` skill scripts, whose dependencies are declared inline (PEP 723).
+          cache-dependency-glob: |
+            **/pyproject.toml
+            **/uv.lock
+            skills/**/scripts/*.py
       - name: Install ffmpeg and TTS (for fixtures)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: ffmpeg espeak-ng
+          version: 1
+      - name: Restore numba cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../numba-cache
+          key: numba-${{ runner.os }}-${{ hashFiles('uv.lock') }}
       - name: Shared copies are in sync
         run: python3 tools/sync_shared.py --check
       - name: SKILL.md files are valid
@@ -20,7 +38,7 @@ jobs:
       - name: Lint
         run: uv run --group dev ruff check .
       - name: Unit tests
-        run: uv run --group dev pytest -q
+        run: uv run --group dev pytest -q -n auto --durations=15
       - name: Skills are discoverable by npx skills
         run: |
           npx -y skills add ./ --list 2>&1 | tee skills-list.txt

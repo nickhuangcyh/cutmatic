@@ -15,6 +15,9 @@ pytest.importorskip("librosa")
 analyze = pytest.importorskip("analyze")
 fit = pytest.importorskip("fit")
 library = pytest.importorskip("library")
+from editkit import ffmpeg  # noqa: E402
+
+needs_ffmpeg = pytest.mark.skipif(ffmpeg.find("ffmpeg") is None, reason="ffmpeg not installed")
 
 SR = 22050
 BPM = 120
@@ -132,6 +135,7 @@ def _cli(*args, cwd):
                           cwd=cwd)
 
 
+@needs_ffmpeg
 def test_scan_moods_duplicates_attribution_and_reuse(tmp_path):
     lib = tmp_path / "music library"
     y = song()
@@ -215,6 +219,7 @@ def test_plan_errors_say_what_breaks_the_rules():
     assert any("used twice" in e for e in errors) and any("M2 has no track" in e for e in errors)
 
 
+@needs_ffmpeg
 def test_place_fits_each_block_and_writes_the_music_track(tmp_path):
     lib = tmp_path / "music library"
     y = song()
