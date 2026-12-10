@@ -62,14 +62,38 @@ def find_font(names: list[str]) -> Path | None:
     return None
 
 
+SAMPLE = {"zh": "國字", "ja": "あ字", "ko": "한글"}   # characters a font must have to write the language
+
+
+def covers(path: Path, text: str) -> bool:
+    """Whether the font has real glyphs for `text` (not the empty box it draws for missing ones)."""
+    try:
+        f = ImageFont.truetype(str(path), 40)
+    except OSError:
+        return False
+    missing = f.getmask("\U0010FFFD")
+    blank = (missing.size, bytes(missing))
+    for ch in text:
+        m = f.getmask(ch)
+        if (m.size, bytes(m)) == blank or m.size[0] == 0:
+            return False
+    return True
+
+
 def font_for(lang: str, brand_font: str = "") -> Path | None:
-    """Brand font first (if it covers the language), else a heavy font for the language."""
+    """Brand font first (if it covers the language), else a heavy font for the language. None when
+    nothing installed can write the language: a Latin-only font would draw empty boxes."""
     base = (lang or "zh").split("-")[0].lower()
     env = os.environ.get("EDITKIT_THUMB_FONT")
     if env and Path(env).is_file():
         return Path(env)
     names = ([brand_font] if brand_font else []) + FALLBACK.get(base, []) + FALLBACK["zh"] + FALLBACK["latin"]
-    return find_font(names)
+    sample = SAMPLE.get(base, "Ag")
+    for n in names:
+        f = find_font([n])
+        if f and covers(f, sample):
+            return f
+    return None
 
 
 def load_font(path: Path | None, size: int) -> ImageFont.FreeTypeFont:
