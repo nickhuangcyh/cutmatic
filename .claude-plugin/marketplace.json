@@ -45,6 +45,15 @@
         "./skills/media/youtube-metadata",
         "./skills/media/youtube-publish"
       ]
+    },
+    {
+      "name": "social-skills",
+      "description": "Social media writing skills, such as coaching Threads posts and replies from Meta's own account of how Threads recommends posts.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/social/threads-post-coach"
+      ]
     }
   ]
 }

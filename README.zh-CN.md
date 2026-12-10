@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-17-8b5cf6)](#-技能目录)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-技能目录)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
 
@@ -45,11 +45,12 @@ npx skills add nickhuangcyh/skills --skill vlog-director
 npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
-交互式选择界面会按分类分组显示（Finance Skills、Media Skills）。用 Claude Code 的话，也可以把整个分类作为 plugin 安装：
+交互式选择界面会按分类分组显示（Finance Skills、Media Skills、Social Skills）。用 Claude Code 的话，也可以把整个分类作为 plugin 安装：
 
 ```
 /plugin install media-skills --marketplace nickhuangcyh/skills
 /plugin install finance-skills --marketplace nickhuangcyh/skills
+/plugin install social-skills --marketplace nickhuangcyh/skills
 ```
 
 然后在素材文件夹里打开你的 Agent，直接说你想要什么：
@@ -123,6 +124,12 @@ flowchart LR
 
 > ⚠️ 金融类技能仅供研究和学习使用，其产出的任何内容都不构成投资建议。
 
+### 💬 社交：社交平台写作 · [`skills/social`](skills/social)
+
+| 技能 | 功能 |
+| --- | --- |
+| [`threads-post-coach`](skills/social/threads-post-coach) | 根据 Meta 官方对 Threads 推荐机制的说明，诊断并改写帖子、从想法引导出草稿、写出能推动对话的回复：自己的观点、具体胜过宽泛、一个合适的话题标签；不替你编造经历 |
+
 ### 💻 开发 · [`skills/development`](skills/development)
 
 即将推出：代码审查、重构、测试和 Git 工作流相关技能。
@@ -147,6 +154,7 @@ skills/
 ├── skills/                 ← npx skills 从这里扫描：skills/<category>/<skill>/SKILL.md
 │   ├── media/              21 个视频剪辑技能
 │   ├── finance/            投资研究
+│   ├── social/             社交平台写作
 │   └── development/        即将推出
 ├── shared/
 │   ├── py/editkit/         共用的 Python 代码（路径、时间线运算、ffmpeg、锁……）

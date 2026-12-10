@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-17-8b5cf6)](#-catalogue-des-skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-catalogue-des-skills)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
 
@@ -45,11 +45,12 @@ npx skills add nickhuangcyh/skills --skill vlog-director
 npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
-Le sélecteur interactif regroupe les skills par catégorie (Finance Skills, Media Skills). Avec Claude Code, vous pouvez aussi installer toute une catégorie comme plugin :
+Le sélecteur interactif regroupe les skills par catégorie (Finance Skills, Media Skills, Social Skills). Avec Claude Code, vous pouvez aussi installer toute une catégorie comme plugin :
 
 ```
 /plugin install media-skills --marketplace nickhuangcyh/skills
 /plugin install finance-skills --marketplace nickhuangcyh/skills
+/plugin install social-skills --marketplace nickhuangcyh/skills
 ```
 
 Ouvrez ensuite votre agent dans un dossier de rushes et dites ce que vous voulez :
@@ -123,6 +124,12 @@ La transcription ne tourne qu'une seule fois, sur les rushes, *avant* le montage
 
 > ⚠️ Les skills de finance sont destinés uniquement à la recherche et à l'apprentissage. Rien de ce qu'ils produisent ne constitue un conseil en investissement.
 
+### 💬 Social : écrire pour les réseaux sociaux · [`skills/social`](skills/social)
+
+| Skill | Ce qu'il fait |
+| --- | --- |
+| [`threads-post-coach`](skills/social/threads-post-coach) | Analyse, réécrit et rédige des posts et des réponses Threads à partir de ce que Meta explique sur la façon dont Threads recommande les posts : votre propre point de vue, le précis plutôt que le général, des réponses qui font avancer la conversation, un seul tag de sujet pertinent ; n'invente jamais vos expériences |
+
 ### 💻 Développement · [`skills/development`](skills/development)
 
 Bientôt : des skills de revue de code, de refactoring, de tests et de workflow Git.
@@ -147,6 +154,7 @@ skills/
 ├── skills/                 ← npx skills scanne ici : skills/<category>/<skill>/SKILL.md
 │   ├── media/              21 skills de montage vidéo
 │   ├── finance/            recherche en investissement
+│   ├── social/             écriture pour les réseaux sociaux
 │   └── development/        bientôt
 ├── shared/
 │   ├── py/editkit/         Python partagé (chemins, calculs de timeline, ffmpeg, verrous…)

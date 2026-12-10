@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-17-8b5cf6)](#-каталог-скиллов)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-каталог-скиллов)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
 
@@ -45,11 +45,12 @@ npx skills add nickhuangcyh/skills --skill vlog-director
 npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
-Интерактивный выбор группирует скиллы по категориям (Finance Skills, Media Skills). В Claude Code можно также установить целую категорию как плагин:
+Интерактивный выбор группирует скиллы по категориям (Finance Skills, Media Skills, Social Skills). В Claude Code можно также установить целую категорию как плагин:
 
 ```
 /plugin install media-skills --marketplace nickhuangcyh/skills
 /plugin install finance-skills --marketplace nickhuangcyh/skills
+/plugin install social-skills --marketplace nickhuangcyh/skills
 ```
 
 Затем откройте агента в папке с материалом и скажите, что вам нужно:
@@ -123,6 +124,12 @@ flowchart LR
 
 > ⚠️ Финансовые скиллы предназначены только для исследований и обучения. Ничто из того, что они выдают, не является инвестиционной рекомендацией.
 
+### 💬 Соцсети: тексты для социальных платформ · [`skills/social`](skills/social)
+
+| Скилл | Что делает |
+| --- | --- |
+| [`threads-post-coach`](skills/social/threads-post-coach) | Проверяет, переписывает и готовит посты и ответы в Threads на основе того, как сама Meta объясняет рекомендации Threads: собственная точка зрения, конкретика вместо общих слов, ответы, которые двигают разговор вперёд, один подходящий тег темы; никогда не выдумывает ваш опыт |
+
 ### 💻 Разработка · [`skills/development`](skills/development)
 
 Скоро: скиллы для код-ревью, рефакторинга, тестирования и работы с Git.
@@ -147,6 +154,7 @@ skills/
 ├── skills/                 ← npx skills сканирует здесь: skills/<category>/<skill>/SKILL.md
 │   ├── media/              21 скиллов для видеомонтажа
 │   ├── finance/            инвестиционные исследования
+│   ├── social/             тексты для соцсетей
 │   └── development/        скоро
 ├── shared/
 │   ├── py/editkit/         общий Python-код (пути, математика таймлинии, ffmpeg, блокировки…)

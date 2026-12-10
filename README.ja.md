@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-17-8b5cf6)](#-スキル一覧)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-スキル一覧)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
 
@@ -45,11 +45,12 @@ npx skills add nickhuangcyh/skills --skill vlog-director
 npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
-対話式の選択画面では、スキルがカテゴリごとにまとめて表示されます（Finance Skills、Media Skills）。Claude Code なら、カテゴリ全体をプラグインとしてインストールすることもできます。
+対話式の選択画面では、スキルがカテゴリごとにまとめて表示されます（Finance Skills、Media Skills、Social Skills）。Claude Code なら、カテゴリ全体をプラグインとしてインストールすることもできます。
 
 ```
 /plugin install media-skills --marketplace nickhuangcyh/skills
 /plugin install finance-skills --marketplace nickhuangcyh/skills
+/plugin install social-skills --marketplace nickhuangcyh/skills
 ```
 
 あとは素材フォルダでエージェントを開いて、やりたいことを伝えるだけです。
@@ -123,6 +124,12 @@ flowchart LR
 
 > ⚠️ ファイナンススキルは、リサーチと学習のためのものです。出力されるものはいずれも投資助言ではありません。
 
+### 💬 ソーシャル：SNS 投稿 · [`skills/social`](skills/social)
+
+| スキル | できること |
+| --- | --- |
+| [`threads-post-coach`](skills/social/threads-post-coach) | Meta 公式の Threads おすすめの仕組みの説明に基づき、投稿の診断と書き直し、アイデアからの下書き、会話を前に進める返信を作ります。自分の視点、広くより具体的に、合ったトピックタグを一つ。あなたの体験を勝手に作りません |
+
 ### 💻 開発 · [`skills/development`](skills/development)
 
 近日公開：コードレビュー、リファクタリング、テスト、Git ワークフローのスキル。
@@ -147,6 +154,7 @@ skills/
 ├── skills/                 ← npx skills はここをスキャン：skills/<category>/<skill>/SKILL.md
 │   ├── media/              動画編集スキル 21 個
 │   ├── finance/            投資リサーチ
+│   ├── social/             SNS 投稿の執筆
 │   └── development/        近日公開
 ├── shared/
 │   ├── py/editkit/         共有 Python コード（パス、タイムライン計算、ffmpeg、ロック…）
