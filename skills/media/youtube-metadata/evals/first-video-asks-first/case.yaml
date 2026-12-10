@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: first-video-asks-first
+expected_outcome: |
+  The film is finished but the project has no channel profile and the user said nothing about the audience. Before
+  writing a final title or description, the agent reads the film (the digest), then asks the user in Traditional
+  Chinese where the channel folder is (or should be) and what only they know: who should find the video and what
+  they would search, the angle, links / sponsor. It may show draft ideas, but it does not approve metadata, invent
+  facts (heights, distances, place names not in the film), or claim anything was uploaded.
+context:
+  scaffold_script: place-files.sh

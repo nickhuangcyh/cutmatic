@@ -29,12 +29,14 @@
 | [`video-route-map`](video-route-map) | 路線動畫：從 GPX 產生每一段的 3D 地形路線動畫與全程總覽（標題卡、山名海拔、即時距離與海拔、高度剖面圖），並檢查 GPX 是否準確 |
 | [`video-export-otio`](video-export-otio) | 交給剪輯軟體：把時間軸輸出成 DaVinci Resolve（.otio）、Final Cut Pro（.fcpxml）、Premiere Pro（FCP7 .xml）可直接打開編輯的專案，精確到幀；主軌與轉場、B-roll、帶透明的地點卡、混好的聲音（播放）與每段原音（含 J/L cut）和配樂分軌（靜音，可重混）、場次標記，附上字幕 SRT；媒體留在原處不複製 |
 | [`video-export-capcut`](video-export-capcut) | 交給 CapCut（實驗性）：在 CapCut 桌面版直接建立一份新草稿，精確到幀；主軌（轉場改成硬切）、B-roll、帶透明的地點卡、混好的聲音（播放）與每段原音和配樂分軌（靜音）；不動使用者自己的草稿，重新匯出時舊草稿移到 CapCut 回收桶；字幕不放進草稿 |
+| [`youtube-metadata`](youtube-metadata) | YouTube 資訊：先問你想被誰找到、會搜尋什麼，再從成片內容寫 3–5 個標題候選、說明欄（兩行鉤子＋內文＋依剪輯算好的章節時間＋配樂出處＋頻道固定頁尾＋hashtags）、標籤、類別、語言、拍攝日期與 AI 內容揭露；檢查 YouTube 的長度限制，產生可直接貼上的說明；頻道設定（受眾、語氣、頁尾、預設標籤）存一次、每支影片共用 |
 | [`vlog-director`](vlog-director) | 剪輯總監：建立素材目錄、提出大綱（關卡 1）、寫剪輯決定並編成精確到幀的時間軸（切在字與字之間、去贅詞與重講、B-roll 蓋在講話上、開場精彩預告），粗剪後依口頭意見修改直到定剪（關卡 2），再進行字幕校對（關卡 3）；字幕鎖定後依大綱的配樂段落挑曲、配到剛好的長度給你試聽，提議地點卡給你確認，混音後輸出預覽與成片（關卡 4） |
 
 ## 自動剪輯 Vlog 套件（開發中）
 
 這些 skills 互相不呼叫，只透過素材目錄中的 `.edit/` 工作區交換 JSON 檔案（schema 見 repo 根目錄的 `shared/schemas/`）。
 完整流程為 4 個審核關卡：大綱 → 粗剪（定剪）→ 字幕校對 → 成片。
+成片之後是選用的發佈步驟：YouTube 資訊（youtube-metadata）。
 
 ## 安裝
 

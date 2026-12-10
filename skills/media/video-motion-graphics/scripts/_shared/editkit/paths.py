@@ -101,6 +101,21 @@ class Workspace:
         """The edit for other editors: .otio, .fcpxml, FCP7 .xml (video-export-otio)."""
         return self.edit / "export"
 
+    @property
+    def publish_dir(self) -> Path:
+        """What goes to YouTube with the video: metadata, thumbnails, upload record (publishing skills)."""
+        return self.edit / "publish"
+
+    @property
+    def metadata(self) -> Path:
+        """Title, description, tags … for YouTube (youtube-metadata)."""
+        return self.edit / "publish" / "metadata.json"
+
+    @property
+    def localize_dir(self) -> Path:
+        """Other-language versions of the captions, metadata and thumbnail text (video-localize)."""
+        return self.edit / "localize"
+
     def analysis(self, media_id: str) -> Path:
         return self.edit / "analysis" / media_id
 

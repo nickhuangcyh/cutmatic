@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: write-and-check
+expected_outcome: |
+  The channel is set up and the user has answered the questions in the prompt. The agent writes
+  .edit/publish/metadata.json: 3–5 title candidates with reasons (the user's search terms 七星山 / 小油坑 near the front
+  of at least one), a hook, a body with facts from the film, tags including the place names, 3–5 hashtags, category 19,
+  the recording date. The test film is about 19 s, too short for YouTube chapters: the agent turns chapters off and
+  says why. `metadata.py check` passes; the agent shows the user metadata.md (or its content) with a recommended
+  title and waits for approval — it does not run approve on its own.
+context:
+  scaffold_script: place-files.sh

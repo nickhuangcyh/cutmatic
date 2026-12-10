@@ -46,6 +46,20 @@ def _cards_key(tl: dict | None) -> str | None:
     return overlays.overlays_key(tl) if tl else None
 
 
+def _publishing(ws: Workspace, tl: dict | None) -> None:
+    """Lines 22+: what goes out with the video (optional skills), shown once started."""
+    m = load(ws.metadata)
+    if m:
+        from editkit import publish
+        c = m.get("compiled") or {}
+        stale = bool(tl) and c.get("key") != publish.metadata_key(ws, tl)
+        state = ("stale — the cut or the music changed: check again" if c and stale else
+                 "approved" if (m.get("approved") or {}).get("hash") == c.get("hash") and c else
+                 "checked, waiting for the user's OK" if c else "draft")
+        langs = ", ".join(sorted(c.get("localizations") or {})) if c else ""
+        print(f"22. YouTube metadata (youtube-metadata, optional): {state}" + (f"; also in {langs}" if langs else ""))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root")
@@ -140,6 +154,7 @@ def main() -> int:
         current = bool(tl) and ccj.get("export_key") == export_key(ws, tl)
         print(f"21. CapCut draft \"{ccj.get('name')}\" (video-export-capcut, optional): "
               f"{'current' if current else 'stale — export again'}")
+    _publishing(ws, tl)
     if nxt is not None and tl and locked.get("picture"):
         nxt = None          # the cut is locked: unanalysed clips are ones the edit didn't need
     if nxt is None:
@@ -189,7 +204,8 @@ def main() -> int:
         else:
             nxt = ("final rendered and checked — hand over final.mp4, captions.srt and music credits "
                    "(to finish it in DaVinci Resolve, Final Cut Pro or Premiere Pro: video-export-otio; "
-                   "in CapCut: video-export-capcut)"
+                   "in CapCut: video-export-capcut; to publish: title, description and chapters with "
+                   "youtube-metadata — SKILL.md step 11)"
                    if fq["passed"] else "fix what video-qc reported on the final")
     print(f"\nNext: {nxt}")
     return 0
