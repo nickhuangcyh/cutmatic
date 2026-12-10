@@ -1,0 +1,388 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/timeline.schema.json",
+  "title": "timeline",
+  "description": "The single source of truth for the cut. Written by vlog-director, read by render/captions/audio/export.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "fps": {
+          "type": "number"
+        },
+        "output_color": {
+          "enum": [
+            "rec709"
+          ]
+        },
+        "loudness_lufs": {
+          "type": "number"
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0,
+          "description": "seconds"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "fps"
+      ]
+    },
+    "strategy": {
+      "enum": [
+        "talk",
+        "visual"
+      ]
+    },
+    "lock": {
+      "type": "object",
+      "properties": {
+        "picture": {
+          "type": "boolean"
+        },
+        "picture_locked_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "captions": {
+          "type": "boolean"
+        },
+        "captions_locked_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "picture",
+        "captions"
+      ]
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]+$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      }
+    },
+    "clips": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]+$"
+          },
+          "scene": {
+            "type": "string",
+            "description": "Scene id from scenes[]; drives the rough-cut burn-in."
+          },
+          "track": {
+            "enum": [
+              "main",
+              "overlay"
+            ],
+            "default": "main"
+          },
+          "media": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]+$"
+          },
+          "in": {
+            "type": "number",
+            "minimum": 0,
+            "description": "seconds"
+          },
+          "out": {
+            "type": "number",
+            "minimum": 0,
+            "description": "seconds"
+          },
+          "at": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Output start. Computed for main clips by editkit.timemap.normalize."
+          },
+          "speed": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "default": 1.0
+          },
+          "shot": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the director chose this clip (shown at review gates)."
+          },
+          "transform": {
+            "type": "object",
+            "properties": {
+              "zoom": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "description": "[[t, scale], ...] keyframes, t relative to clip start."
+              },
+              "crop": {
+                "anyOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "stabilize": {
+                "type": "boolean"
+              }
+            }
+          },
+          "transition_in": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "cut",
+                  "xfade",
+                  "dip_black",
+                  "dip_white",
+                  "wipe"
+                ]
+              },
+              "duration": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "audio": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "enum": [
+                  "voice",
+                  "ambience",
+                  "mute"
+                ]
+              },
+              "gain_db": {
+                "type": "number"
+              },
+              "j_cut": {
+                "type": "number",
+                "minimum": 0
+              },
+              "l_cut": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "media",
+          "in",
+          "out"
+        ]
+      }
+    },
+    "music": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "block": {
+            "type": "string",
+            "description": "Music block id from .edit/plan/music.json."
+          },
+          "source": {
+            "type": "string",
+            "description": "Library track id the file was fitted from."
+          },
+          "track": {
+            "type": "string",
+            "description": "Audio file to play, relative to the footage folder (a block fitted by music-library: .edit/music/<block>-<track>.wav)."
+          },
+          "in": {
+            "type": "number",
+            "minimum": 0,
+            "description": "seconds"
+          },
+          "at": {
+            "type": "number",
+            "minimum": 0,
+            "description": "seconds"
+          },
+          "out": {
+            "type": "number",
+            "minimum": 0,
+            "description": "seconds"
+          },
+          "gain_db": {
+            "type": "number"
+          },
+          "fade_in": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fade_out": {
+            "type": "number",
+            "minimum": 0
+          },
+          "duck_under_voice": {
+            "type": "boolean"
+          },
+          "how": {
+            "type": "string",
+            "description": "How the track was fitted to the block (loop, skip, tail …)."
+          },
+          "clean": {
+            "type": "boolean",
+            "description": "False when the fit has an audible loop or seam."
+          }
+        },
+        "required": [
+          "track",
+          "at"
+        ]
+      },
+      "description": "Background music, one entry per music block. Written by music-library place from .edit/plan/music.json; mixed by audio-master."
+    },
+    "overlays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The card's id in .edit/plan/graphics.json."
+          },
+          "scene": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object"
+          },
+          "at": {
+            "type": "number",
+            "minimum": 0,
+            "description": "seconds"
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0
+          },
+          "file": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "template",
+          "at",
+          "duration"
+        ]
+      }
+    },
+    "captions": {
+      "type": "object",
+      "properties": {
+        "burn": {
+          "type": "boolean"
+        },
+        "style": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        }
+      }
+    },
+    "markers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "number",
+            "minimum": 0,
+            "description": "seconds"
+          },
+          "chapter": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at"
+        ]
+      }
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Bumped on every edit so renders and reviews can name what they saw."
+    }
+  },
+  "required": [
+    "version",
+    "settings",
+    "lock",
+    "clips"
+  ]
+}

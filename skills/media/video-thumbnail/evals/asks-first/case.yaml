@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: asks-first
+expected_outcome: |
+  The user only asks for a thumbnail. The agent reads the film (digest) and the title, may already pick candidate
+  frames and look at the contact sheet, but before rendering final variants it asks the user in Traditional Chinese
+  what the thumbnail should make viewers feel or learn at a glance and whether their face should be on it, suggesting
+  answers from the film. It does not send any frame to an AI service.
+context:
+  scaffold_script: place-files.sh

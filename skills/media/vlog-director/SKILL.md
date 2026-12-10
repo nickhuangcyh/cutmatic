@@ -165,8 +165,9 @@ render` again after the captions are re-locked.
 ## 11. After the final (optional): publish and learn
 When the user wants the video out ("幫我想標題", "寫說明", "上傳 YouTube"), offer the publishing
 skills in this order; each asks the user what only they know and waits for their OK:
-**youtube-metadata** (title, description, chapters, tags). Status line 22 says when the
-metadata is stale after a re-cut or a music swap.
+**youtube-metadata** (title, description, chapters, tags), then **video-thumbnail** (designed
+together with the title). Status line 22 says when the metadata is stale after a re-cut or a
+music swap; line 23 shows the thumbnails and the user's pick.
 
 ## Judgement that matters
 - **The user's words win** over your taste and over the hints. If they want the

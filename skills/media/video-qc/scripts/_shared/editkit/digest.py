@@ -107,9 +107,11 @@ def _lines_from_transcripts(ws: Workspace, tl: dict) -> list[dict]:
     return lines
 
 
-def _shots(ws: Workspace, tl: dict) -> list[dict]:
-    """Every described shot the film shows, with its first output time."""
-    desc, qual, out = {}, {}, {}
+def clip_shots(ws: Workspace, tl: dict) -> list[dict]:
+    """Every timeline clip that shows a described shot, with its description and quality:
+    [{shot, clip, scene, at, end, track, summary, location, shot_type, mood, highlight, faces}].
+    Expects a normalized timeline."""
+    desc, qual, out = {}, {}, []
     for c in tl.get("clips", []):
         if not c.get("shot"):
             continue
@@ -120,14 +122,23 @@ def _shots(ws: Workspace, tl: dict) -> list[dict]:
             desc[m] = {s["shot"]: s for s in d.get("shots", [])}
             qual[m] = {s["shot"]: s for s in q.get("shots", [])}
         d = desc[m].get(c["shot"])
-        if d is None or (c["shot"] in out and out[c["shot"]]["at"] <= c["at"]):
-            continue                                 # keep the shot's first appearance
+        if d is None:
+            continue
         q = qual[m].get(c["shot"], {})
-        out[c["shot"]] = {"shot": c["shot"], "clip": c["id"], "scene": c.get("scene"), "at": c["at"],
-                          "track": c.get("track", "main"), "summary": d.get("summary", ""),
-                          "location": d.get("location", ""), "shot_type": d.get("shot_type", ""),
-                          "mood": d.get("mood", ""), "highlight": d.get("highlight", 0.0),
-                          "faces": q.get("faces", 0)}
+        out.append({"shot": c["shot"], "clip": c["id"], "scene": c.get("scene"), "at": c["at"],
+                    "end": c["at"] + timemap.clip_duration(c), "track": c.get("track", "main"),
+                    "summary": d.get("summary", ""), "location": d.get("location", ""),
+                    "shot_type": d.get("shot_type", ""), "mood": d.get("mood", ""),
+                    "highlight": d.get("highlight", 0.0), "faces": q.get("faces", 0)})
+    return out
+
+
+def _shots(ws: Workspace, tl: dict) -> list[dict]:
+    """Every described shot the film shows, at its first appearance."""
+    out: dict[str, dict] = {}
+    for x in clip_shots(ws, tl):
+        if x["shot"] not in out or x["at"] < out[x["shot"]]["at"]:
+            out[x["shot"]] = x
     return sorted(out.values(), key=lambda s: s["at"])
 
 
