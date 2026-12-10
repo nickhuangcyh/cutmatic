@@ -172,9 +172,11 @@ skills in this order; each asks the user what only they know and waits for their
 **youtube-metadata** (title, description, chapters, tags), then **video-thumbnail** (designed
 together with the title), then **video-localize** (which audiences abroad, then captions,
 title and thumbnail text in the languages the user picks), then **youtube-publish** (a plan of
-every API call the user agrees to before anything is sent). Status line 22 says when the
+every API call the user agrees to before anything is sent), and a few days after it goes public
+**youtube-analytics** (retention drops mapped back to scenes and clips, a report, lessons kept in
+the channel's insights.md for the next video). Status line 22 says when the
 metadata is stale after a re-cut or a music swap; line 23 shows the thumbnails and the
-user's pick; line 24 the languages; line 25 the video on YouTube and what is not sent yet.
+user's pick; line 24 the languages; line 25 the video on YouTube and what is not sent yet; line 26 the analytics.
 
 ## Judgement that matters
 - **The user's words win** over your taste and over the hints. If they want the

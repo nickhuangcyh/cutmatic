@@ -22,7 +22,7 @@ Agent: Outline → Rohschnitt → Untertitel → Final, und er hält bei jedem S
 
 ## ✨ Warum dieses Repo
 
-- **🎬 Eine komplette Schnitt-Pipeline, kein Spielzeug.** 16 Medien-Skills decken die Arbeit vom Import bis zur Auslieferung ab: Shot-Erkennung, Qualitätsbewertung, Transkription, visuelle Beschreibung, Story-Outline, bildgenaue Timeline, Untertitel, Musik, Mischung, Motion Graphics, 3D-Routenkarten, technisches QC und Export.
+- **🎬 Eine komplette Schnitt-Pipeline, kein Spielzeug.** 21 Medien-Skills decken die Arbeit vom Import bis zur Auslieferung ab: Shot-Erkennung, Qualitätsbewertung, Transkription, visuelle Beschreibung, Story-Outline, bildgenaue Timeline, Untertitel, Musik, Mischung, Motion Graphics, 3D-Routenkarten, technisches QC und Export. Dazu optionales Veröffentlichen: YouTube-Metadaten, Thumbnails, weitere Sprachen, Upload und Analytics.
 - **🧑‍⚖️ Du bleibst der Regisseur.** Der Agent hält an vier Review-Gates an. Du änderst den Schnitt, indem du sprichst („Wirf den zweiten Gipfel-Shot raus, behalte die Stelle, an der ich lache“). Shot-Nummern und Timecode sind in den Rohschnitt eingebrannt, du kannst also auf alles zeigen.
 - **🔒 Erst lokal und kostenlos.** Whisper auf Apple Silicon (mlx), Musikgenerierung mit ACE-Step 1.5 (MIT), ffmpeg, OpenCV und librosa laufen alle auf deinem Mac. Cloud-APIs sind optional.
 - **📏 Gemessen, nicht geschätzt.** `video-qc` prüft jeden Render: Lautheit von −14 LUFS, True Peak, Clipping, unerwartete schwarze oder eingefrorene Frames, Dauer sowie Länge und Lesegeschwindigkeit der Untertitel. Es nennt den Shot und den Skill, der jedes Problem beheben sollte.
@@ -109,6 +109,11 @@ Die Transkription läuft einmal, auf den Rohclips, *vor* dem Schnitt. Die Untert
 | | [`video-qc`](skills/media/video-qc) | Technische Abnahme: Lautheit, True Peak, Clipping, schwarze oder eingefrorene Frames, Dauer, Länge und Lesegeschwindigkeit der Untertitel; ändert nichts |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`, Final Cut Pro `.fcpxml`, Premiere Pro `.xml`, mit Stems, J/L-Cuts, Markern und SRT |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *Experimentell:* schreibt einen neuen CapCut-Desktop-Entwurf und fasst deine eigenen Entwürfe nie an |
+| Veröffentlichen | [`youtube-metadata`](skills/media/youtube-metadata) | Titelvorschläge, Beschreibung mit Kapiteln und Credits, Tags, Kategorie und Einstellungen aus dem fertigen Film; fragt zuerst, wer ihn finden soll, prüft YouTubes Grenzen, wartet auf dein OK |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 klickstarke Thumbnails aus den stärksten echten Bildern des Films: großer Text, der den Titel ergänzt, Lesbarkeit auf Handy- und Seitenleistengröße geprüft; optional Freisteller oder KI-Retusche |
+| | [`video-localize`](skills/media/video-localize) | Schlägt Sprachen aus Film und Publikum vor, dann übersetzte Untertitel (Zeilenlänge und Lesetempo je Sprache), Titel, Beschreibungen und Thumbnail-Text |
+| | [`youtube-publish`](skills/media/youtube-publish) | Schreibt die freigegebenen Metadaten, weitere Sprachen, Thumbnail, Untertitelspuren und Playlist per Data API auf dein YouTube-Video; zeigt vorher jeden Aufruf und sein Kontingent, sendet nur Änderungen |
+| | [`youtube-analytics`](skills/media/youtube-analytics) | Liest YouTube Analytics (Zuschauerbindung, Quellen, Suchbegriffe, Länder, CTR) und ordnet jeden Einbruch der Zuschauerbindung Szene, Clip und Worten zu; schreibt einen Bericht und behält Lehren fürs nächste Video |
 
 ### 📈 Finanzen: Investment-Recherche · [`skills/finance`](skills/finance)
 
@@ -140,7 +145,7 @@ Jeder Skill hat ein `scripts/check_setup.py`, das dir genau sagt, was fehlt. Ein
 skills/
 ├── .claude-plugin/         marketplace.json: ein Plugin pro Kategorie (die Gruppen in npx skills)
 ├── skills/                 ← npx skills durchsucht hier: skills/<category>/<skill>/SKILL.md
-│   ├── media/              16 Videoschnitt-Skills
+│   ├── media/              21 Videoschnitt-Skills
 │   ├── finance/            Investment-Recherche
 │   └── development/        demnächst
 ├── shared/

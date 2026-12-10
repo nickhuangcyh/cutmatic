@@ -22,7 +22,7 @@ Agent： 大綱 → 粗剪 → 字幕 → 成片，每一步都會停下來等�
 
 ## ✨ 為什麼用這個 repo
 
-- **🎬 完整的剪輯流程。** 16 個 media skills 從素材建檔做到交付：鏡頭切分、品質評分、語音轉逐字稿、畫面描述、故事大綱、精確到幀的時間軸、字幕、配樂、混音、動態字卡、3D 路線動畫、技術驗收與匯出。
+- **🎬 完整的剪輯流程。** 21 個 media skills 從素材建檔做到交付：鏡頭切分、品質評分、語音轉逐字稿、畫面描述、故事大綱、精確到幀的時間軸、字幕、配樂、混音、動態字卡、3D 路線動畫、技術驗收與匯出。另有選用的發佈步驟：YouTube 資訊、縮圖、多國語言、上傳與數據檢討。
 - **🧑‍⚖️ 你永遠是導演。** agent 會在 4 個審核關卡停下來等你。想改剪輯，用說的就好（「拿掉第二個山頂鏡頭，留下我在笑的那段」）。粗剪畫面燒上了場次編號與時間碼，要指哪裡都很方便。
 - **🔒 本機、免費優先。** Whisper（Apple Silicon 用 mlx）、ACE-Step 1.5 生成配樂（MIT）、ffmpeg、OpenCV、librosa 全部在你的 Mac 上跑。雲端 API 只是選項。
 - **📏 用量測的，不用猜。** 每次渲染後，`video-qc` 都會檢查：響度 −14 LUFS、true peak、破音、意外的黑畫面或凍結畫面、時長，以及字幕長度與閱讀速度。發現問題時，會指出是哪個鏡頭、該由哪個 skill 修正。
@@ -109,6 +109,11 @@ flowchart LR
 | | [`video-qc`](skills/media/video-qc) | 技術驗收：響度、true peak、破音、黑畫面與凍結畫面、時長、字幕長度與閱讀速度；不修改任何東西 |
 | | [`video-export-otio`](skills/media/video-export-otio) | 匯出 DaVinci Resolve `.otio`、Final Cut Pro `.fcpxml`、Premiere Pro `.xml`，含聲音分軌、J/L cut、場次標記與 SRT |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *實驗性：* 在 CapCut 桌面版建立一份新草稿，絕不動你自己的草稿 |
+| 發佈 | [`youtube-metadata`](skills/media/youtube-metadata) | 從成片產出標題候選、含章節與配樂出處的說明、標籤、類別和設定；先問清楚想被誰找到，檢查 YouTube 的限制，等你確認 |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 從成片最強的真實畫面做 1–3 張吸引點擊的縮圖：大字與標題互補，在手機與側欄尺寸檢查可讀性；可選去背或 AI 加強 |
+| | [`video-localize`](skills/media/video-localize) | 依影片和觀眾建議語言，再翻譯字幕（依語言檢查每行長度與閱讀速度）、標題、說明與縮圖文字 |
+| | [`youtube-publish`](skills/media/youtube-publish) | 透過 Data API 把核准的資訊、多國語言、縮圖、字幕軌與播放清單寫到你的 YouTube 影片；先列出每個呼叫與配額，只送有變更的部分 |
+| | [`youtube-analytics`](skills/media/youtube-analytics) | 讀取 YouTube 數據分析（留存、流量來源、搜尋字詞、國家、點閱率），把每個留存下降點對回場次、clip 與台詞；寫出報告，並把經驗留給下一支片 |
 
 ### 📈 Finance：投資研究 · [`skills/finance`](skills/finance)
 
@@ -140,7 +145,7 @@ flowchart LR
 skills/
 ├── .claude-plugin/         marketplace.json：一個分類一個 plugin，也就是 npx skills 的分組
 ├── skills/                 ← npx skills 會掃描這裡：skills/<分類>/<skill>/SKILL.md
-│   ├── media/              16 個剪輯 skills
+│   ├── media/              21 個剪輯 skills
 │   ├── finance/            投資研究
 │   └── development/        即將推出
 ├── shared/

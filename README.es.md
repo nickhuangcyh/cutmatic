@@ -22,7 +22,7 @@ Agente: esquema → primer montaje → subtítulos → versión final, y se deti
 
 ## ✨ Por qué este repositorio
 
-- **🎬 Un pipeline de edición completo, no un juguete.** 16 skills de vídeo cubren el trabajo desde la ingesta hasta la entrega: detección de planos, puntuación de calidad, transcripción, descripción visual, esquema de la historia, línea de tiempo con precisión de fotograma, subtítulos, música, mezcla, motion graphics, mapas de ruta en 3D, QC técnico y exportación.
+- **🎬 Un pipeline de edición completo, no un juguete.** 21 skills de vídeo cubren el trabajo desde la ingesta hasta la entrega: detección de planos, puntuación de calidad, transcripción, descripción visual, esquema de la historia, línea de tiempo con precisión de fotograma, subtítulos, música, mezcla, motion graphics, mapas de ruta en 3D, QC técnico y exportación. Además, publicación opcional: metadatos de YouTube, miniaturas, otros idiomas, subida y analíticas.
 - **🧑‍⚖️ Tú sigues siendo el director.** El agente se detiene en cuatro puntos de revisión. Cambias el montaje hablando ("quita el segundo plano de la cima, deja la parte en la que me río"). Los números de plano y el timecode van grabados en el primer montaje, así que puedes señalar cualquier cosa.
 - **🔒 Primero, local y gratis.** Whisper en Apple Silicon (mlx), generación de música con ACE-Step 1.5 (MIT), ffmpeg, OpenCV y librosa funcionan en tu Mac. Las APIs en la nube son opcionales.
 - **📏 Medido, no a ojo.** `video-qc` revisa cada render: sonoridad de −14 LUFS, true peak, clipping, fotogramas negros o congelados inesperados, duración, y longitud y velocidad de lectura de los subtítulos. Señala el plano y el skill que debería corregir cada problema.
@@ -109,6 +109,11 @@ La transcripción se ejecuta una sola vez, sobre los clips originales, *antes* d
 | | [`video-qc`](skills/media/video-qc) | Aceptación técnica: sonoridad, true peak, clipping, fotogramas negros o congelados, duración, longitud y velocidad de lectura de los subtítulos; no modifica nada |
 | | [`video-export-otio`](skills/media/video-export-otio) | `.otio` para DaVinci Resolve, `.fcpxml` para Final Cut Pro, `.xml` para Premiere Pro, con stems, J/L cuts, marcadores y SRT |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *Experimental:* escribe un borrador nuevo de CapCut para escritorio y nunca toca tus propios borradores |
+| Publicar | [`youtube-metadata`](skills/media/youtube-metadata) | Títulos candidatos, descripción con capítulos y créditos, etiquetas, categoría y ajustes a partir del vídeo terminado; primero pregunta quién debería encontrarlo, comprueba los límites de YouTube y espera tu OK |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 miniaturas que invitan al clic a partir de los mejores fotogramas reales: texto grande que complementa el título, legibilidad comprobada en móvil y barra lateral; recorte o retoque con IA opcional |
+| | [`video-localize`](skills/media/video-localize) | Sugiere idiomas según el vídeo y tu audiencia, y luego subtítulos traducidos (longitud de línea y velocidad de lectura por idioma), títulos, descripciones y texto de miniatura |
+| | [`youtube-publish`](skills/media/youtube-publish) | Escribe en tu vídeo de YouTube, vía la Data API, los metadatos aprobados, otros idiomas, la miniatura, las pistas de subtítulos y la lista; antes muestra cada llamada y su cuota, y solo envía cambios |
+| | [`youtube-analytics`](skills/media/youtube-analytics) | Lee YouTube Analytics (retención, fuentes, términos de búsqueda, países, CTR) y lleva cada caída de retención a la escena, el clip y las palabras; escribe un informe y guarda lecciones para el próximo vídeo |
 
 ### 📈 Finanzas: investigación de inversión · [`skills/finance`](skills/finance)
 
@@ -140,7 +145,7 @@ Cada skill tiene un `scripts/check_setup.py` que te dice exactamente qué falta.
 skills/
 ├── .claude-plugin/         marketplace.json: un plugin por categoría (los grupos de npx skills)
 ├── skills/                 ← npx skills busca aquí: skills/<category>/<skill>/SKILL.md
-│   ├── media/              16 skills de edición de vídeo
+│   ├── media/              21 skills de edición de vídeo
 │   ├── finance/            investigación de inversión
 │   └── development/        próximamente
 ├── shared/

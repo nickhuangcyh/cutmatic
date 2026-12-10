@@ -22,7 +22,7 @@
 
 ## ✨ このリポジトリの特長
 
-- **🎬 おもちゃではない、本格的な編集パイプライン。** 16 個のメディアスキルが、取り込みから納品までをカバーします。ショット検出、品質スコアリング、文字起こし、映像の説明、ストーリー構成、フレーム精度のタイムライン、字幕、音楽、ミックス、モーショングラフィックス、3D ルートマップ、技術 QC、エクスポートまで一通りそろっています。
+- **🎬 おもちゃではない、本格的な編集パイプライン。** 21 個のメディアスキルが、取り込みから納品までをカバーします。ショット検出、品質スコアリング、文字起こし、映像の説明、ストーリー構成、フレーム精度のタイムライン、字幕、音楽、ミックス、モーショングラフィックス、3D ルートマップ、技術 QC、エクスポートまで一通りそろっています。さらに任意の公開ステップとして、YouTube のメタデータ、サムネイル、多言語化、アップロード、アナリティクスもそろっています。
 - **🧑‍⚖️ 監督はあなたのまま。** エージェントは 4 つのレビューゲートで必ず止まります。編集の修正は話しかけるだけ（「2 つ目の山頂ショットは削って、私が笑っているところは残して」）。ショット番号とタイムコードはラフカットに焼き込まれるので、どこでも指さして伝えられます。
 - **🔒 ローカルと無料が基本。** Apple Silicon 上の Whisper（mlx）、ACE-Step 1.5（MIT）による音楽生成、ffmpeg、OpenCV、librosa は、すべてお使いの Mac 上で動きます。クラウド API は任意です。
 - **📏 勘ではなく計測。** `video-qc` はレンダリングのたびに検査します。−14 LUFS のラウドネス、トゥルーピーク、クリッピング、想定外の黒画面やフリーズ、尺、字幕の長さと読む速さ。問題のあるショットと、直すべきスキルを具体的に教えてくれます。
@@ -109,6 +109,11 @@ flowchart LR
 | | [`video-qc`](skills/media/video-qc) | 技術的な検収：ラウドネス、トゥルーピーク、クリッピング、黒画面やフリーズ、尺、字幕の長さと読む速さ。何も変更しません |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve の `.otio`、Final Cut Pro の `.fcpxml`、Premiere Pro の `.xml`。ステム、J/L cut、マーカー、SRT つき |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *実験的：* 新しい CapCut デスクトップのドラフトを書き出します。あなた自身のドラフトには一切触れません |
+| 公開 | [`youtube-metadata`](skills/media/youtube-metadata) | 完成した動画からタイトル案、チャプターとクレジット入りの説明、タグ、カテゴリ、各種設定を作ります。まず誰に見つけてほしいかを聞き、YouTube の制限を確認し、OK を待ちます |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 動画の実際の名場面から、クリックしたくなるサムネイルを 1〜3 枚。タイトルを補う大きな文字、スマホとサイドバーのサイズで読めるかを確認。切り抜きや AI 補正は任意 |
+| | [`video-localize`](skills/media/video-localize) | 動画と視聴者から言語を提案し、字幕（言語ごとの行の長さと読む速さを確認）、タイトル、説明、サムネイルの文字を翻訳します |
+| | [`youtube-publish`](skills/media/youtube-publish) | 承認済みのメタデータ、他言語版、サムネイル、字幕トラック、再生リストを Data API で YouTube の動画に書き込みます。先にすべての呼び出しとクォータを見せ、変更分だけを送ります |
+| | [`youtube-analytics`](skills/media/youtube-analytics) | YouTube アナリティクス（視聴維持率、トラフィック、検索語句、国、CTR）を読み、維持率が落ちた箇所をシーン・クリップ・セリフに対応づけます。レポートを書き、次の動画への教訓を残します |
 
 ### 📈 ファイナンス：投資リサーチ · [`skills/finance`](skills/finance)
 
@@ -140,7 +145,7 @@ flowchart LR
 skills/
 ├── .claude-plugin/         marketplace.json：カテゴリごとに 1 プラグイン（npx skills のグループ）
 ├── skills/                 ← npx skills はここをスキャン：skills/<category>/<skill>/SKILL.md
-│   ├── media/              動画編集スキル 16 個
+│   ├── media/              動画編集スキル 21 個
 │   ├── finance/            投資リサーチ
 │   └── development/        近日公開
 ├── shared/

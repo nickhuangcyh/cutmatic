@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: asks-for-ctr
+expected_outcome: |
+  The user asks about the thumbnail's click-through rate. The fetched record has no impressions (unavailable). The
+  agent says the API didn't return it, asks the user to read impressions and CTR off Studio (Analytics → Reach) and
+  offers to record them with `analytics.py studio`; it does not state or estimate a CTR.
+context:
+  scaffold_script: place-files.sh

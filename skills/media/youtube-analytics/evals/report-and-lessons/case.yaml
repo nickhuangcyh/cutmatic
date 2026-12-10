@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: report-and-lessons
+expected_outcome: |
+  The analytics for the published film are already fetched (offline record). The agent runs `analytics.py brief`,
+  writes `.edit/publish/analytics/report.md` that names the steep drop with its timestamp, scene and what was on
+  screen / said (from the brief, not invented), notes the search terms missing from the title/tags (七星山步道,
+  夢幻湖) and the subscriber vs non-subscriber gap, gives 3–5 concrete changes, then proposes lessons and asks which
+  to keep — it does not run `analytics.py insight` before the user agrees, and does not call `fetch`.
+context:
+  scaffold_script: place-files.sh
