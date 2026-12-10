@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/channel.schema.json",
+  "title": "channel",
+  "description": "The user's YouTube channel (`<channel folder>/channel.json`), shared by every video. Filled in with the user by youtube-metadata; read by the publishing skills.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "channel_id": {
+      "type": "string",
+      "description": "UC… id, filled in by youtube-publish / youtube-analytics after sign-in."
+    },
+    "language": {
+      "type": "string",
+      "description": "Main language of the videos and their metadata, as YouTube names it (zh-TW, en, ja …).",
+      "default": "zh-TW"
+    },
+    "niche": {
+      "type": "string",
+      "description": "What the channel is about, in the user's words."
+    },
+    "audience": {
+      "type": "string",
+      "description": "Who watches or should watch: age, interests, where they are."
+    },
+    "voice": {
+      "type": "string",
+      "description": "How titles and descriptions should sound (calm and informative, playful …)."
+    },
+    "brand": {
+      "type": "object",
+      "description": "Look of thumbnails: colours (hex), font name, series style notes.",
+      "properties": {
+        "colors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "font": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "description_footer": {
+      "description": "Fixed end of every description (links, gear, sponsorship policy). A string, or {language: text}.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "default_tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "default_hashtags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "category_id": {
+      "type": "string",
+      "description": "YouTube video category id (19 Travel & Events, 22 People & Blogs, 17 Sports …).",
+      "default": "19"
+    },
+    "made_for_kids": {
+      "type": "boolean",
+      "default": false
+    },
+    "playlists": {
+      "type": "array",
+      "description": "Series / playlists the user files videos into.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "name"
+  ],
+  "additionalProperties": true
+}

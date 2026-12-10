@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/analytics.schema.json",
+  "title": "analytics",
+  "description": "One fetch of YouTube Analytics (youtube-analytics): `.edit/publish/analytics/<date>.json` for a video, or the channel folder's `analytics/channel-<date>.json` for the whole channel (video_id null). Shares are fractions (0.12 = 12%). video-localize reads `geography`.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "video_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "published_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "duration": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "privacy": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "description": {
+      "type": "string"
+    },
+    "statistics": {
+      "type": "object"
+    },
+    "fetched_at": {
+      "type": "string"
+    },
+    "period": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string"
+        },
+        "end": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ]
+    },
+    "days_since_publish": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "overview": {
+      "type": "object"
+    },
+    "daily": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "views": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "minutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "retention": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ratio": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "watch": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "relative": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ratio"
+        ]
+      }
+    },
+    "traffic": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "views": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "minutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "share": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "search_terms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string"
+          },
+          "views": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "term"
+        ]
+      }
+    },
+    "geography": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "views": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "share": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "country",
+          "share"
+        ]
+      }
+    },
+    "demographics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "age": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string"
+          },
+          "share": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "devices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string"
+          },
+          "views": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "share": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "device",
+          "share"
+        ]
+      }
+    },
+    "subscribed": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "impressions": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "impressions": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ctr": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "from": {
+          "enum": [
+            "api",
+            "studio"
+          ]
+        }
+      }
+    },
+    "unavailable": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "version",
+    "fetched_at",
+    "period",
+    "unavailable"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/graphics-plan.schema.json",
+  "title": "graphics-plan",
+  "description": "The director's on-screen cards (.edit/plan/graphics.json), proposed after the captions are locked and approved by the user. Read by video-motion-graphics, which renders each card and places it on the timeline.",
+  "type": "object",
+  "properties": {
+    "version": {"const": 1},
+    "gpx": {"type": "string", "description": "GPX track for {ele} / {km} (absolute, ~ or relative to the footage folder). Default: the GPX of video-route-map's plan, if any."},
+    "cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]+$"},
+          "template": {"type": "string", "description": "A template in the skill's assets/templates (place)."},
+          "scene": {"type": "string", "description": "Scene id from timeline.scenes."},
+          "at": {"type": "number", "minimum": 0, "description": "Seconds after the scene starts."},
+          "duration": {"type": "number", "exclusiveMinimum": 0, "description": "Seconds on screen; the template's default when left out."},
+          "title": {"type": "string"},
+          "subtitle": {"type": "string", "description": "May hold {ele} (metres above sea level) and {km} (distance along the track), filled from the GPX."},
+          "waypoint": {"type": "string", "description": "GPX waypoint name the numbers come from (default: the waypoint named like the title)."},
+          "why": {"type": "string"}
+        },
+        "required": ["id", "scene", "at", "title"]
+      }
+    }
+  },
+  "required": ["version", "cards"]
+}

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -20,7 +19,6 @@ from editkit.paths import Workspace
 COST = {"upload": 1600, "update": 50 + 1, "thumbnail": 50, "caption_new": 400, "caption_update": 450,
         "captions_list": 50, "playlist": 50 + 1 + 1}
 PRIVACY = ("private", "unlisted", "public")
-VIDEO_ID = re.compile(r"(?:v=|youtu\.be/|/shorts/|/video/|^)([A-Za-z0-9_-]{11})(?:[?&/]|$)")
 
 
 def now() -> str:
@@ -32,8 +30,7 @@ def sha_file(p: Path) -> str:
 
 
 def video_id(text: str) -> str | None:
-    m = VIDEO_ID.search(text.strip())
-    return m.group(1) if m else None
+    return publish.video_id(text)
 
 
 def load_json(p: Path):

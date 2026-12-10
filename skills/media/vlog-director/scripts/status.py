@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -110,6 +111,15 @@ def _publishing(ws: Workspace, tl: dict | None) -> None:
         if failed:
             state += f"; last send failed at {failed[-1]}"
         print(f"25. on YouTube (youtube-publish, optional): {state}")
+    ad = ws.publish_dir / "analytics"
+    recs = sorted(f for f in ad.glob("*.json") if re.match(r"^\d{4}-\d{2}-\d{2}\.json$", f.name)) if ad.exists() else []
+    if recs:
+        rec = load(recs[-1]) or {}
+        state = f"fetched {recs[-1].stem} ({rec.get('days_since_publish', '?')} days after publishing)"
+        state += "; report written" if (ad / "report.md").exists() else "; report not written yet — analytics.py brief"
+        print(f"26. analytics (youtube-analytics, optional): {state}")
+    elif pb and pb.get("video_id"):
+        print("26. analytics (youtube-analytics, optional): not fetched — a few days after it goes public")
 
 
 def main() -> int:
