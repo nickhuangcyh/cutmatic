@@ -38,7 +38,8 @@
         "./skills/media/video-route-map",
         "./skills/media/video-scenes",
         "./skills/media/video-transcribe",
-        "./skills/media/vlog-director"
+        "./skills/media/vlog-director",
+        "./skills/media/youtube-metadata"
       ]
     }
   ]
