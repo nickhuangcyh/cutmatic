@@ -1,96 +1,112 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="Nick's Agent Skills — say what you want; the agent edits the vlog, mixes the sound, does the research" width="100%">
-
 **English** · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Português](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Русский](README.ru.md)
+
+# You direct. Your agent edits.
+
+Turn a folder of raw footage into a finished vlog.<br>
+Your coding agent picks the shots, cuts the story, scores and mixes it.<br>
+You approve every step by talking.
+
+<img src="assets/demo/making-of.gif" alt="Making of a real vlog: 187 raw clips, a request to the agent, a note on the rough cut, then the finished film with 3D route maps and place cards" width="100%">
+
+**187 clips → a 12-minute 4K film. No editing app opened.**
+
+<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="Watch the film: Taipei Grand Trail, Section 3" width="480"></a><br>
+<sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">Watch the film it made</a> (12:08, 4K)</sub>
 
 [![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-skill-catalog)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-all-21-video-skills)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
 
 </div>
 
-> **Turn a folder of raw footage into a finished vlog by saying one sentence.**
-> A set of open-source [Agent Skills](https://github.com/vercel-labs/skills) that let your coding agent pick the shots, cut the story, write the captions, score and mix the music, render the video and hand the project to your editor. Plus skills for investment research.
-
-```text
-You:   Edit this folder into a vlog. It's a two-day hike; open with a short teaser.
-Agent: outline → rough cut → captions → final, and it stops at each step for your OK
-```
-
-## ✨ Why this repo
-
-- **🎬 A whole editing pipeline, not a toy.** 21 media skills cover the job from ingest to delivery: shot detection, quality scoring, transcription, visual description, story outline, frame-accurate timeline, captions, music, mixing, motion graphics, 3D route maps, technical QC and export. Plus optional publishing: YouTube metadata, thumbnails, other languages, upload and analytics.
-- **🧑‍⚖️ You stay the director.** The agent stops at four review gates. You change the cut by talking ("drop the second summit shot, keep the bit where I laugh"). Shot numbers and timecode are burned into the rough cut so you can point at anything.
-- **🔒 Local and free first.** Whisper on Apple Silicon (mlx), music generation with ACE-Step 1.5 (MIT), ffmpeg, OpenCV and librosa all run on your Mac. Cloud APIs are optional.
-- **📏 Measured, not guessed.** `video-qc` checks every render: −14 LUFS loudness, true peak, clipping, unexpected black or frozen frames, duration, and caption length and reading speed. It names the shot and the skill that should fix each problem.
-- **🎞️ Hand-off to real editors.** Export to DaVinci Resolve (`.otio`), Final Cut Pro (`.fcpxml`), Premiere Pro (FCP7 `.xml`), or as a CapCut desktop draft. Everything stays frame-accurate, with separate stems so you can remix.
-- **🧩 Small skills, clear contracts.** Skills never call each other. They share JSON files in a `.edit/` workspace with published [schemas](shared/schemas), so you can use one on its own or swap in your own.
-
 ## 🚀 Quick start
 
+You need [uv](https://docs.astral.sh/uv/) and [ffmpeg](https://ffmpeg.org/) (on macOS: `brew install uv ffmpeg-full`). Then install the skills either way:
+
+**With `npx skills`** (Claude Code, Cursor, Codex and other agents):
+
 ```bash
-# See every skill in this repo (installs nothing)
-npx skills add nickhuangcyh/skills --list
-
-# Pick the skills you want, interactively
 npx skills add nickhuangcyh/skills
-
-# Install one skill
-npx skills add nickhuangcyh/skills --skill vlog-director
-
-# Install globally for Claude Code
-npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
-The interactive picker groups the skills by category (Finance Skills, Media Skills, Social Skills). On Claude Code you can also install a whole category as a plugin:
+**Or as a Claude Code plugin:**
 
-```
-/plugin install media-skills --marketplace nickhuangcyh/skills
-/plugin install finance-skills --marketplace nickhuangcyh/skills
-/plugin install social-skills --marketplace nickhuangcyh/skills
-```
-
-Then open your agent in a footage folder and say what you want:
-
-- *"Edit this folder into a vlog. It's a two-day hike; keep it around 12 minutes."*
-- *"Transcribe my clips and find the parts where I talk about the trail."*
-- *"Add a 3D route animation before each leg from this GPX."*
-- *"Export the edit to DaVinci Resolve."*
-- *"Scan today's US buyback announcements and tell me which ones are worth following."*
-
-## 🎬 How a vlog gets made
-
-```mermaid
-flowchart LR
-    A[📁 Raw footage] --> B[ingest · scenes<br/>quality · transcribe<br/>describe]
-    B --> G1{{Gate 1<br/>Outline}}
-    G1 --> C[Timeline +<br/>rough cut]
-    C --> G2{{Gate 2<br/>Picture lock}}
-    G2 --> D[Captions]
-    D --> G3{{Gate 3<br/>Caption review}}
-    G3 --> E[Music · mix<br/>cards · route maps]
-    E --> G4{{Gate 4<br/>Final}}
-    G4 --> F[🎞️ 4K final<br/>Resolve · FCP<br/>Premiere · CapCut]
-    QC[[video-qc]] -.checks every render.-> C
-    QC -.-> E
-    QC -.-> F
+```text
+/plugin marketplace add nickhuangcyh/skills
+/plugin install media-skills@nickhuangcyh-skills
 ```
 
-| Gate | You review | What you can do |
-| --- | --- | --- |
-| **1 · Outline** | The story: scenes, order, teaser, music plan, and the cutting strategy (talk-led or picture-led) | Reorder, drop or add scenes before any cutting |
-| **2 · Rough cut** | A fast proxy cut with original sound, plus burned-in scene numbers and timecode | Give notes by talking, repeat until happy, then lock the picture |
-| **3 · Captions** | `captions/review.md`, one line per caption | Fix any word. Fixes are kept by source word, so they survive a re-cut |
-| **4 · Final** | A 1080p preview with music, mix, place cards and captions | Approve, then render the full-resolution final and export |
+<details>
+<summary>More <code>npx skills</code> options</summary>
 
-Transcription runs once, on the raw clips, *before* editing. Captions are mapped from those word timings after the picture is locked, so nothing is transcribed twice and nothing drifts.
+```bash
+npx skills add nickhuangcyh/skills --list              # see every skill, install nothing
+npx skills add nickhuangcyh/skills --skill vlog-director  # install one skill
+npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Claude Code
+```
 
-## 📚 Skill catalog
+The interactive picker groups the skills by category: Media, Finance and Social.
 
-### 🎬 Media: automated video editing · [`skills/media`](skills/media)
+</details>
+
+Open your agent in a folder of footage and say what the film is:
+
+> *"Edit this folder into a vlog. It's a day hike; keep it 10 to 15 minutes and open with a short teaser. The GPX is in the folder."*
+
+The agent reads every clip, transcribes what you said and looks at every shot. Then it comes back with a story outline. Nothing gets cut until you say OK.
+
+## 🥾 Why I built this
+
+I hike, and I film the whole trail on a pocket camera. Filming a hike takes a day. Editing it took so many evenings that my footage kept piling up.
+
+I didn't want an app that makes a video *for* me, its way. I wanted an editor I could direct: someone who watches everything, makes the first cut, and takes notes the way a person would. So I built one out of Agent Skills. The film above is the result. I gave every note in plain Chinese, and I never opened an editing app.
+
+## 🎬 How it works
+
+The agent does the work. You make the calls at four gates.
+
+1. **The agent watches everything.** It reads each clip (length, rotation, GPS, Rec.709 / HLG / D-Log M), finds the cuts, scores sharpness and shake, transcribes every word with timestamps, and describes every shot.
+2. **Gate 1 · Outline.** You get the story: scenes, teaser, music plan, and whether the cut follows your talking or the pictures. Change it before anything is cut.
+   > *"Put the toilets, the vending machine and the eco-pond junction back in."*
+3. **Gate 2 · Rough cut.** A fast cut with scene and shot numbers burned in, so you can point at anything. Give notes and repeat until you're happy. This film took 7 rounds.
+   > *"c002: a passer-by coughs behind the buffalo bath. Use the part without the cough."*<br>
+   > *"c096 is too quiet, and 'sheltering from the rain here' gets cut off. Keep it whole."*
+4. **Gate 3 · Captions.** One line per caption in `review.md`. Fix any word, like a place name Whisper couldn't know. Your fixes are tied to the spoken word, so they survive a re-cut.
+5. **Gate 4 · Final.** A 1080p preview with music, mix, place cards and captions.
+   > *"The background music is a bit loud."*
+6. **Done.** The agent renders the 4K final and checks it (loudness, peaks, black or frozen frames, caption reading speed). It can export the edit to your editor, and if you want, write the YouTube title, description, chapters, thumbnail and translated captions.
+
+The notes above are real, translated from the session that made the film.
+
+## ✨ What you get
+
+- **A story, not a highlight reel.** Cuts land between words. Fillers, stutters and retakes go (the last take stays). B-roll covers the talking, and a teaser opens the film.
+- **Captions for every audience.** One-line SRT captions built from the original word timings, then translated with line length and reading speed set for each language.
+- **Music that fits.** Tracks from your own library, matched by tempo, sections and real endings. Or instrumentals generated on your Mac with ACE-Step 1.5, with no credit needed.
+- **Sound that holds up.** Light voice clean-up, music ducked 18 dB under speech, and −14 LUFS for YouTube, measured on every render.
+- **Maps and place cards from your GPX.** 3D terrain route animations for each leg, and place cards showing the real altitude and distance.
+- **Your film, your editor.** Export a frame-accurate project, with separate stems, to DaVinci Resolve, Final Cut Pro, Premiere Pro or CapCut. Finish it there if you like.
+
+| | |
+| :---: | :---: |
+| <img src="assets/demo/describe-sheet.jpg" alt="Contact sheet of shots the agent described" width="100%"> | <img src="assets/demo/roughcut.jpg" alt="Rough cut frame with scene, shot and timecode burned in" width="100%"> |
+| The agent looks at every shot | Rough cut: point at any shot by number |
+| <img src="assets/demo/route-map.jpg" alt="3D terrain route animation built from a GPX track" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Place card showing the summit name and altitude" width="100%"> |
+| 3D route map from your GPX | Place card with the real altitude |
+
+## 🔒 Local and free first
+
+Transcription (Whisper on Apple Silicon), music generation (ACE-Step 1.5, MIT), ffmpeg, OpenCV and librosa all run on your computer. There's no subscription, no credits and no watermark. Your video files are processed locally. Your agent's model sees transcripts and small contact sheets, never the video files. Cloud services (Groq or OpenAI transcription, the YouTube API) are optional.
+
+## 📚 All 21 video skills
+
+Each skill works on its own and shares plain JSON files in a `.edit/` folder, so you can use one, some or all of them.
+
+<details>
+<summary><b>Show the full catalog</b></summary>
 
 | Stage | Skill | What it does |
 | --- | --- | --- |
@@ -110,87 +126,54 @@ Transcription runs once, on the raw clips, *before* editing. Captions are mapped
 | | [`video-qc`](skills/media/video-qc) | Technical acceptance: loudness, true peak, clipping, black or frozen frames, duration, caption length and reading speed; changes nothing |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`, Final Cut Pro `.fcpxml`, Premiere Pro `.xml`, with stems, J/L cuts, markers and SRT |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *Experimental:* writes a new CapCut desktop draft and never touches your own drafts |
-| Publish | [`youtube-metadata`](skills/media/youtube-metadata) | Title candidates, description with chapters and credits, tags, category and settings from the finished film; asks who should find it first, checks YouTube's limits, waits for your OK |
-| | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 click-worthy thumbnails from the film's strongest real frames: big text that complements the title, legibility checked at phone and sidebar size; optional cut-out or AI touch-up |
-| | [`video-localize`](skills/media/video-localize) | Suggests languages from the film and your audience, then translated captions (line length and reading speed per language), titles, descriptions and thumbnail text |
-| | [`youtube-publish`](skills/media/youtube-publish) | Writes the approved metadata, other languages, thumbnail, caption tracks and playlist onto your YouTube video via the Data API; shows every call and its quota first, sends only changes |
-| | [`youtube-analytics`](skills/media/youtube-analytics) | Reads YouTube Analytics (retention, sources, search terms, countries, CTR) and maps each drop in retention back to the scene, clip and words; writes a report and keeps lessons for the next video |
+| Publish | [`youtube-metadata`](skills/media/youtube-metadata) | Title candidates, description with chapters and credits, tags, category and settings from the finished film; checks YouTube's limits, waits for your OK |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 thumbnails from the film's strongest real frames, big text that complements the title, legibility checked at phone and sidebar size |
+| | [`video-localize`](skills/media/video-localize) | Suggests languages from the film and your audience, then translated captions, titles, descriptions and thumbnail text |
+| | [`youtube-publish`](skills/media/youtube-publish) | Writes the approved metadata, languages, thumbnail, captions and playlist to your YouTube video; shows every API call and its quota first |
+| | [`youtube-analytics`](skills/media/youtube-analytics) | Maps each drop in audience retention back to the scene, clip and words; keeps lessons for the next video |
 
-### 📈 Finance: investment research · [`skills/finance`](skills/finance)
+</details>
 
-| Skill | What it does |
-| --- | --- |
-| [`buyback-analyzer`](skills/finance/buyback-analyzer) | Scans SEC EDGAR for new US share buybacks (authorizations, ASRs, tender offers), sizes them, checks whether the company will really buy and whether it looks cheap, and scores both the short-term event and the long-term value, with entry and exit conditions |
-
-> ⚠️ The finance skills are for research and learning only. Nothing they produce is investment advice.
-
-### 💬 Social: writing for social platforms · [`skills/social`](skills/social)
+## 🧰 Also in this repo
 
 | Skill | What it does |
 | --- | --- |
-| [`threads-post-coach`](skills/social/threads-post-coach) | Reviews, rewrites and drafts Threads posts and replies from Meta's own account of how Threads recommends posts: your own perspective, specific over broad, replies that move the conversation forward, one fitting topic tag; never invents your experiences |
+| [`buyback-analyzer`](skills/finance/buyback-analyzer) | Scans SEC EDGAR for new US share buybacks, sizes them, checks whether the company will really buy and whether it looks cheap, and scores the short-term event and long-term value. *For research only, not investment advice.* |
+| [`threads-post-coach`](skills/social/threads-post-coach) | Reviews, rewrites and drafts Threads posts and replies from Meta's own account of how Threads recommends posts. Never invents your experiences. |
 
-### 💻 Development · [`skills/development`](skills/development)
-
-Coming soon: code review, refactoring, testing and Git workflow skills.
+Install them the same way: `npx skills add nickhuangcyh/skills --skill buyback-analyzer`, or as the `finance-skills` / `social-skills` Claude Code plugin.
 
 ## 🛠️ Requirements
 
 | Needed for | What to install |
 | --- | --- |
 | Every skill with scripts | [uv](https://docs.astral.sh/uv/) (scripts are PEP 723 and bring their own dependencies) |
-| Media skills | [ffmpeg](https://ffmpeg.org/). On macOS use `brew install ffmpeg-full` for caption burn-in, timecode and HDR filters |
+| Video skills | [ffmpeg](https://ffmpeg.org/). On macOS use `brew install ffmpeg-full` for caption burn-in, timecode and HDR filters |
 | Place cards | Node.js ≥ 22.19 (HyperFrames runs through `npx`) |
 | Route maps | A GPU with offscreen OpenGL 3.3 (any Apple Silicon Mac) |
-| Music generation | Apple Silicon or an NVIDIA GPU, about 13 GB of disk for ACE-Step 1.5 |
+| Music generation | Apple Silicon or an NVIDIA GPU, and about 13 GB of disk for ACE-Step 1.5 |
 
-Each skill has a `scripts/check_setup.py` that tells you exactly what is missing. Apple Silicon with 16 GB of RAM is the baseline the media skills are tuned for.
+Each skill has a `scripts/check_setup.py` that tells you exactly what's missing. The video skills are tuned for Apple Silicon with 16 GB of RAM.
 
-## 🗂️ Repository layout
+## ❓ FAQ
 
-```text
-skills/
-├── .claude-plugin/         marketplace.json: one plugin per category (the groups in npx skills)
-├── skills/                 ← npx skills scans here: skills/<category>/<skill>/SKILL.md
-│   ├── media/              21 video-editing skills
-│   ├── finance/            investment research
-│   ├── social/             writing for social platforms
-│   └── development/        coming soon
-├── shared/
-│   ├── py/editkit/         shared Python (paths, timeline maths, ffmpeg, locks…)
-│   └── schemas/            JSON schemas for every file in the .edit/ workspace
-├── tools/                  sync_shared.py · validate_skills.py
-└── tests/                  pytest suite with synthetic footage fixtures
-```
+**Which agents does it work with?** It's built and tested with Claude Code, which made the film above. The skills follow the open [Agent Skills](https://github.com/vercel-labs/skills) format, so Cursor, Codex and other agents that support it can load them too.
 
-Each skill folder stands alone: `SKILL.md`, `scripts/`, `references/`, `assets/`, plus a copy of `shared/` made by `tools/sync_shared.py`. CI checks that the copies match.
+**Is it only for hiking films?** No. Any footage where you talk to the camera or show a place works: travel, vlogs, walkthroughs. GPX maps and place cards are optional extras.
 
-## 🤝 Adding a skill
+**Does my footage get uploaded?** No. The heavy work runs locally. Your agent's model sees transcripts and small contact sheets, not your video files.
 
-1. Create `skills/<category>/<skill-name>/` with lowercase letters, digits and hyphens. Names must be unique across categories.
-2. Add a `SKILL.md` with YAML frontmatter. `name` must match the folder name. `description` should say what the skill does and when to use it, because that is how the agent decides to load it.
+**Do I need a Mac?** Apple Silicon is what the video skills are tuned for. Most scripts run anywhere uv and ffmpeg run (CI runs on Linux). Route maps need OpenGL 3.3, and music generation needs Apple Silicon or an NVIDIA GPU.
 
-   ```markdown
-   ---
-   name: code-review
-   description: What this skill does, and the situations in which the agent should use it.
-   ---
+**Can I finish the edit myself?** Yes. Export to DaVinci Resolve, Final Cut Pro, Premiere Pro or CapCut at any point and keep going there.
 
-   # Code Review
+## 💬 Community
 
-   Instructions for the agent…
-   ```
+- 🎬 **Made a film with it?** Share it in [Discussions](https://github.com/nickhuangcyh/skills/discussions). I'd love to see it.
+- ▶️ More films on [YouTube @nickhuangcyh](https://www.youtube.com/@nickhuangcyh)
+- 🧵 Behind the scenes on [Threads @nickhuangcyh](https://www.threads.com/@nickhuangcyh)
 
-3. Add it to the category's `README.md`.
-4. List its path under the `<category>-skills` plugin in `.claude-plugin/marketplace.json` (a new category gets a new plugin). That plugin is the skill's group in `npx skills add`. A skill left out lands in "Other" and fails `tests/test_repo.py`.
-5. Check it locally:
-
-   ```bash
-   python3 tools/sync_shared.py --check
-   python3 tools/validate_skills.py
-   uv run --group dev pytest -q
-   npx skills add ./ --list
-   ```
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the repo layout and how to add a skill.
 
 ## 📄 License
 
@@ -198,6 +181,6 @@ Each skill folder stands alone: `SKILL.md`, `scripts/`, `references/`, `assets/`
 
 <div align="center">
 
-If these skills save you an evening of editing, a ⭐ helps other people find them.
+If these skills save you an evening of editing, a ⭐ helps other creators find them.
 
 </div>

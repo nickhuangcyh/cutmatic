@@ -1,96 +1,112 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="Nick's Agent Skills：やりたいことを伝えるだけで、エージェントが vlog を編集し、音をミックスし、リサーチまでこなします" width="100%">
-
 [English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · **日本語** · [한국어](README.ko.md) · [Español](README.es.md) · [Português](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Русский](README.ru.md)
+
+# 監督はあなた。編集はエージェント。
+
+撮りっぱなしの素材フォルダを、完成した vlog に。<br>
+コーディングエージェントがショットを選び、ストーリーを組み、音楽をつけてミックスします。<br>
+あなたは話しかけて、各ステップを承認するだけです。
+
+<img src="assets/demo/making-of.gif" alt="実際の vlog ができるまで：187 本の素材クリップ、エージェントへの依頼、ラフカットへの修正指示、そして 3D ルートマップと場所カード入りの完成版" width="100%">
+
+**187 クリップ → 12 分の 4K 作品。編集ソフトは一度も開いていません。**
+
+<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="作品を見る：台北大縦走 第三段" width="480"></a><br>
+<sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">できあがった作品を見る</a>（12:08、4K）</sub>
 
 [![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-スキル一覧)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-動画スキル全-21-種)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
 
 </div>
 
-> **ひとことで、素材フォルダを完成した vlog に。**
-> オープンソースの [Agent Skills](https://github.com/vercel-labs/skills) のセットです。コーディングエージェントがショットを選び、ストーリーを組み立て、字幕を書き、音楽を選んでミックスし、動画をレンダリングして、プロジェクトをそのまま編集者に渡します。投資リサーチ用のスキルも入っています。
-
-```text
-あなた:     このフォルダを vlog に編集して。2 日間のハイキングで、最初に短いティザーを入れてね。
-エージェント: 構成案 → ラフカット → 字幕 → 完成版。各ステップで止まって、あなたの OK を待ちます
-```
-
-## ✨ このリポジトリの特長
-
-- **🎬 おもちゃではない、本格的な編集パイプライン。** 21 個のメディアスキルが、取り込みから納品までをカバーします。ショット検出、品質スコアリング、文字起こし、映像の説明、ストーリー構成、フレーム精度のタイムライン、字幕、音楽、ミックス、モーショングラフィックス、3D ルートマップ、技術 QC、エクスポートまで一通りそろっています。さらに任意の公開ステップとして、YouTube のメタデータ、サムネイル、多言語化、アップロード、アナリティクスもそろっています。
-- **🧑‍⚖️ 監督はあなたのまま。** エージェントは 4 つのレビューゲートで必ず止まります。編集の修正は話しかけるだけ（「2 つ目の山頂ショットは削って、私が笑っているところは残して」）。ショット番号とタイムコードはラフカットに焼き込まれるので、どこでも指さして伝えられます。
-- **🔒 ローカルと無料が基本。** Apple Silicon 上の Whisper（mlx）、ACE-Step 1.5（MIT）による音楽生成、ffmpeg、OpenCV、librosa は、すべてお使いの Mac 上で動きます。クラウド API は任意です。
-- **📏 勘ではなく計測。** `video-qc` はレンダリングのたびに検査します。−14 LUFS のラウドネス、トゥルーピーク、クリッピング、想定外の黒画面やフリーズ、尺、字幕の長さと読む速さ。問題のあるショットと、直すべきスキルを具体的に教えてくれます。
-- **🎞️ 本格的な編集ソフトへ引き継ぎ。** DaVinci Resolve（`.otio`）、Final Cut Pro（`.fcpxml`）、Premiere Pro（FCP7 `.xml`）、または CapCut デスクトップのドラフトとして書き出せます。すべてフレーム精度のままで、リミックスしやすいようステムも別に出力します。
-- **🧩 小さなスキル、明確なコントラクト。** スキル同士は互いを呼び出しません。`.edit/` ワークスペース内の JSON ファイルを共有し、[スキーマ](shared/schemas)も公開しています。1 つだけ単独で使うことも、自分のものに差し替えることもできます。
-
 ## 🚀 クイックスタート
 
+[uv](https://docs.astral.sh/uv/) と [ffmpeg](https://ffmpeg.org/) が必要です（macOS なら `brew install uv ffmpeg-full`）。あとは、どちらかの方法でスキルをインストールします。
+
+**`npx skills` で**（Claude Code、Cursor、Codex などのエージェント）：
+
 ```bash
-# See every skill in this repo (installs nothing)
-npx skills add nickhuangcyh/skills --list
-
-# Pick the skills you want, interactively
 npx skills add nickhuangcyh/skills
-
-# Install one skill
-npx skills add nickhuangcyh/skills --skill vlog-director
-
-# Install globally for Claude Code
-npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
-対話式の選択画面では、スキルがカテゴリごとにまとめて表示されます（Finance Skills、Media Skills、Social Skills）。Claude Code なら、カテゴリ全体をプラグインとしてインストールすることもできます。
+**または Claude Code プラグインとして：**
 
-```
-/plugin install media-skills --marketplace nickhuangcyh/skills
-/plugin install finance-skills --marketplace nickhuangcyh/skills
-/plugin install social-skills --marketplace nickhuangcyh/skills
-```
-
-あとは素材フォルダでエージェントを開いて、やりたいことを伝えるだけです。
-
-- *「このフォルダを vlog に編集して。2 日間のハイキングで、12 分くらいにまとめたいな。」*
-- *「クリップを文字起こしして、トレイルについて話しているところを探して。」*
-- *「この GPX から、各区間の前に入れる 3D ルートアニメーションを作って。」*
-- *「この編集を DaVinci Resolve に書き出して。」*
-- *「今日の米国の自社株買い発表をスキャンして、フォローする価値があるものを教えて。」*
-
-## 🎬 vlog ができるまで
-
-```mermaid
-flowchart LR
-    A[📁 素材] --> B[ingest · scenes<br/>quality · transcribe<br/>describe]
-    B --> G1{{ゲート 1<br/>構成案}}
-    G1 --> C[タイムライン +<br/>ラフカット]
-    C --> G2{{ゲート 2<br/>映像ロック}}
-    G2 --> D[字幕]
-    D --> G3{{ゲート 3<br/>字幕レビュー}}
-    G3 --> E[音楽 · ミックス<br/>場所カード · ルートマップ]
-    E --> G4{{ゲート 4<br/>完成版}}
-    G4 --> F[🎞️ 4K 完成版<br/>Resolve · FCP<br/>Premiere · CapCut]
-    QC[[video-qc]] -.レンダリングごとに検査.-> C
-    QC -.-> E
-    QC -.-> F
+```text
+/plugin marketplace add nickhuangcyh/skills
+/plugin install media-skills@nickhuangcyh-skills
 ```
 
-| ゲート | 確認するもの | できること |
-| --- | --- | --- |
-| **1 · 構成案** | ストーリー：シーン、順番、ティザー、音楽プラン、カット方針（トーク主導か映像主導か） | カットを始める前に、シーンの並べ替え、削除、追加ができます |
-| **2 · ラフカット** | 元の音声つきの高速 proxy カット。シーン番号とタイムコードが焼き込まれています | 話しかけて修正を伝え、納得するまで繰り返してから映像をロックします |
-| **3 · 字幕** | `captions/review.md`（字幕 1 つにつき 1 行） | どの単語でも修正できます。修正は元の単語ごとに保持されるので、再カットしても消えません |
-| **4 · 完成版** | 音楽、ミックス、場所カード、字幕つきの 1080p プレビュー | 承認したら、フル解像度の完成版をレンダリングして書き出します |
+<details>
+<summary><code>npx skills</code> のその他のオプション</summary>
 
-文字起こしは、編集の*前*に、素材そのままのクリップに対して 1 回だけ実行します。字幕は、映像をロックしたあとに、その単語タイミングから割り当てます。だから二重に文字起こしすることも、ズレることもありません。
+```bash
+npx skills add nickhuangcyh/skills --list              # see every skill, install nothing
+npx skills add nickhuangcyh/skills --skill vlog-director  # install one skill
+npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Claude Code
+```
 
-## 📚 スキル一覧
+対話式の選択画面では、スキルがカテゴリごとにまとめて表示されます：Media、Finance、Social。
 
-### 🎬 メディア：動画編集の自動化 · [`skills/media`](skills/media)
+</details>
+
+素材フォルダでエージェントを開き、どんな作品にしたいかを伝えます。
+
+> *「このフォルダを vlog に編集して。日帰りハイキングだから 10〜15 分にまとめて、最初に短いティザーを入れて。GPX はフォルダに入ってる。」*
+
+エージェントはすべてのクリップを読み込み、あなたが話した内容を文字起こしし、すべてのショットに目を通します。そのうえで、ストーリーの構成案を持って戻ってきます。あなたが OK を出すまで、何もカットされません。
+
+## 🥾 これを作った理由
+
+私は山歩きが好きで、トレイルを最初から最後までポケットカメラで撮っています。撮影は 1 日で終わります。でも編集には何晩もかかり、素材はたまる一方でした。
+
+欲しかったのは、アプリが自分のやり方で動画を*作ってくれる*ことではありません。指示を出せる編集者でした。素材を全部見て、最初のカットを作り、人と同じように修正指示を受けてくれる存在です。そこで Agent Skills で作りました。上の作品がその成果です。修正指示はすべてふだんの中国語で出し、編集ソフトは一度も開いていません。
+
+## 🎬 しくみ
+
+作業はエージェントが進めます。判断するのは、4 つのゲートでのあなたです。
+
+1. **エージェントが素材をすべて見る。** 各クリップ（長さ、回転、GPS、Rec.709 / HLG / D-Log M）を読み取り、カット点を見つけ、シャープさと手ブレをスコア化し、すべての言葉をタイムスタンプ付きで文字起こしし、すべてのショットを説明します。
+2. **ゲート 1 · 構成案。** シーン、ティザー、音楽プラン、そしてカットをあなたの話に合わせるか映像に合わせるか。ストーリーの全体像が届きます。カットが始まる前に変更できます。
+   > *「トイレ、自販機、生態池の分かれ道も戻して。」*
+3. **ゲート 2 · ラフカット。** シーン番号とショット番号を焼き込んだ手早いカットなので、どこでも番号で指させます。修正を伝え、納得いくまで繰り返します。この作品では 7 回やり取りしました。
+   > *「c002 DJI_0965、水牛の水浴びの後ろで通行人が痰を切る音がしている。その音が入っていない部分を使って。」*<br>
+   > *「c096 は音が少し小さい。それと後ろの『ここで雨宿り』が切れているから、最後まで入れて。」*
+4. **ゲート 3 · 字幕。** `review.md` に字幕 1 つにつき 1 行。Whisper が知りようのない地名など、どの言葉でも直せます。修正は話された言葉にひもづくので、カットし直しても消えません。
+5. **ゲート 4 · 完成版。** 音楽、ミックス、場所カード、字幕が入った 1080p プレビュー。
+   > *「BGM がちょっと大きい気がする。」*
+6. **完了。** エージェントが 4K の完成版をレンダリングし、チェックします（ラウドネス、ピーク、黒画面やフリーズ、字幕の読む速さ）。編集をお使いの編集ソフトに書き出せるほか、必要なら YouTube のタイトル、説明、チャプター、サムネイル、翻訳字幕も用意します。
+
+上の修正指示は、この作品を作ったときに実際に出したものです（原文は中国語、ここでは日本語訳）。
+
+## ✨ できること
+
+- **ハイライト集ではなく、ストーリーに。** カットは言葉と言葉の間に入ります。フィラー、言い淀み、言い直しは取り除きます（最後のテイクを残します）。トークには B-roll を重ね、冒頭にはティザーを置きます。
+- **どの視聴者にも字幕を。** 元の単語タイミングから 1 行の SRT 字幕を作り、言語ごとに行の長さと読む速さを合わせて翻訳します。
+- **映像に合う音楽。** 手持ちのライブラリから、テンポ、セクション、本当の終わり方を見て曲を合わせます。または ACE-Step 1.5 で Mac 上にインスト曲を生成。クレジット表記は不要です。
+- **しっかり聞ける音。** 声は軽くクリーンアップ、話し声の下では音楽を 18 dB ダッキング、YouTube 向けに −14 LUFS。レンダリングのたびに計測します。
+- **GPX から地図と場所カードを。** 区間ごとの 3D 地形ルートアニメーションと、実際の標高と距離を示す場所カード。
+- **あなたの作品を、あなたの編集ソフトで。** フレーム精度でステムを分けたプロジェクトを、DaVinci Resolve、Final Cut Pro、Premiere Pro、CapCut に書き出せます。仕上げはそちらで行っても構いません。
+
+| | |
+| :---: | :---: |
+| <img src="assets/demo/describe-sheet.jpg" alt="エージェントが説明したショットのコンタクトシート" width="100%"> | <img src="assets/demo/roughcut.jpg" alt="シーン、ショット、タイムコードを焼き込んだラフカットの画面" width="100%"> |
+| エージェントがすべてのショットを見る | ラフカット：番号でどのショットでも指せる |
+| <img src="assets/demo/route-map.jpg" alt="GPX トラックから作った 3D 地形ルートアニメーション" width="100%"> | <img src="assets/demo/place-card.jpg" alt="山頂の名前と標高を表示する場所カード" width="100%"> |
+| GPX から作る 3D ルートマップ | 実際の標高入りの場所カード |
+
+## 🔒 ローカルと無料が基本
+
+文字起こし（Apple Silicon 上の Whisper）、音楽生成（ACE-Step 1.5、MIT）、ffmpeg、OpenCV、librosa は、すべてお使いのコンピューター上で動きます。サブスクリプションも、従量課金のクレジットも、透かしもありません。動画ファイルはローカルで処理されます。エージェントのモデルが見るのは文字起こしと小さなコンタクトシートだけで、動画ファイルそのものは見ません。クラウドサービス（Groq や OpenAI の文字起こし、YouTube API）は任意です。
+
+## 📚 動画スキル全 21 種
+
+どのスキルも単体で動き、`.edit/` フォルダ内のプレーンな JSON ファイルでデータを共有します。1 つだけでも、いくつかでも、全部でも使えます。
+
+<details>
+<summary><b>全スキルを表示</b></summary>
 
 | ステージ | スキル | できること |
 | --- | --- | --- |
@@ -110,87 +126,54 @@ flowchart LR
 | | [`video-qc`](skills/media/video-qc) | 技術的な検収：ラウドネス、トゥルーピーク、クリッピング、黒画面やフリーズ、尺、字幕の長さと読む速さ。何も変更しません |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve の `.otio`、Final Cut Pro の `.fcpxml`、Premiere Pro の `.xml`。ステム、J/L cut、マーカー、SRT つき |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *実験的：* 新しい CapCut デスクトップのドラフトを書き出します。あなた自身のドラフトには一切触れません |
-| 公開 | [`youtube-metadata`](skills/media/youtube-metadata) | 完成した動画からタイトル案、チャプターとクレジット入りの説明、タグ、カテゴリ、各種設定を作ります。まず誰に見つけてほしいかを聞き、YouTube の制限を確認し、OK を待ちます |
-| | [`video-thumbnail`](skills/media/video-thumbnail) | 動画の実際の名場面から、クリックしたくなるサムネイルを 1〜3 枚。タイトルを補う大きな文字、スマホとサイドバーのサイズで読めるかを確認。切り抜きや AI 補正は任意 |
-| | [`video-localize`](skills/media/video-localize) | 動画と視聴者から言語を提案し、字幕（言語ごとの行の長さと読む速さを確認）、タイトル、説明、サムネイルの文字を翻訳します |
-| | [`youtube-publish`](skills/media/youtube-publish) | 承認済みのメタデータ、他言語版、サムネイル、字幕トラック、再生リストを Data API で YouTube の動画に書き込みます。先にすべての呼び出しとクォータを見せ、変更分だけを送ります |
-| | [`youtube-analytics`](skills/media/youtube-analytics) | YouTube アナリティクス（視聴維持率、トラフィック、検索語句、国、CTR）を読み、維持率が落ちた箇所をシーン・クリップ・セリフに対応づけます。レポートを書き、次の動画への教訓を残します |
+| 公開 | [`youtube-metadata`](skills/media/youtube-metadata) | 完成した動画からタイトル案、チャプターとクレジット入りの説明、タグ、カテゴリ、各種設定を作ります。YouTube の制限を確認し、OK を待ちます |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 動画の中で特に力のある実際のフレームから、サムネイルを 1〜3 枚。タイトルを補う大きな文字を入れ、スマホとサイドバーのサイズで読めるかを確認します |
+| | [`video-localize`](skills/media/video-localize) | 動画の内容と視聴者から言語を提案し、字幕、タイトル、説明、サムネイルの文字を翻訳します |
+| | [`youtube-publish`](skills/media/youtube-publish) | 承認済みのメタデータ、他言語版、サムネイル、字幕、再生リストを YouTube の動画に書き込みます。先にすべての API 呼び出しとそのクォータを見せます |
+| | [`youtube-analytics`](skills/media/youtube-analytics) | 視聴維持率が落ちた箇所を、シーン・クリップ・セリフに対応づけます。次の動画への教訓を残します |
 
-### 📈 ファイナンス：投資リサーチ · [`skills/finance`](skills/finance)
+</details>
 
-| スキル | できること |
-| --- | --- |
-| [`buyback-analyzer`](skills/finance/buyback-analyzer) | SEC EDGAR から米国の新しい自社株買い（授権、ASR、公開買付け）をスキャンして規模を見積もり、会社が本当に買うのか、割安に見えるのかを確認します。短期のイベントと長期の価値の両方をスコア化し、エントリーとエグジットの条件も示します |
-
-> ⚠️ ファイナンススキルは、リサーチと学習のためのものです。出力されるものはいずれも投資助言ではありません。
-
-### 💬 ソーシャル：SNS 投稿 · [`skills/social`](skills/social)
+## 🧰 このリポジトリのほかのスキル
 
 | スキル | できること |
 | --- | --- |
-| [`threads-post-coach`](skills/social/threads-post-coach) | Meta 公式の Threads おすすめの仕組みの説明に基づき、投稿の診断と書き直し、アイデアからの下書き、会話を前に進める返信を作ります。自分の視点、広くより具体的に、合ったトピックタグを一つ。あなたの体験を勝手に作りません |
+| [`buyback-analyzer`](skills/finance/buyback-analyzer) | SEC EDGAR から米国企業の新しい自社株買いをスキャンして規模を見積もり、会社が本当に買うのか、割安に見えるのかを確認し、短期のイベントと長期の価値をスコア化します。*リサーチ専用で、投資助言ではありません。* |
+| [`threads-post-coach`](skills/social/threads-post-coach) | Threads が投稿をおすすめする仕組みについての Meta 自身の説明に基づき、Threads の投稿と返信をレビュー、書き直し、下書きします。あなたの体験をでっち上げることはありません。 |
 
-### 💻 開発 · [`skills/development`](skills/development)
-
-近日公開：コードレビュー、リファクタリング、テスト、Git ワークフローのスキル。
+インストール方法は同じです：`npx skills add nickhuangcyh/skills --skill buyback-analyzer`、または Claude Code の `finance-skills` / `social-skills` プラグインとして。
 
 ## 🛠️ 必要なもの
 
 | 用途 | インストールするもの |
 | --- | --- |
 | スクリプトを持つすべてのスキル | [uv](https://docs.astral.sh/uv/)（スクリプトは PEP 723 形式で、依存関係は自前で解決します） |
-| メディアスキル | [ffmpeg](https://ffmpeg.org/)。macOS では、字幕の焼き込み、タイムコード、HDR フィルタのために `brew install ffmpeg-full` を使ってください |
+| 動画スキル | [ffmpeg](https://ffmpeg.org/)。macOS では、字幕の焼き込み、タイムコード、HDR フィルタのために `brew install ffmpeg-full` を使ってください |
 | 場所カード | Node.js ≥ 22.19（HyperFrames は `npx` 経由で動きます） |
 | ルートマップ | オフスクリーン OpenGL 3.3 に対応した GPU（Apple Silicon の Mac ならどれでも可） |
 | 音楽生成 | Apple Silicon または NVIDIA GPU。ACE-Step 1.5 用にディスク容量が約 13 GB |
 
-各スキルには `scripts/check_setup.py` があり、足りないものを正確に教えてくれます。メディアスキルは、RAM 16 GB の Apple Silicon を基準にチューニングしています。
+各スキルには `scripts/check_setup.py` があり、足りないものを正確に教えてくれます。動画スキルは、RAM 16 GB の Apple Silicon を基準にチューニングしています。
 
-## 🗂️ リポジトリ構成
+## ❓ よくある質問
 
-```text
-skills/
-├── .claude-plugin/         marketplace.json：カテゴリごとに 1 プラグイン（npx skills のグループ）
-├── skills/                 ← npx skills はここをスキャン：skills/<category>/<skill>/SKILL.md
-│   ├── media/              動画編集スキル 21 個
-│   ├── finance/            投資リサーチ
-│   ├── social/             SNS 投稿の執筆
-│   └── development/        近日公開
-├── shared/
-│   ├── py/editkit/         共有 Python コード（パス、タイムライン計算、ffmpeg、ロック…）
-│   └── schemas/            .edit/ ワークスペース内の全ファイルの JSON スキーマ
-├── tools/                  sync_shared.py · validate_skills.py
-└── tests/                  合成素材フィクスチャを使った pytest スイート
-```
+**どのエージェントで使えますか？** Claude Code で開発・テストしていて、上の作品も Claude Code で作りました。スキルはオープンな [Agent Skills](https://github.com/vercel-labs/skills) 形式に従っているので、Cursor、Codex など、この形式に対応したエージェントでも読み込めます。
 
-各スキルのフォルダは単体で完結します。`SKILL.md`、`scripts/`、`references/`、`assets/` に加えて、`tools/sync_shared.py` が作る `shared/` のコピーが入っています。CI がコピーの一致を確認します。
+**登山の動画専用ですか？** いいえ。カメラに向かって話す映像や、場所を見せる映像なら何でも使えます：旅行、vlog、現地の紹介など。GPX の地図と場所カードはオプションです。
 
-## 🤝 スキルを追加する
+**素材はアップロードされますか？** いいえ。重い処理はローカルで動きます。エージェントのモデルが見るのは文字起こしと小さなコンタクトシートで、動画ファイルは見ません。
 
-1. `skills/<category>/<skill-name>/` を作成します。名前は小文字、数字、ハイフンのみで、カテゴリをまたいで一意にしてください。
-2. YAML フロントマターつきの `SKILL.md` を追加します。`name` はフォルダ名と一致させます。`description` には、そのスキルが何をするか、どんなときに使うかを書いてください。エージェントはこれを見て読み込むかどうかを判断します。
+**Mac は必要ですか？** 動画スキルは Apple Silicon 向けにチューニングしています。ほとんどのスクリプトは uv と ffmpeg が動く環境ならどこでも動きます（CI は Linux で実行）。ルートマップには OpenGL 3.3、音楽生成には Apple Silicon か NVIDIA GPU が必要です。
 
-   ```markdown
-   ---
-   name: code-review
-   description: このスキルが何をするか、そしてエージェントがどんな場面で使うべきか。
-   ---
+**編集の仕上げは自分でできますか？** はい。いつでも DaVinci Resolve、Final Cut Pro、Premiere Pro、CapCut に書き出して、そこから続けられます。
 
-   # Code Review
+## 💬 コミュニティ
 
-   エージェントへの指示…
-   ```
+- 🎬 **これで作品を作ったら？** [Discussions](https://github.com/nickhuangcyh/skills/discussions) でぜひ共有してください。見てみたいです。
+- ▶️ ほかの作品は [YouTube @nickhuangcyh](https://www.youtube.com/@nickhuangcyh) で
+- 🧵 制作の裏側は [Threads @nickhuangcyh](https://www.threads.com/@nickhuangcyh) で
 
-3. カテゴリの `README.md` に追加します。
-4. `.claude-plugin/marketplace.json` の `<category>-skills` プラグインにパスを追加します（新しいカテゴリには新しいプラグインを作ります）。このプラグインが `npx skills add` でのグループになります。追加し忘れたスキルは「Other」に入り、`tests/test_repo.py` が失敗します。
-5. ローカルで確認します。
-
-   ```bash
-   python3 tools/sync_shared.py --check
-   python3 tools/validate_skills.py
-   uv run --group dev pytest -q
-   npx skills add ./ --list
-   ```
+コントリビューションを歓迎します。リポジトリの構成とスキルの追加方法は [CONTRIBUTING.md](CONTRIBUTING.md) を見てください。
 
 ## 📄 ライセンス
 
@@ -198,6 +181,6 @@ skills/
 
 <div align="center">
 
-このスキルが編集の夜を 1 つ節約できたなら、⭐ をいただけると、ほかの人が見つけやすくなります。
+このスキルが編集の夜を 1 つ節約できたなら、⭐ をいただけると、ほかのクリエイターが見つけやすくなります。
 
 </div>

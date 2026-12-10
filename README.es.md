@@ -1,96 +1,112 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="Nick's Agent Skills: di lo que quieres y el agente edita el vlog, mezcla el sonido e investiga por ti" width="100%">
-
 [English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **Español** · [Português](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Русский](README.ru.md)
+
+# Tú diriges. Tu agente edita.
+
+Convierte una carpeta de material en bruto en un vlog terminado.<br>
+Tu agente de programación elige los planos, monta la historia, le pone música y hace la mezcla.<br>
+Tú apruebas cada paso, simplemente hablando.
+
+<img src="assets/demo/making-of.gif" alt="Así se hizo un vlog real: 187 clips en bruto, una petición al agente, una nota sobre el primer montaje y luego el vídeo terminado con mapas de ruta en 3D y tarjetas de lugar" width="100%">
+
+**187 clips → un vídeo de 12 minutos en 4K. Sin abrir ningún programa de edición.**
+
+<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="Mira el vídeo: Taipei Grand Trail, sección 3" width="480"></a><br>
+<sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">Mira el vídeo que montó</a> (12:08, 4K)</sub>
 
 [![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-catálogo-de-skills)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-los-21-skills-de-vídeo)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
 
 </div>
 
-> **Convierte una carpeta de material en bruto en un vlog terminado con una sola frase.**
-> Un conjunto de [Agent Skills](https://github.com/vercel-labs/skills) de código abierto para que tu agente de programación elija los planos, monte la historia, escriba los subtítulos, componga y mezcle la música, renderice el vídeo y pase el proyecto a tu editor. Además, incluye skills de investigación financiera.
-
-```text
-Tú:     Edita esta carpeta como un vlog. Es una ruta de dos días; empieza con un teaser corto.
-Agente: esquema → primer montaje → subtítulos → versión final, y se detiene en cada paso para que le des el visto bueno
-```
-
-## ✨ Por qué este repositorio
-
-- **🎬 Un pipeline de edición completo, no un juguete.** 21 skills de vídeo cubren el trabajo desde la ingesta hasta la entrega: detección de planos, puntuación de calidad, transcripción, descripción visual, esquema de la historia, línea de tiempo con precisión de fotograma, subtítulos, música, mezcla, motion graphics, mapas de ruta en 3D, QC técnico y exportación. Además, publicación opcional: metadatos de YouTube, miniaturas, otros idiomas, subida y analíticas.
-- **🧑‍⚖️ Tú sigues siendo el director.** El agente se detiene en cuatro puntos de revisión. Cambias el montaje hablando ("quita el segundo plano de la cima, deja la parte en la que me río"). Los números de plano y el timecode van grabados en el primer montaje, así que puedes señalar cualquier cosa.
-- **🔒 Primero, local y gratis.** Whisper en Apple Silicon (mlx), generación de música con ACE-Step 1.5 (MIT), ffmpeg, OpenCV y librosa funcionan en tu Mac. Las APIs en la nube son opcionales.
-- **📏 Medido, no a ojo.** `video-qc` revisa cada render: sonoridad de −14 LUFS, true peak, clipping, fotogramas negros o congelados inesperados, duración, y longitud y velocidad de lectura de los subtítulos. Señala el plano y el skill que debería corregir cada problema.
-- **🎞️ Traspaso a editores profesionales.** Exporta a DaVinci Resolve (`.otio`), Final Cut Pro (`.fcpxml`), Premiere Pro (`.xml` de FCP7) o como borrador de CapCut para escritorio. Todo se mantiene con precisión de fotograma, con stems separados para que puedas volver a mezclar.
-- **🧩 Skills pequeños, contratos claros.** Los skills nunca se llaman entre sí. Comparten archivos JSON en un espacio de trabajo `.edit/` con [schemas](shared/schemas) publicados, así que puedes usar uno por separado o sustituirlo por el tuyo.
-
 ## 🚀 Primeros pasos
 
+Necesitas [uv](https://docs.astral.sh/uv/) y [ffmpeg](https://ffmpeg.org/) (en macOS: `brew install uv ffmpeg-full`). Después instala los skills de una de estas dos formas:
+
+**Con `npx skills`** (Claude Code, Cursor, Codex y otros agentes):
+
 ```bash
-# See every skill in this repo (installs nothing)
-npx skills add nickhuangcyh/skills --list
-
-# Pick the skills you want, interactively
 npx skills add nickhuangcyh/skills
-
-# Install one skill
-npx skills add nickhuangcyh/skills --skill vlog-director
-
-# Install globally for Claude Code
-npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
-El selector interactivo agrupa los skills por categoría (Finance Skills, Media Skills, Social Skills). En Claude Code también puedes instalar una categoría entera como plugin:
+**O como plugin de Claude Code:**
 
-```
-/plugin install media-skills --marketplace nickhuangcyh/skills
-/plugin install finance-skills --marketplace nickhuangcyh/skills
-/plugin install social-skills --marketplace nickhuangcyh/skills
-```
-
-Después abre tu agente en una carpeta de material y di lo que quieres:
-
-- *"Edita esta carpeta como un vlog. Es una ruta de dos días; que dure unos 12 minutos."*
-- *"Transcribe mis clips y busca las partes en las que hablo del sendero."*
-- *"Añade una animación 3D de la ruta antes de cada etapa a partir de este GPX."*
-- *"Exporta el montaje a DaVinci Resolve."*
-- *"Revisa los anuncios de recompra de acciones de hoy en EE. UU. y dime cuáles vale la pena seguir."*
-
-## 🎬 Cómo se hace un vlog
-
-```mermaid
-flowchart LR
-    A[📁 Material en bruto] --> B[ingest · scenes<br/>quality · transcribe<br/>describe]
-    B --> G1{{Control 1<br/>Esquema}}
-    G1 --> C[Línea de tiempo +<br/>primer montaje]
-    C --> G2{{Control 2<br/>Imagen bloqueada}}
-    G2 --> D[Subtítulos]
-    D --> G3{{Control 3<br/>Revisión de subtítulos}}
-    G3 --> E[Música · mezcla<br/>tarjetas · mapas de ruta]
-    E --> G4{{Control 4<br/>Versión final}}
-    G4 --> F[🎞️ Final en 4K<br/>Resolve · FCP<br/>Premiere · CapCut]
-    QC[[video-qc]] -.revisa cada render.-> C
-    QC -.-> E
-    QC -.-> F
+```text
+/plugin marketplace add nickhuangcyh/skills
+/plugin install media-skills@nickhuangcyh-skills
 ```
 
-| Control | Qué revisas | Qué puedes hacer |
-| --- | --- | --- |
-| **1 · Esquema** | La historia: escenas, orden, teaser, plan de música y la estrategia de corte (guiada por la voz o por la imagen) | Reordenar, quitar o añadir escenas antes de cortar nada |
-| **2 · Primer montaje** | Un montaje rápido en proxy con el sonido original, más los números de escena y el timecode grabados | Dar notas hablando, repetir hasta que te guste y después bloquear la imagen |
-| **3 · Subtítulos** | `captions/review.md`, una línea por subtítulo | Corregir cualquier palabra. Las correcciones se guardan por palabra de origen, así que sobreviven a un nuevo montaje |
-| **4 · Versión final** | Una vista previa en 1080p con música, mezcla, tarjetas de lugar y subtítulos | Aprobar y luego renderizar la versión final a resolución completa y exportar |
+<details>
+<summary>Más opciones de <code>npx skills</code></summary>
 
-La transcripción se ejecuta una sola vez, sobre los clips originales, *antes* de editar. Los subtítulos se calculan a partir de esos tiempos de palabra una vez bloqueada la imagen, así que nada se transcribe dos veces y nada se desincroniza.
+```bash
+npx skills add nickhuangcyh/skills --list              # see every skill, install nothing
+npx skills add nickhuangcyh/skills --skill vlog-director  # install one skill
+npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Claude Code
+```
 
-## 📚 Catálogo de skills
+El selector interactivo agrupa los skills por categoría: Media, Finance y Social.
 
-### 🎬 Vídeo: edición automatizada · [`skills/media`](skills/media)
+</details>
+
+Abre tu agente en una carpeta de material y cuéntale de qué va el vídeo:
+
+> *"Edita esta carpeta como un vlog. Es una excursión de un día; que dure entre 10 y 15 minutos y empiece con un teaser corto. El GPX está en la carpeta."*
+
+El agente lee cada clip, transcribe lo que dijiste y mira cada plano. Luego vuelve con un esquema de la historia. No se corta nada hasta que des el OK.
+
+## 🥾 Por qué lo hice
+
+Hago senderismo y grabo toda la ruta con una cámara de bolsillo. Grabar una ruta lleva un día. Editarla me llevaba tantas tardes que el material se me iba acumulando.
+
+No quería una app que hiciera el vídeo *por* mí, a su manera. Quería un editor al que pudiera dirigir: alguien que lo vea todo, haga el primer montaje y reciba notas como lo haría una persona. Así que lo construí con Agent Skills. El vídeo de arriba es el resultado. Di todas las notas en chino, hablando con normalidad, y nunca abrí un programa de edición.
+
+## 🎬 Cómo funciona
+
+El agente hace el trabajo. Tú decides en cuatro puntos de control.
+
+1. **El agente lo ve todo.** Lee cada clip (duración, rotación, GPS, Rec.709 / HLG / D-Log M), encuentra los cortes, puntúa la nitidez y el temblor, transcribe cada palabra con sus tiempos y describe cada plano.
+2. **Control 1 · Esquema.** Recibes la historia: escenas, teaser, plan de música y si el montaje sigue lo que dices o las imágenes. Cámbiala antes de que se corte nada.
+   > *"Vuelve a meter los baños, la máquina expendedora y el cruce del estanque ecológico."*
+3. **Control 2 · Primer montaje.** Un montaje rápido con los números de escena y de plano grabados en la imagen, para que puedas señalar cualquier cosa. Da notas y repite hasta que te guste. Este vídeo llevó 7 rondas.
+   > *"c002: alguien que pasa tose detrás de la charca de los búfalos. Usa la parte sin la tos."*<br>
+   > *"c096 se oye muy bajo, y 'aquí, refugiándonos de la lluvia' queda cortado. Déjalo entero."*
+4. **Control 3 · Subtítulos.** Una línea por subtítulo en `review.md`. Corrige cualquier palabra, como un nombre de lugar que Whisper no podía conocer. Tus correcciones quedan ligadas a la palabra hablada, así que sobreviven a un nuevo montaje.
+5. **Control 4 · Versión final.** Una vista previa en 1080p con música, mezcla, tarjetas de lugar y subtítulos.
+   > *"La música de fondo está un poco alta."*
+6. **Listo.** El agente renderiza la versión final en 4K y la revisa (sonoridad, picos, fotogramas negros o congelados, velocidad de lectura de los subtítulos). Puede exportar el montaje a tu programa de edición y, si quieres, escribir el título, la descripción, los capítulos, la miniatura y los subtítulos traducidos para YouTube.
+
+Las notas de arriba son reales, traducidas de la sesión en la que se hizo el vídeo.
+
+## ✨ Lo que obtienes
+
+- **Una historia, no un resumen de momentos.** Los cortes caen entre palabras. Las muletillas, los tartamudeos y las tomas repetidas desaparecen (se queda la última toma). El B-roll cubre las partes habladas y un teaser abre el vídeo.
+- **Subtítulos para cada público.** Subtítulos SRT de una línea creados a partir de los tiempos de palabra originales y luego traducidos con la longitud de línea y la velocidad de lectura ajustadas a cada idioma.
+- **Música que encaja.** Pistas de tu propia biblioteca, elegidas por tempo, secciones y finales reales. O instrumentales generados en tu Mac con ACE-Step 1.5, sin necesidad de atribución.
+- **Un sonido que se sostiene.** Limpieza ligera de la voz, música atenuada 18 dB bajo la voz y −14 LUFS para YouTube, medido en cada render.
+- **Mapas y tarjetas de lugar a partir de tu GPX.** Animaciones de ruta sobre terreno 3D para cada etapa y tarjetas de lugar con la altitud y la distancia reales.
+- **Tu vídeo, tu editor.** Exporta un proyecto con precisión de fotograma, con stems separados, a DaVinci Resolve, Final Cut Pro, Premiere Pro o CapCut. Termínalo allí si quieres.
+
+| | |
+| :---: | :---: |
+| <img src="assets/demo/describe-sheet.jpg" alt="Hoja de contacto de planos descritos por el agente" width="100%"> | <img src="assets/demo/roughcut.jpg" alt="Fotograma del primer montaje con la escena, el plano y el timecode grabados" width="100%"> |
+| El agente mira cada plano | Primer montaje: señala cualquier plano por su número |
+| <img src="assets/demo/route-map.jpg" alt="Animación de ruta sobre terreno 3D creada a partir de un track GPX" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Tarjeta de lugar con el nombre de la cima y la altitud" width="100%"> |
+| Mapa de ruta en 3D a partir de tu GPX | Tarjeta de lugar con la altitud real |
+
+## 🔒 Primero, local y gratis
+
+La transcripción (Whisper en Apple Silicon), la generación de música (ACE-Step 1.5, MIT), ffmpeg, OpenCV y librosa se ejecutan en tu equipo. Sin suscripción, sin créditos y sin marca de agua. Tus archivos de vídeo se procesan en local. El modelo de tu agente ve transcripciones y pequeñas hojas de contacto, nunca los archivos de vídeo. Los servicios en la nube (transcripción con Groq u OpenAI, la API de YouTube) son opcionales.
+
+## 📚 Los 21 skills de vídeo
+
+Cada skill funciona por sí solo y comparte archivos JSON sencillos en una carpeta `.edit/`, así que puedes usar uno, varios o todos.
+
+<details>
+<summary><b>Ver el catálogo completo</b></summary>
 
 | Etapa | Skill | Qué hace |
 | --- | --- | --- |
@@ -102,7 +118,7 @@ La transcripción se ejecuta una sola vez, sobre los clips originales, *antes* d
 | | [`music-library`](skills/media/music-library) | Analiza tu propia carpeta de música: BPM, compases, secciones, sonoridad, encaje bajo la voz, finales reales y bucles sin cortes; asigna pistas a cada bloque de música y escribe los créditos |
 | Crear | [`vlog-director`](skills/media/vlog-director) | El editor: esquema, línea de tiempo con precisión de fotograma (cortes entre palabras, sin muletillas, B-roll sobre la voz, teaser), notas hasta bloquear la imagen y los cuatro controles |
 | | [`video-captions`](skills/media/video-captions) | Subtítulos de una línea a partir del montaje bloqueado, saltos de línea entre palabras y tus correcciones conservadas entre montajes; SRT |
-| | [`music-generate`](skills/media/music-generate) | Genera música instrumental en local con ACE-Step 1.5 (MIT) cuando la biblioteca no tiene nada que encaje; sin necesidad de créditos |
+| | [`music-generate`](skills/media/music-generate) | Genera música instrumental en local con ACE-Step 1.5 (MIT) cuando la biblioteca no tiene nada que encaje; sin necesidad de atribución |
 | | [`audio-master`](skills/media/audio-master) | Limpieza ligera de la voz, música atenuada 18 dB bajo la voz, ambiente en segundo plano y sonoridad de YouTube de −14 LUFS |
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | Tarjetas de lugar animadas (nombre más altitud o distancia a partir del GPX), renderizadas con transparencia mediante HyperFrames |
 | | [`video-route-map`](skills/media/video-route-map) | Animaciones de ruta sobre terreno 3D a partir de un GPX, una por etapa más una general, con contador en vivo de distancia y altitud |
@@ -110,29 +126,22 @@ La transcripción se ejecuta una sola vez, sobre los clips originales, *antes* d
 | | [`video-qc`](skills/media/video-qc) | Aceptación técnica: sonoridad, true peak, clipping, fotogramas negros o congelados, duración, longitud y velocidad de lectura de los subtítulos; no modifica nada |
 | | [`video-export-otio`](skills/media/video-export-otio) | `.otio` para DaVinci Resolve, `.fcpxml` para Final Cut Pro, `.xml` para Premiere Pro, con stems, J/L cuts, marcadores y SRT |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *Experimental:* escribe un borrador nuevo de CapCut para escritorio y nunca toca tus propios borradores |
-| Publicar | [`youtube-metadata`](skills/media/youtube-metadata) | Títulos candidatos, descripción con capítulos y créditos, etiquetas, categoría y ajustes a partir del vídeo terminado; primero pregunta quién debería encontrarlo, comprueba los límites de YouTube y espera tu OK |
-| | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 miniaturas que invitan al clic a partir de los mejores fotogramas reales: texto grande que complementa el título, legibilidad comprobada en móvil y barra lateral; recorte o retoque con IA opcional |
-| | [`video-localize`](skills/media/video-localize) | Sugiere idiomas según el vídeo y tu audiencia, y luego subtítulos traducidos (longitud de línea y velocidad de lectura por idioma), títulos, descripciones y texto de miniatura |
-| | [`youtube-publish`](skills/media/youtube-publish) | Escribe en tu vídeo de YouTube, vía la Data API, los metadatos aprobados, otros idiomas, la miniatura, las pistas de subtítulos y la lista; antes muestra cada llamada y su cuota, y solo envía cambios |
-| | [`youtube-analytics`](skills/media/youtube-analytics) | Lee YouTube Analytics (retención, fuentes, términos de búsqueda, países, CTR) y lleva cada caída de retención a la escena, el clip y las palabras; escribe un informe y guarda lecciones para el próximo vídeo |
+| Publicar | [`youtube-metadata`](skills/media/youtube-metadata) | Títulos candidatos, descripción con capítulos y créditos, etiquetas, categoría y ajustes a partir del vídeo terminado; comprueba los límites de YouTube y espera tu OK |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 miniaturas a partir de los mejores fotogramas reales del vídeo, texto grande que complementa el título y legibilidad comprobada en tamaño de móvil y de barra lateral |
+| | [`video-localize`](skills/media/video-localize) | Sugiere idiomas según el vídeo y tu audiencia, y luego traduce subtítulos, títulos, descripciones y texto de miniatura |
+| | [`youtube-publish`](skills/media/youtube-publish) | Escribe en tu vídeo de YouTube los metadatos aprobados, los idiomas, la miniatura, los subtítulos y la lista de reproducción; antes muestra cada llamada a la API y su cuota |
+| | [`youtube-analytics`](skills/media/youtube-analytics) | Lleva cada caída en la retención de audiencia a la escena, el clip y las palabras; guarda lecciones para el próximo vídeo |
 
-### 📈 Finanzas: investigación de inversión · [`skills/finance`](skills/finance)
+</details>
 
-| Skill | Qué hace |
-| --- | --- |
-| [`buyback-analyzer`](skills/finance/buyback-analyzer) | Rastrea SEC EDGAR en busca de nuevas recompras de acciones en EE. UU. (autorizaciones, ASR, ofertas públicas de adquisición), calcula su tamaño, comprueba si la empresa realmente comprará y si parece barata, y puntúa tanto el evento a corto plazo como el valor a largo plazo, con condiciones de entrada y salida |
-
-> ⚠️ Los skills de finanzas son solo para investigación y aprendizaje. Nada de lo que producen es asesoramiento de inversión.
-
-### 💬 Social: escribir para redes sociales · [`skills/social`](skills/social)
+## 🧰 También en este repositorio
 
 | Skill | Qué hace |
 | --- | --- |
-| [`threads-post-coach`](skills/social/threads-post-coach) | Revisa, reescribe y redacta publicaciones y respuestas de Threads a partir de lo que Meta explica sobre cómo Threads recomienda publicaciones: tu propia perspectiva, lo específico antes que lo genérico, respuestas que hacen avanzar la conversación y una etiqueta de tema adecuada; nunca inventa tus experiencias |
+| [`buyback-analyzer`](skills/finance/buyback-analyzer) | Rastrea SEC EDGAR en busca de nuevas recompras de acciones en EE. UU., calcula su tamaño, comprueba si la empresa realmente comprará y si parece barata, y puntúa el evento a corto plazo y el valor a largo plazo. *Solo para investigación, no es asesoramiento de inversión.* |
+| [`threads-post-coach`](skills/social/threads-post-coach) | Revisa, reescribe y redacta publicaciones y respuestas de Threads a partir de lo que la propia Meta explica sobre cómo Threads recomienda publicaciones. Nunca inventa tus experiencias. |
 
-### 💻 Desarrollo · [`skills/development`](skills/development)
-
-Próximamente: skills de revisión de código, refactorización, pruebas y flujo de trabajo con Git.
+Se instalan igual: `npx skills add nickhuangcyh/skills --skill buyback-analyzer`, o como el plugin `finance-skills` / `social-skills` de Claude Code.
 
 ## 🛠️ Requisitos
 
@@ -141,56 +150,30 @@ Próximamente: skills de revisión de código, refactorización, pruebas y flujo
 | Todo skill con scripts | [uv](https://docs.astral.sh/uv/) (los scripts siguen PEP 723 y traen sus propias dependencias) |
 | Skills de vídeo | [ffmpeg](https://ffmpeg.org/). En macOS usa `brew install ffmpeg-full` para grabar subtítulos, timecode y filtros HDR |
 | Tarjetas de lugar | Node.js ≥ 22.19 (HyperFrames se ejecuta con `npx`) |
-| Mapas de ruta | Una GPU con OpenGL 3.3 offscreen (cualquier Mac con Apple Silicon sirve) |
-| Generación de música | Apple Silicon o una GPU NVIDIA, unos 13 GB de disco para ACE-Step 1.5 |
+| Mapas de ruta | Una GPU con OpenGL 3.3 offscreen (cualquier Mac con Apple Silicon) |
+| Generación de música | Apple Silicon o una GPU NVIDIA, y unos 13 GB de disco para ACE-Step 1.5 |
 
-Cada skill tiene un `scripts/check_setup.py` que te dice exactamente qué falta. Un Apple Silicon con 16 GB de RAM es la base con la que están ajustados los skills de vídeo.
+Cada skill tiene un `scripts/check_setup.py` que te dice exactamente qué falta. Los skills de vídeo están ajustados para Apple Silicon con 16 GB de RAM.
 
-## 🗂️ Estructura del repositorio
+## ❓ Preguntas frecuentes
 
-```text
-skills/
-├── .claude-plugin/         marketplace.json: un plugin por categoría (los grupos de npx skills)
-├── skills/                 ← npx skills busca aquí: skills/<category>/<skill>/SKILL.md
-│   ├── media/              21 skills de edición de vídeo
-│   ├── finance/            investigación de inversión
-│   ├── social/             escritura para redes sociales
-│   └── development/        próximamente
-├── shared/
-│   ├── py/editkit/         Python compartido (rutas, cálculo de timeline, ffmpeg, locks…)
-│   └── schemas/            schemas JSON de cada archivo del espacio de trabajo .edit/
-├── tools/                  sync_shared.py · validate_skills.py
-└── tests/                  suite de pytest con fixtures de vídeo sintético
-```
+**¿Con qué agentes funciona?** Está hecho y probado con Claude Code, que montó el vídeo de arriba. Los skills siguen el formato abierto [Agent Skills](https://github.com/vercel-labs/skills), así que Cursor, Codex y otros agentes compatibles también pueden cargarlos.
 
-Cada carpeta de skill es autónoma: `SKILL.md`, `scripts/`, `references/`, `assets/`, más una copia de `shared/` generada por `tools/sync_shared.py`. El CI comprueba que las copias coincidan.
+**¿Es solo para vídeos de senderismo?** No. Sirve cualquier material en el que hables a cámara o muestres un lugar: viajes, vlogs, recorridos. Los mapas GPX y las tarjetas de lugar son extras opcionales.
 
-## 🤝 Añadir un skill
+**¿Se sube mi material a algún sitio?** No. El trabajo pesado se hace en local. El modelo de tu agente ve transcripciones y pequeñas hojas de contacto, no tus archivos de vídeo.
 
-1. Crea `skills/<category>/<skill-name>/` con letras minúsculas, dígitos y guiones. Los nombres deben ser únicos entre categorías.
-2. Añade un `SKILL.md` con frontmatter YAML. `name` debe coincidir con el nombre de la carpeta. `description` debe decir qué hace el skill y cuándo usarlo, porque así es como el agente decide si lo carga.
+**¿Necesito un Mac?** Los skills de vídeo están ajustados para Apple Silicon. La mayoría de los scripts funcionan en cualquier sitio donde funcionen uv y ffmpeg (el CI corre en Linux). Los mapas de ruta necesitan OpenGL 3.3, y la generación de música, Apple Silicon o una GPU NVIDIA.
 
-   ```markdown
-   ---
-   name: code-review
-   description: Qué hace este skill y en qué situaciones debe usarlo el agente.
-   ---
+**¿Puedo terminar la edición yo mismo?** Sí. Exporta a DaVinci Resolve, Final Cut Pro, Premiere Pro o CapCut en cualquier momento y sigue allí.
 
-   # Code Review
+## 💬 Comunidad
 
-   Instrucciones para el agente…
-   ```
+- 🎬 **¿Hiciste un vídeo con esto?** Compártelo en [Discussions](https://github.com/nickhuangcyh/skills/discussions). Me encantaría verlo.
+- ▶️ Más vídeos en [YouTube @nickhuangcyh](https://www.youtube.com/@nickhuangcyh)
+- 🧵 Detrás de cámaras en [Threads @nickhuangcyh](https://www.threads.com/@nickhuangcyh)
 
-3. Añádelo al `README.md` de la categoría.
-4. Añade su ruta bajo el plugin `<category>-skills` en `.claude-plugin/marketplace.json` (una categoría nueva lleva un plugin nuevo). Ese plugin es su grupo en `npx skills add`. Un skill olvidado aparece en "Other" y hace fallar `tests/test_repo.py`.
-5. Compruébalo en local:
-
-   ```bash
-   python3 tools/sync_shared.py --check
-   python3 tools/validate_skills.py
-   uv run --group dev pytest -q
-   npx skills add ./ --list
-   ```
+Las contribuciones son bienvenidas. Consulta [CONTRIBUTING.md](CONTRIBUTING.md) para ver la estructura del repositorio y cómo añadir un skill.
 
 ## 📄 Licencia
 
@@ -198,6 +181,6 @@ Cada carpeta de skill es autónoma: `SKILL.md`, `scripts/`, `references/`, `asse
 
 <div align="center">
 
-Si estos skills te ahorran una tarde de edición, una ⭐ ayuda a que otras personas los encuentren.
+Si estos skills te ahorran una tarde de edición, una ⭐ ayuda a que otros creadores los encuentren.
 
 </div>
