@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/project.schema.json",
+  "title": "project",
+  "description": "Brief and settings for one edit. Written by vlog-director (gate 0), read by everyone.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "brief": {
+      "type": "string",
+      "description": "One-line brief from the user: topic, mood, audience."
+    },
+    "title": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string",
+      "description": "Spoken language hint: 'auto' or a BCP-47 code (zh, en, ja ...).",
+      "default": "auto"
+    },
+    "caption_script": {
+      "type": "string",
+      "description": "Output script for Chinese captions.",
+      "enum": [
+        "zh-Hant",
+        "zh-Hans",
+        "none"
+      ],
+      "default": "zh-Hant"
+    },
+    "strategy": {
+      "enum": [
+        "auto",
+        "talk",
+        "visual"
+      ],
+      "default": "auto"
+    },
+    "target_duration": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Target output length in seconds."
+    },
+    "teaser": {
+      "type": "boolean",
+      "description": "Open the film with a ~10 s teaser of its best moments (vlog-director). Default true."
+    },
+    "glossary": {
+      "type": "array",
+      "description": "Proper nouns fed to the speech model as hints and used to fix captions.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "term"
+        ]
+      }
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "fps": {
+          "type": "number"
+        },
+        "loudness_lufs": {
+          "type": "number"
+        }
+      }
+    },
+    "style": {
+      "type": "object",
+      "description": "Brand look: fonts, colours, caption style name.",
+      "additionalProperties": true
+    },
+    "captions": {
+      "type": "object",
+      "description": "Caption rules (video-captions, video-qc). Defaults shown.",
+      "properties": {
+        "max_chars": {
+          "type": "integer",
+          "minimum": 4,
+          "default": 16,
+          "description": "Most characters on a caption line (CJK = 1, Latin letter or space = 0.5). One line per caption."
+        },
+        "punctuation": {
+          "enum": [
+            "space",
+            "full",
+            "none"
+          ],
+          "default": "space",
+          "description": "Chinese clause punctuation: 'space' = spaces instead of ，。 (keeps ？！), 'full' = full-width marks, 'none' = no marks. English keeps its own punctuation."
+        },
+        "cps_warn": {
+          "type": "number",
+          "minimum": 0,
+          "default": 9,
+          "description": "Reading speed (CJK characters per second) above which qc warns. Never shortens the text."
+        },
+        "drop_fillers": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "music": {
+      "type": "object",
+      "description": "Music (music-library, vlog-director, audio-master).",
+      "properties": {
+        "library": {
+          "type": "string",
+          "description": "Absolute path of the user's music library folder."
+        }
+      }
+    },
+    "channel": {
+      "type": "string",
+      "description": "Absolute path of the user's channel folder (channel.json, insights.md), shared by every video (youtube-metadata and the other publishing skills)."
+    }
+  },
+  "required": [
+    "version",
+    "brief"
+  ]
+}

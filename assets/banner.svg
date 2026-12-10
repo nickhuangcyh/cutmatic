@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-label="Nick's Agent Skills — agent skills that do real work">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1020"/>
+      <stop offset="0.55" stop-color="#16123a"/>
+      <stop offset="1" stop-color="#0d2a3a"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c7d2fe"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.85" cy="0.2" r="0.6">
+      <stop offset="0" stop-color="#7c3aed" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#7c3aed" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="400" fill="url(#bg)"/>
+  <rect width="1280" height="400" fill="url(#glow)"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="72" y="150" font-size="64" font-weight="800" fill="url(#title)" letter-spacing="-1">Nick's Agent Skills</text>
+    <text x="74" y="198" font-size="26" fill="#a5b4fc">Say what you want. The agent edits the vlog,</text>
+    <text x="74" y="232" font-size="26" fill="#a5b4fc">mixes the sound, does the research.</text>
+
+    <g font-size="20" font-weight="600">
+      <rect x="72" y="262" width="250" height="44" rx="22" fill="#f43f5e" fill-opacity="0.15" stroke="#f43f5e" stroke-opacity="0.6"/>
+      <text x="197" y="291" fill="#fecdd3" text-anchor="middle">Automated video editing</text>
+      <rect x="338" y="262" width="210" height="44" rx="22" fill="#22c55e" fill-opacity="0.15" stroke="#22c55e" stroke-opacity="0.6"/>
+      <text x="443" y="291" fill="#bbf7d0" text-anchor="middle">Investment research</text>
+      <rect x="564" y="262" width="160" height="44" rx="22" fill="#38bdf8" fill-opacity="0.15" stroke="#38bdf8" stroke-opacity="0.6"/>
+      <text x="644" y="291" fill="#bae6fd" text-anchor="middle">Development</text>
+    </g>
+    <text x="74" y="350" font-size="18" fill="#94a3b8">Claude Code · Cursor · Codex · any Agent Skills tool  —  npx skills add nickhuangcyh/skills</text>
+  </g>
+
+  <!-- a small editing timeline -->
+  <g transform="translate(820,92)">
+    <rect x="0" y="0" width="400" height="216" rx="14" fill="#0b1224" fill-opacity="0.75" stroke="#334155"/>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#64748b">
+      <text x="14" y="44">V2</text><text x="14" y="84">V1</text><text x="14" y="124">A1</text><text x="14" y="164">A2</text>
+    </g>
+    <line x1="44" y1="20" x2="388" y2="20" stroke="#1e293b"/>
+    <g fill-opacity="0.9">
+      <rect x="120" y="30" width="70" height="22" rx="4" fill="#a78bfa"/>
+      <rect x="250" y="30" width="90" height="22" rx="4" fill="#a78bfa"/>
+      <rect x="44" y="70" width="96" height="22" rx="4" fill="#f43f5e"/>
+      <rect x="142" y="70" width="64" height="22" rx="4" fill="#fb7185"/>
+      <rect x="208" y="70" width="110" height="22" rx="4" fill="#f43f5e"/>
+      <rect x="320" y="70" width="68" height="22" rx="4" fill="#fb7185"/>
+      <rect x="44" y="110" width="344" height="22" rx="4" fill="#22c55e" fill-opacity="0.75"/>
+      <rect x="44" y="150" width="160" height="22" rx="4" fill="#38bdf8" fill-opacity="0.8"/>
+      <rect x="206" y="150" width="182" height="22" rx="4" fill="#0ea5e9" fill-opacity="0.8"/>
+    </g>
+    <path d="M44 128 Q 90 116 130 124 T 220 120 T 300 126 T 388 118" stroke="#0b1224" stroke-width="2" fill="none" opacity="0.6"/>
+    <line x1="236" y1="22" x2="236" y2="182" stroke="#fde047" stroke-width="2"/>
+    <polygon points="230,18 242,18 236,26" fill="#fde047"/>
+    <g font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="12" fill="#cbd5e1">
+      <text x="44" y="202">outline</text><text x="128" y="202">rough cut</text><text x="222" y="202">captions</text><text x="318" y="202">final</text>
+    </g>
+  </g>
+</svg>

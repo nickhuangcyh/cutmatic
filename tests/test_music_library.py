@@ -112,6 +112,11 @@ def test_a_short_teaser_block_gets_the_track_at_full_tilt_not_its_dying_chord(an
     assert fit._energy(analysed, a, b) > fit._energy(analysed, analysed["duration"] - 4.3, analysed["duration"]) + 3
 
 
+def test_a_short_last_block_ends_on_the_tracks_own_ending(analysed):
+    p = fit.plan(analysed, 4.3, last=True)                        # the video's last block: no excerpt
+    assert p["how"] == "tail" and p["spans"][0][1] > analysed["duration"] - 0.5   # to its last sound
+
+
 def _write_wav(path, y, sr=SR):
     path.parent.mkdir(parents=True, exist_ok=True)
     pcm = (np.clip(y, -1, 1) * 32767).astype("<i2")

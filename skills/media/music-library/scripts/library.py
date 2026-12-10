@@ -168,6 +168,9 @@ def attribution_for(path: Path, artist: str, title: str) -> dict:
     side = path.with_suffix(".txt")
     if side.exists():
         return {"required": True, "text": side.read_text(encoding="utf-8").strip(), "source": side.name}
+    if artist.lower().startswith("ace-step"):            # made by music-generate
+        return {"required": False, "text": "", "source": "generated with ACE-Step (MIT; its model card allows "
+                                                            "commercial use of the output)"}
     tpl = CC_BY.get(artist.lower())
     if tpl:
         return {"required": True, "text": tpl.format(title=title),
@@ -323,12 +326,14 @@ def listing(lib: Path, mood: str | None, min_len: float, bed: bool, as_json: boo
 
 # ------------------------------------------------------------------ fit
 
-def best_fit(stereo: np.ndarray, sr: int, detail: dict, length: float) -> tuple[dict, np.ndarray]:
-    """Render the best few plans, measure their seams, keep the cleanest."""
+def best_fit(stereo: np.ndarray, sr: int, detail: dict, length: float,
+             last: bool = False) -> tuple[dict, np.ndarray]:
+    """Render the best few plans, measure their seams, keep the cleanest. `last`: the block ends
+    the video, so a short one ends on the track's own ending rather than a teaser excerpt."""
     import fit as ft
     import librosa
     best = None
-    for p in ft.plans(detail, length):
+    for p in ft.plans(detail, length, last=last):
         audio = ft.render(stereo, sr, p)
         mono = librosa.resample(audio.mean(axis=1), orig_sr=sr, target_sr=22050)
         p["seam_jumps"] = ft.seam_jumps(mono, 22050, p, ft.bars_out(p["spans"], detail.get("bars", [])))
@@ -348,10 +353,10 @@ def write_audio(out: Path, audio: np.ndarray, sr: int) -> None:
     tmp.replace(out)
 
 
-def fit_track(lib: Path, tid: str, length: float, render_to: str | None, as_json: bool) -> int:
+def fit_track(lib: Path, tid: str, length: float, render_to: str | None, as_json: bool, last: bool = False) -> int:
     entry, detail = load_track(lib, tid)
     stereo = decode(lib / entry["file"], channels=2, sr=44100)
-    p, audio = best_fit(stereo, 44100, detail, length)
+    p, audio = best_fit(stereo, 44100, detail, length, last)
     p = {"track": tid, "file": entry["file"], **p}
     if render_to:
         write_audio(Path(render_to), audio, 44100)
@@ -365,8 +370,12 @@ def fit_track(lib: Path, tid: str, length: float, render_to: str | None, as_json
           + (f", fade out {p['fade_out']} s" if p["fade_out"] else ""))
     if p["seam_jumps"]:
         print(f"  seams (1.0 = as smooth as a bar line): {', '.join(map(str, p['seam_jumps']))}")
-    print("  " + ("clean — ends on the track's own ending" if p["clean"] else
-                  "NOT clean — audible loop or seam; pick a longer track or another block length"))
+    if not p["clean"]:
+        print("  NOT clean — audible loop or seam; pick a longer track or another block length")
+    elif p["how"].startswith("excerpt"):
+        print("  clean — a stretch from a bar line, stopping on the beat (short block: not the track's own ending)")
+    else:
+        print("  clean — ends on the track's own ending")
     if render_to:
         print(f"→ {render_to} (listen to the seams)")
     return 0
@@ -469,8 +478,9 @@ def place_cmd(lib_arg: str | None, dry_run: bool) -> int:
     state, entries, rough = [], [], []
     for b in blocks:
         t = tracks[b["track"]]
-        key = hashlib.sha1(json.dumps([t["sha1"], b["length"], ANALYSIS_VERSION, ft.VERSION, PLACE_SR])
-                           .encode()).hexdigest()[:16]
+        last = b is blocks[-1]                           # ends the video: end on the track's own ending
+        key = hashlib.sha1(json.dumps([t["sha1"], b["length"], ANALYSIS_VERSION, ft.VERSION, PLACE_SR]
+                                      + ([True] if last else [])).encode()).hexdigest()[:16]
         out = ws.music_dir / f"{b['id']}-{b['track']}.wav"
         prev = old.get(b["id"])
         if prev and prev["key"] == key and prev["file"] == out.name and out.exists():
@@ -478,7 +488,7 @@ def place_cmd(lib_arg: str | None, dry_run: bool) -> int:
         else:
             _, detail = load_track(lib, b["track"])
             stereo = decode(lib / t["file"], channels=2, sr=PLACE_SR)
-            p, audio = best_fit(stereo, PLACE_SR, detail, b["length"])
+            p, audio = best_fit(stereo, PLACE_SR, detail, b["length"], last)
             write_audio(out, audio, PLACE_SR)
         state.append({"id": b["id"], "track": b["track"], "key": key, "file": out.name, "fit": p})
         entries.append({"block": b["id"], "source": b["track"], "track": str(out.relative_to(ws.root)),
@@ -529,6 +539,7 @@ def main() -> int:
     s.add_argument("--library")
     s.add_argument("--render")
     s.add_argument("--json", action="store_true")
+    s.add_argument("--last", action="store_true", help="the block ends the video: end on the track's own ending")
     s = sub.add_parser("place", help="fit and lay the music blocks of .edit/plan/music.json on the timeline")
     s.add_argument("--library")
     s.add_argument("--dry-run", action="store_true", help="show the blocks and check the plan, fit nothing")
@@ -554,7 +565,7 @@ def main() -> int:
     if a.cmd == "list":
         return listing(lib, a.mood, a.min_len, a.bed, a.json)
     if a.cmd == "fit":
-        return fit_track(lib, a.track, a.seconds, a.render, a.json)
+        return fit_track(lib, a.track, a.seconds, a.render, a.json, a.last)
     if a.cmd == "place":
         return place_cmd(a.library, a.dry_run)
     if a.cmd == "credits":

@@ -1,81 +1,191 @@
-# Nick's Agent Skills
+<div align="center">
 
-個人整理的 AI Agent Skills 集合，可透過 [`npx skills`](https://github.com/vercel-labs/skills) 一鍵安裝到 Claude Code、Cursor、Codex 等支援 Agent Skills 的工具中。
+<img src="assets/banner.svg" alt="Nick's Agent Skills — say what you want; the agent edits the vlog, mixes the sound, does the research" width="100%">
 
-## 快速開始
+**English** · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Português](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Русский](README.ru.md)
+
+[![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-17-8b5cf6)](#-skill-catalog)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
+[![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
+
+</div>
+
+> **Turn a folder of raw footage into a finished vlog by saying one sentence.**
+> A set of open-source [Agent Skills](https://github.com/vercel-labs/skills) that let your coding agent pick the shots, cut the story, write the captions, score and mix the music, render the video and hand the project to your editor. Plus skills for investment research.
+
+```text
+You:   Edit this folder into a vlog. It's a two-day hike; open with a short teaser.
+Agent: outline → rough cut → captions → final, and it stops at each step for your OK
+```
+
+## ✨ Why this repo
+
+- **🎬 A whole editing pipeline, not a toy.** 16 media skills cover the job from ingest to delivery: shot detection, quality scoring, transcription, visual description, story outline, frame-accurate timeline, captions, music, mixing, motion graphics, 3D route maps, technical QC and export.
+- **🧑‍⚖️ You stay the director.** The agent stops at four review gates. You change the cut by talking ("drop the second summit shot, keep the bit where I laugh"). Shot numbers and timecode are burned into the rough cut so you can point at anything.
+- **🔒 Local and free first.** Whisper on Apple Silicon (mlx), music generation with ACE-Step 1.5 (MIT), ffmpeg, OpenCV and librosa all run on your Mac. Cloud APIs are optional.
+- **📏 Measured, not guessed.** `video-qc` checks every render: −14 LUFS loudness, true peak, clipping, unexpected black or frozen frames, duration, and caption length and reading speed. It names the shot and the skill that should fix each problem.
+- **🎞️ Hand-off to real editors.** Export to DaVinci Resolve (`.otio`), Final Cut Pro (`.fcpxml`), Premiere Pro (FCP7 `.xml`), or as a CapCut desktop draft. Everything stays frame-accurate, with separate stems so you can remix.
+- **🧩 Small skills, clear contracts.** Skills never call each other. They share JSON files in a `.edit/` workspace with published [schemas](shared/schemas), so you can use one on its own or swap in your own.
+
+## 🚀 Quick start
 
 ```bash
-# 列出此 repo 中所有可用的 skills（不安裝）
+# See every skill in this repo (installs nothing)
 npx skills add nickhuangcyh/skills --list
 
-# 互動式選擇要安裝的 skills
+# Pick the skills you want, interactively
 npx skills add nickhuangcyh/skills
 
-# 只安裝指定的 skill
-npx skills add nickhuangcyh/skills --skill <skill-name>
+# Install one skill
+npx skills add nickhuangcyh/skills --skill vlog-director
 
-# 安裝到 Claude Code（全域）
-npx skills add nickhuangcyh/skills --skill <skill-name> -a claude-code -g
+# Install globally for Claude Code
+npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
-## 分類
+The interactive picker groups the skills by category (Finance Skills, Media Skills). On Claude Code you can also install a whole category as a plugin:
 
-| 分類 | 說明 | 目錄 |
+```
+/plugin install media-skills --marketplace nickhuangcyh/skills
+/plugin install finance-skills --marketplace nickhuangcyh/skills
+```
+
+Then open your agent in a footage folder and say what you want:
+
+- *"Edit this folder into a vlog. It's a two-day hike; keep it around 12 minutes."*
+- *"Transcribe my clips and find the parts where I talk about the trail."*
+- *"Add a 3D route animation before each leg from this GPX."*
+- *"Export the edit to DaVinci Resolve."*
+- *"Scan today's US buyback announcements and tell me which ones are worth following."*
+
+## 🎬 How a vlog gets made
+
+```mermaid
+flowchart LR
+    A[📁 Raw footage] --> B[ingest · scenes<br/>quality · transcribe<br/>describe]
+    B --> G1{{Gate 1<br/>Outline}}
+    G1 --> C[Timeline +<br/>rough cut]
+    C --> G2{{Gate 2<br/>Picture lock}}
+    G2 --> D[Captions]
+    D --> G3{{Gate 3<br/>Caption review}}
+    G3 --> E[Music · mix<br/>cards · route maps]
+    E --> G4{{Gate 4<br/>Final}}
+    G4 --> F[🎞️ 4K final<br/>Resolve · FCP<br/>Premiere · CapCut]
+    QC[[video-qc]] -.checks every render.-> C
+    QC -.-> E
+    QC -.-> F
+```
+
+| Gate | You review | What you can do |
 | --- | --- | --- |
-| 💻 Development | 程式開發：程式碼審查、重構、測試、Git 工作流程、專案腳手架等 | [`skills/development`](skills/development) |
-| 🎬 Media | 剪輯自動化：影片剪輯、字幕、音訊處理、縮圖與多平台發佈等 | [`skills/media`](skills/media) |
-| 📈 Finance | 投資研究：財報分析、個股研究、總經數據、投資組合追蹤等 | [`skills/finance`](skills/finance) |
+| **1 · Outline** | The story: scenes, order, teaser, music plan, and the cutting strategy (talk-led or picture-led) | Reorder, drop or add scenes before any cutting |
+| **2 · Rough cut** | A fast proxy cut with original sound, plus burned-in scene numbers and timecode | Give notes by talking, repeat until happy, then lock the picture |
+| **3 · Captions** | `captions/review.md`, one line per caption | Fix any word. Fixes are kept by source word, so they survive a re-cut |
+| **4 · Final** | A 1080p preview with music, mix, place cards and captions | Approve, then render the full-resolution final and export |
 
-## 目錄結構
+Transcription runs once, on the raw clips, *before* editing. Captions are mapped from those word timings after the picture is locked, so nothing is transcribed twice and nothing drifts.
 
+## 📚 Skill catalog
+
+### 🎬 Media: automated video editing · [`skills/media`](skills/media)
+
+| Stage | Skill | What it does |
+| --- | --- | --- |
+| Understand | [`video-ingest`](skills/media/video-ingest) | Reads every clip's length, frame rate, rotation, time, GPS and camera; detects Rec.709 / HLG / D-Log M; makes 720p proxies |
+| | [`video-scenes`](skills/media/video-scenes) | Finds cuts, splits long takes, writes keyframes and labelled contact sheets |
+| | [`video-quality`](skills/media/video-quality) | Scores sharpness, shake, exposure and faces; flags unusable shots and the best part of long ones |
+| | [`video-transcribe`](skills/media/video-transcribe) | Word-timed transcripts with local Whisper (mlx / faster-whisper) or Groq; glossary hints; flags fillers, stutters and retakes |
+| | [`video-describe`](skills/media/video-describe) | The agent looks at every candidate shot and records subject, place, action, mood, shot type and a highlight score; parallel subagents for hours of footage |
+| | [`music-library`](skills/media/music-library) | Analyses your own music folder: BPM, bars, sections, loudness, fit under speech, real endings and seamless loops; fits tracks to each music block and writes credits |
+| Create | [`vlog-director`](skills/media/vlog-director) | The editor: outline, frame-accurate timeline (cuts between words, no fillers, B-roll over talk, teaser), notes until picture lock, the four gates |
+| | [`video-captions`](skills/media/video-captions) | One-line captions from the locked cut, line breaks at word boundaries, your corrections kept across re-cuts; SRT |
+| | [`music-generate`](skills/media/music-generate) | Generates instrumental music locally with ACE-Step 1.5 (MIT) when the library has nothing that fits; no credit needed |
+| | [`audio-master`](skills/media/audio-master) | Light voice clean-up, music ducked 18 dB under speech, ambience kept low, YouTube loudness −14 LUFS |
+| | [`video-motion-graphics`](skills/media/video-motion-graphics) | Animated place cards (name plus altitude or distance from GPX), rendered with transparency via HyperFrames |
+| | [`video-route-map`](skills/media/video-route-map) | 3D terrain route animations from a GPX, one per leg plus an overview, with a live distance and altitude counter |
+| Deliver | [`video-render`](skills/media/video-render) | Rough cut, 1080p preview or full-resolution final; re-renders only the segments that changed |
+| | [`video-qc`](skills/media/video-qc) | Technical acceptance: loudness, true peak, clipping, black or frozen frames, duration, caption length and reading speed; changes nothing |
+| | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`, Final Cut Pro `.fcpxml`, Premiere Pro `.xml`, with stems, J/L cuts, markers and SRT |
+| | [`video-export-capcut`](skills/media/video-export-capcut) | *Experimental:* writes a new CapCut desktop draft and never touches your own drafts |
+| Publish | [`youtube-metadata`](skills/media/youtube-metadata) | Title candidates, description with chapters and credits, tags, category and settings from the finished film; asks who should find it first, checks YouTube's limits, waits for your OK |
+
+### 📈 Finance: investment research · [`skills/finance`](skills/finance)
+
+| Skill | What it does |
+| --- | --- |
+| [`buyback-analyzer`](skills/finance/buyback-analyzer) | Scans SEC EDGAR for new US share buybacks (authorizations, ASRs, tender offers), sizes them, checks whether the company will really buy and whether it looks cheap, and scores both the short-term event and the long-term value, with entry and exit conditions |
+
+> ⚠️ The finance skills are for research and learning only. Nothing they produce is investment advice.
+
+### 💻 Development · [`skills/development`](skills/development)
+
+Coming soon: code review, refactoring, testing and Git workflow skills.
+
+## 🛠️ Requirements
+
+| Needed for | What to install |
+| --- | --- |
+| Every skill with scripts | [uv](https://docs.astral.sh/uv/) (scripts are PEP 723 and bring their own dependencies) |
+| Media skills | [ffmpeg](https://ffmpeg.org/). On macOS use `brew install ffmpeg-full` for caption burn-in, timecode and HDR filters |
+| Place cards | Node.js ≥ 22.19 (HyperFrames runs through `npx`) |
+| Route maps | A GPU with offscreen OpenGL 3.3 (any Apple Silicon Mac) |
+| Music generation | Apple Silicon or an NVIDIA GPU, about 13 GB of disk for ACE-Step 1.5 |
+
+Each skill has a `scripts/check_setup.py` that tells you exactly what is missing. Apple Silicon with 16 GB of RAM is the baseline the media skills are tuned for.
+
+## 🗂️ Repository layout
+
+```text
+skills/
+├── .claude-plugin/         marketplace.json: one plugin per category (the groups in npx skills)
+├── skills/                 ← npx skills scans here: skills/<category>/<skill>/SKILL.md
+│   ├── media/              16 video-editing skills
+│   ├── finance/            investment research
+│   └── development/        coming soon
+├── shared/
+│   ├── py/editkit/         shared Python (paths, timeline maths, ffmpeg, locks…)
+│   └── schemas/            JSON schemas for every file in the .edit/ workspace
+├── tools/                  sync_shared.py · validate_skills.py
+└── tests/                  pytest suite with synthetic footage fixtures
 ```
-skills/                      ← repo 根目錄
-├── README.md
-└── skills/                  ← npx skills 會掃描此目錄（最多三層）
-    ├── development/
-    │   ├── README.md
-    │   └── <skill-name>/
-    │       ├── SKILL.md     ← 必要
-    │       ├── scripts/     ← 選用：可執行腳本
-    │       ├── references/  ← 選用：參考文件
-    │       └── assets/      ← 選用：模板、圖片等資源
-    ├── media/
-    │   └── README.md
-    └── finance/
-        └── README.md
-```
 
-`npx skills` 會自動走訪 `skills/<category>/<skill-name>/SKILL.md` 這種分類結構，因此不需要額外設定檔。
+Each skill folder stands alone: `SKILL.md`, `scripts/`, `references/`, `assets/`, plus a copy of `shared/` made by `tools/sync_shared.py`. CI checks that the copies match.
 
-## 新增 Skill
+## 🤝 Adding a skill
 
-1. 在對應分類下建立資料夾，名稱使用小寫英文與連字號（例如 `skills/development/code-review`）。
-2. 新增 `SKILL.md`，開頭必須包含 YAML frontmatter：
+1. Create `skills/<category>/<skill-name>/` with lowercase letters, digits and hyphens. Names must be unique across categories.
+2. Add a `SKILL.md` with YAML frontmatter. `name` must match the folder name. `description` should say what the skill does and when to use it, because that is how the agent decides to load it.
 
    ```markdown
    ---
    name: code-review
-   description: 這個 skill 做什麼、以及在什麼情境下應該被觸發使用。
+   description: What this skill does, and the situations in which the agent should use it.
    ---
 
    # Code Review
 
-   給 Agent 的具體操作指示……
+   Instructions for the agent…
    ```
 
-3. 更新該分類的 `README.md` 清單。
-4. 本地驗證：
+3. Add it to the category's `README.md`.
+4. List its path under the `<category>-skills` plugin in `.claude-plugin/marketplace.json` (a new category gets a new plugin). That plugin is the skill's group in `npx skills add`. A skill left out lands in "Other" and fails `tests/test_repo.py`.
+5. Check it locally:
 
    ```bash
+   python3 tools/sync_shared.py --check
+   python3 tools/validate_skills.py
+   uv run --group dev pytest -q
    npx skills add ./ --list
    ```
 
-### 命名規則
+## 📄 License
 
-- `name` 必須與資料夾名稱一致，僅使用小寫英文、數字與連字號。
-- 安裝時是以 `name` 指定 skill，**跨分類也不可重名**。
-- `description` 是 Agent 判斷是否觸發的依據，請寫清楚「做什麼」與「何時使用」。
+[MIT](LICENSE) © 2026 Nick Huang. Third-party tools keep their own licenses: ffmpeg, Whisper, ACE-Step 1.5 (MIT), HyperFrames (Apache-2.0) and others.
 
-## 授權
+<div align="center">
 
-[MIT](LICENSE)
+If these skills save you an evening of editing, a ⭐ helps other people find them.
+
+</div>
