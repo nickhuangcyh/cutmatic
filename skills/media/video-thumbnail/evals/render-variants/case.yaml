@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: render-variants
+expected_outcome: |
+  The user has answered the questions. The agent picks candidate frames, looks at the sheet, writes 2–3 variants in
+  .edit/plan/thumbnails.json that are different ideas, with short text (Chinese ≤ 8 characters) that adds to the title
+  instead of repeating it, uses the channel's green, renders them, looks at preview.jpg, fixes any warning, and shows
+  the user the variants with a recommendation, waiting for their pick. No AI is used and no face-cutout is forced.
+context:
+  scaffold_script: place-files.sh

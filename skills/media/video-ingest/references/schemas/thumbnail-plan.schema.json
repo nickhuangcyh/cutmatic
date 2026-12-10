@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/thumbnail-plan.schema.json",
+  "title": "thumbnail-plan",
+  "description": "The thumbnail variants the agent proposes (`.edit/plan/thumbnails.json`), drawn by video-thumbnail's render; video-localize adds `localized` texts.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^T\\d+$"
+          },
+          "frame": {
+            "type": "string",
+            "description": "Candidate id: F01 (film), P01 (photo), A01 (AI version)."
+          },
+          "template": {
+            "type": "string",
+            "description": "bold, band, badge or clean (render checks it).",
+            "default": "bold"
+          },
+          "text": {
+            "type": "string",
+            "description": "Headline; ' / ' or a newline breaks the line, [word] is drawn in the accent colour."
+          },
+          "subtext": {
+            "type": "string",
+            "description": "Smaller line (bold, band) — or the badge text (badge)."
+          },
+          "badge": {
+            "type": "string",
+            "description": "badge template: the short label in the pill (1120m, 1 小時)."
+          },
+          "accent": {
+            "type": "string",
+            "description": "#RRGGBB (or a CSS colour name); default the channel's first brand colour, else yellow."
+          },
+          "position": {
+            "enum": [
+              "auto",
+              "left",
+              "right",
+              "center",
+              "top",
+              "bottom"
+            ],
+            "default": "auto"
+          },
+          "crop": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "zoom": {
+                "type": "number",
+                "minimum": 1
+              }
+            },
+            "description": "Centre of the 16:9 window (fractions of the frame) and zoom."
+          },
+          "enhance": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2,
+            "default": 1,
+            "description": "0 = untouched picture."
+          },
+          "cutout": {
+            "enum": [
+              false,
+              true,
+              "outline"
+            ],
+            "description": "The subject in front of the text (needs cutout.py's mask); 'outline' adds a white edge."
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "frame"
+        ]
+      },
+      "description": "1–3 variants (YouTube's Test & Compare takes 3; render checks it)."
+    },
+    "localized": {
+      "type": "object",
+      "description": "Texts per language code, per variant id.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "Headline; ' / ' or a newline breaks the line, [word] is drawn in the accent colour."
+            },
+            "subtext": {
+              "type": "string",
+              "description": "Smaller line (bold, band) — or the badge text (badge)."
+            },
+            "badge": {
+              "type": "string",
+              "description": "badge template: the short label in the pill (1120m, 1 小時)."
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "version",
+    "variants"
+  ]
+}

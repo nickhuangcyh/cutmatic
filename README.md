@@ -110,6 +110,7 @@ Transcription runs once, on the raw clips, *before* editing. Captions are mapped
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`, Final Cut Pro `.fcpxml`, Premiere Pro `.xml`, with stems, J/L cuts, markers and SRT |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *Experimental:* writes a new CapCut desktop draft and never touches your own drafts |
 | Publish | [`youtube-metadata`](skills/media/youtube-metadata) | Title candidates, description with chapters and credits, tags, category and settings from the finished film; asks who should find it first, checks YouTube's limits, waits for your OK |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 click-worthy thumbnails from the film's strongest real frames: big text that complements the title, legibility checked at phone and sidebar size; optional cut-out or AI touch-up |
 
 ### 📈 Finance: investment research · [`skills/finance`](skills/finance)
 

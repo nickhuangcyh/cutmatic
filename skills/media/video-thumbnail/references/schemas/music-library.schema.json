@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/music-library.schema.json",
+  "title": "music-library",
+  "description": "A music library's catalogue (`<library>/.library/index.json`), shared by every project. Written by music-library; per-track beats, bars, sections and loop points are in `.library/tracks/<id>.json`.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "library": {
+      "type": "string",
+      "description": "Absolute path of the library folder when scanned."
+    },
+    "scanned_at": {
+      "type": "string"
+    },
+    "tracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[^/\\s]+$",
+            "description": "Stable, readable id (slug of artist + title)."
+          },
+          "file": {
+            "type": "string",
+            "description": "Path relative to the library."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every copy of this exact file (one per mood folder)."
+          },
+          "sha1": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "music",
+              "sfx"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "folders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "moods": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "calm",
+                "bright",
+                "happy",
+                "inspirational",
+                "dramatic",
+                "funky",
+                "dark",
+                "sad",
+                "romantic",
+                "angry"
+              ]
+            },
+            "description": "The user's labels, from the mood folders."
+          },
+          "duration": {
+            "type": "number"
+          },
+          "bpm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "meter": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "loudness_lufs": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "peak_db": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "dynamics_db": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Loudness range across bars (p90 - p10)."
+          },
+          "speech_band_share": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Share of energy in 300-3400 Hz, where a voice is."
+          },
+          "percussive_share": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "onsets_per_s": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "talk_bed": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "How well it sits under talking."
+          },
+          "intro_end": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ending": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "ending",
+                  "fade",
+                  "cut",
+                  "unknown"
+                ]
+              },
+              "start": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "last_sound": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          },
+          "sections": {
+            "type": "string",
+            "description": "Section letters in order, repeats share a letter (e.g. ABAB C)."
+          },
+          "loops": {
+            "type": "integer",
+            "description": "Clean loop / skip points found."
+          },
+          "attribution": {
+            "type": "object",
+            "properties": {
+              "required": {
+                "type": "boolean"
+              },
+              "text": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "required"
+            ]
+          },
+          "analysis_version": {
+            "type": "integer"
+          },
+          "analyzed_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "file",
+          "sha1",
+          "kind",
+          "duration",
+          "moods",
+          "attribution"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "tracks"
+  ]
+}

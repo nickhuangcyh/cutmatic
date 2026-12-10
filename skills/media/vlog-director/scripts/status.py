@@ -58,6 +58,25 @@ def _publishing(ws: Workspace, tl: dict | None) -> None:
                  "checked, waiting for the user's OK" if c else "draft")
         langs = ", ".join(sorted(c.get("localizations") or {})) if c else ""
         print(f"22. YouTube metadata (youtube-metadata, optional): {state}" + (f"; also in {langs}" if langs else ""))
+    th = load(ws.publish_dir / "thumbnails" / "thumbnails.json")
+    if th:
+        main_ = sorted({r["id"] for r in th.get("rendered", []) if not r.get("lang")})
+        langs = sorted({r["lang"] for r in th.get("rendered", []) if r.get("lang")})
+        rev = (tl or {}).get("revision")
+        used = {r["frame"] for r in th.get("rendered", [])}
+        frames = [c for c in th.get("candidates", []) if c.get("origin") == "film" and (c["id"] in used or not used)]
+        old = sorted({c.get("timeline_revision", th.get("timeline_revision")) for c in frames} - {None, rev}) \
+            if rev is not None else []
+        when = old[0] if old else None
+        state = (f"{len(main_)} rendered ({', '.join(main_)})" if main_ else
+                 f"{len(th.get('candidates', []))} candidate frames, no variant rendered")
+        if th.get("chosen"):
+            state += f", chosen {', '.join(th['chosen'])}"
+        if langs:
+            state += f"; also in {', '.join(langs)}"
+        if when is not None:
+            state += f" — frames are from revision {when}, the cut is now {rev}: check they are still in the film"
+        print(f"23. thumbnails (video-thumbnail, optional): {state}")
 
 
 def main() -> int:

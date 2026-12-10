@@ -1,0 +1,412 @@
+"""video-thumbnail: frame picking (ranges clear of cards and transitions), the templates, the
+legibility checks, render / localized render / choose on a synthetic workspace. Grabbing frames
+from a render needs ffmpeg; that part is skipped without it."""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+REPO = Path(__file__).resolve().parent.parent
+SKILL = REPO / "skills" / "media" / "video-thumbnail"
+SCRIPTS = SKILL / "scripts"
+sys.path[:0] = [str(SCRIPTS), str(REPO / "shared" / "py")]
+PIL = pytest.importorskip("PIL")
+from PIL import Image  # noqa: E402
+
+T = pytest.importorskip("thumbs")
+thumbnail = pytest.importorskip("thumbnail")
+from editkit import ffmpeg, timemap  # noqa: E402
+from editkit.paths import Workspace  # noqa: E402
+
+needs_ffmpeg = pytest.mark.skipif(ffmpeg.find("ffmpeg") is None, reason="ffmpeg not installed")
+needs_font = pytest.mark.skipif(T.font_for("zh") is None, reason="no CJK font on this machine")
+
+
+def W(p, data):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
+def picture(w=1920, h=1080, seed=0):
+    """A frame with a busy left half (texture) and a calm right half (sky)."""
+    rng = np.random.default_rng(seed)
+    a = np.zeros((h, w, 3), dtype=np.uint8)
+    a[:, : w // 2] = rng.integers(0, 255, (h, w // 2, 3), dtype=np.uint8)
+    a[:, w // 2:] = (60, 120, 200)
+    return Image.fromarray(a)
+
+
+@pytest.fixture
+def ws(tmp_path):
+    root = tmp_path / "trip"
+    e = root / ".edit"
+    W(e / "timeline.json", {"version": 1, "revision": 2, "settings": {"width": 1920, "height": 1080, "fps": 30},
+                            "lock": {"picture": True, "captions": True},
+                            "scenes": [{"id": "S01", "title": "出發"}, {"id": "S02", "title": "山頂"}],
+                            "clips": [
+                                {"id": "c1", "scene": "S01", "media": "A", "in": 0, "out": 10, "shot": "A:s1"},
+                                {"id": "c2", "scene": "S02", "media": "B", "in": 0, "out": 10, "shot": "B:s1",
+                                 "transition_in": {"type": "xfade", "duration": 1.0}},
+                                {"id": "c3", "track": "overlay", "scene": "S01", "media": "B", "in": 20, "out": 23,
+                                 "at": 2, "shot": "B:s2"}],
+                            "overlays": [{"id": "P1", "scene": "S02", "template": "place", "at": 11, "duration": 4,
+                                          "params": {"title": "七星山主峰"}}]})
+    W(e / "analysis" / "A" / "describe.json", {"version": 1, "media": "A", "shots": [
+        {"shot": "A:s1", "summary": "出發自拍", "highlight": 0.6, "shot_type": "selfie"}]})
+    W(e / "analysis" / "A" / "quality.json", {"version": 1, "media": "A", "shots": [
+        {"shot": "A:s1", "score": 0.9, "usable": True, "faces": 1}]})
+    W(e / "analysis" / "B" / "describe.json", {"version": 1, "media": "B", "shots": [
+        {"shot": "B:s1", "summary": "山頂標示", "highlight": 0.9, "shot_type": "medium"},
+        {"shot": "B:s2", "summary": "步道", "highlight": 0.2}]})
+    W(e / "publish" / "metadata.json", {"version": 1, "title": "七星山小油坑登山｜一小時攻頂",
+                                        "localizations": {"en": {"title": "Mt. Qixing in one hour"}}})
+    return Workspace(root)
+
+
+def add_candidates(ws, n=2):
+    rev = json.loads(ws.timeline.read_text()).get("revision")
+    rec = {"version": 1, "timeline_revision": rev, "candidates": [], "rendered": [], "chosen": []}
+    for i in range(1, n + 1):
+        f = ws.publish_dir / "thumbnails" / "candidates" / f"F0{i}.jpg"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        picture(seed=i).save(f)
+        rec["candidates"].append({"id": f"F0{i}", "origin": "film", "at": float(i), "file": str(f.relative_to(ws.root)),
+                                  "faces": 1 if i == 1 else 0, "timeline_revision": rev})
+    W(ws.publish_dir / "thumbnails" / "thumbnails.json", rec)
+
+
+def run(ws, *args):
+    return subprocess.run([sys.executable, str(SCRIPTS / "thumbnail.py"), "--root", str(ws.root), *args],
+                          capture_output=True, text=True)
+
+
+def test_frames_avoid_cards_and_transitions(ws):
+    tl = timemap.normalize(json.loads(ws.timeline.read_text()))
+    holes = thumbnail.blocked(tl)
+    assert (10.7, 15.3) in [(round(a, 2), round(b, 2)) for a, b in holes]          # the card + margin
+    assert any(abs(a - 8.95) < 1e-6 and abs(b - 10.05) < 1e-6 for a, b in holes)    # c2's xfade (starts at 9)
+    items = thumbnail.pool(ws, tl)
+    assert [x["shot"] for x in items] == ["B:s1", "A:s1", "B:s2"]                    # 0.95, 0.75 (face), 0.2
+    b1 = items[0]
+    assert all(b <= 8.95 + 1e-6 or a >= 10.05 - 1e-6 for a, b in b1["ranges"])
+    assert all(not (a < 15.3 and b > 10.7) for a, b in b1["ranges"])
+    a1 = items[1]                                                                    # B:s2 covers A from 2 to 5
+    assert all(not (a < 5 and b > 2) for a, b in a1["ranges"])
+    for t in thumbnail.sample_times(b1["ranges"], 6):
+        assert any(a + thumbnail.EDGE - 1e-6 <= t <= b - thumbnail.EDGE + 1e-6 for a, b in b1["ranges"])
+
+
+def test_subtract_and_sampling():
+    assert thumbnail.subtract([(0, 10)], [(2, 3), (5, 6)]) == [(0, 2), (3, 5), (6, 10)]
+    assert thumbnail.subtract([(0, 1)], [(-1, 2)]) == []
+    assert thumbnail.sample_times([(0, 10)], 2) == [2.6, 7.4]
+
+
+def test_crop_and_side():
+    img = picture()
+    out = T.crop16x9(img.crop((0, 0, 1000, 1000)), {"x": 0.5, "y": 0.5})
+    assert out.size == (T.W, T.H)
+    assert T.busy_side(T.crop16x9(img)) == "left"
+    assert T.sharpness(picture()) > T.sharpness(Image.new("RGB", (640, 360), (90, 90, 90)))
+
+
+def test_text_helpers():
+    assert T.runs("一小時[登頂]") == [("一小時", False), ("登頂", True)]
+    assert T.plain("a [b] c") == "a b c"
+    assert T.split_lines("一小時 / 登頂") == ["一小時", "登頂"]
+    assert T.wrap_two("我低估了[七星山]") in (["我低估了", "[七星山]"], ["我低估", "了[七星山]"])
+    assert T.wrap_two("Taipei's highest peak") == ["Taipei's", "highest peak"]
+    assert T.luminance(T.hex_rgb("#FFD400")) > 0.55 > T.luminance(T.hex_rgb("#2E7D32"))
+
+
+@needs_font
+def test_templates_and_checks():
+    font = T.font_for("zh")
+    for v in ({"template": "bold", "text": "一小時[登頂]", "subtext": "台北最高峰"},
+              {"template": "band", "text": "七星山最短路線", "subtext": "1120m"},
+              {"template": "badge", "badge": "1120m", "text": "我低估了[七星山]"},
+              {"template": "bold", "text": "一小時登頂", "position": "center"},
+              {"template": "clean"}):
+        img, layout = T.render(picture(), v, font, {"colors": ["#2E7D32"]})
+        assert img.size == (1280, 720) and img.mode == "RGB"
+        assert T.checks(layout, v.get("text", ""), "zh") == [], v
+        assert len(T.jpeg_under(img)) <= T.MAX_BYTES
+    _, layout = T.render(picture(), {"template": "bold", "text": "這是一個非常非常長而且根本讀不完的縮圖標題文字"}, font)
+    warns = T.checks(layout, "這是一個非常非常長而且根本讀不完的縮圖標題文字", "zh")
+    assert any("characters of text" in w for w in warns) and any("sidebar" in w for w in warns)
+    _, layout = T.render(picture(), {"template": "bold", "text": "一小時", "position": "auto"}, font)
+    assert layout["position"] == "right"                                              # away from the busy side
+
+
+@needs_font
+def test_cutout_puts_the_subject_in_front():
+    font = T.font_for("zh")
+    frame = Image.new("RGB", (1920, 1080), (200, 30, 30))
+    mask = Image.new("L", (1920, 1080), 0)
+    mask.paste(255, (0, 0, 960, 1080))                                                # left half is "the person"
+    v = {"template": "bold", "text": "登頂登頂", "position": "left", "cutout": True, "enhance": 0}
+    with_cut, _ = T.render(frame, v, font, {}, mask)
+    without, _ = T.render(frame, {**v, "cutout": False}, font, {})
+    a, b = np.asarray(with_cut, dtype=int), np.asarray(without, dtype=int)
+    assert np.abs(a[:, :600] - [200, 30, 30]).max() <= 2                              # text hidden behind the subject
+    assert np.abs(b[:, :600] - [200, 30, 30]).max() > 100
+
+
+@needs_font
+def test_render_localized_and_choose(ws):
+    add_candidates(ws)
+    plan = {"version": 1, "variants": [
+        {"id": "T1", "frame": "F01", "template": "bold", "text": "一小時[登頂]", "why": "payoff"},
+        {"id": "T2", "frame": "F02", "template": "band", "text": "七星山最短路線"}],
+        "localized": {"en": {"T1": {"text": "Summit in [1 hour]"}}}}
+    W(ws.edit / "plan" / "thumbnails.json", plan)
+    r = run(ws, "render")
+    assert r.returncode == 0, r.stdout + r.stderr
+    out = ws.publish_dir / "thumbnails"
+    assert Image.open(out / "T1.jpg").size == (1280, 720) and (out / "preview.jpg").exists()
+    rec = json.loads((out / "thumbnails.json").read_text())
+    keys = {x["id"]: x["key"] for x in rec["rendered"]}
+    mtime = (out / "T1.jpg").stat().st_mtime_ns
+    assert run(ws, "render").returncode == 0
+    assert (out / "T1.jpg").stat().st_mtime_ns == mtime                              # unchanged: not redrawn
+    r = run(ws, "render", "--lang", "en")
+    assert r.returncode == 1 and "T2: no en text" in r.stdout
+    plan["localized"]["en"]["T2"] = {"text": "Shortest route"}
+    W(ws.edit / "plan" / "thumbnails.json", plan)
+    r = run(ws, "render", "--lang", "en")
+    assert r.returncode == 0, r.stdout
+    assert (out / "T1.en.jpg").exists() and (out / "preview.en.jpg").exists()
+    rec = json.loads((out / "thumbnails.json").read_text())
+    assert {(x["id"], x["lang"]) for x in rec["rendered"]} == {("T1", None), ("T2", None), ("T1", "en"), ("T2", "en")}
+    assert {x["id"]: x["key"] for x in rec["rendered"] if not x["lang"]} == keys
+    assert run(ws, "choose", "T9").returncode == 1
+    r = run(ws, "choose", "T2", "T1")
+    assert r.returncode == 0 and json.loads((out / "thumbnails.json").read_text())["chosen"] == ["T2", "T1"]
+
+
+def test_plan_errors(ws):
+    add_candidates(ws, 1)
+    W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [
+        {"id": "T1", "frame": "F09", "text": "x"}, {"id": "T2", "frame": "F01", "template": "fancy", "text": "x"},
+        {"id": "T3", "frame": "F01"}, {"id": "T4", "frame": "F01", "cutout": True, "text": "x"}]})
+    r = run(ws, "render")
+    assert r.returncode == 1
+    for bit in ("T1: frame F09", "no template 'fancy'", "T3: no text", "4 variants"):
+        assert bit in r.stdout, r.stdout
+
+
+@needs_font
+def test_photo_candidate(ws, tmp_path):
+    picture().save(tmp_path / "me.jpg")
+    r = run(ws, "frame", "--image", str(tmp_path / "me.jpg"))
+    assert r.returncode == 0, r.stdout + r.stderr
+    rec = json.loads((ws.publish_dir / "thumbnails" / "thumbnails.json").read_text())
+    assert rec["candidates"][0]["id"] == "P01" and rec["candidates"][0]["origin"] == "image"
+    assert (ws.publish_dir / "thumbnails" / "candidates.jpg").exists()
+
+
+def test_ai_needs_the_users_ok(ws, monkeypatch):
+    add_candidates(ws, 1)
+    env = {"OPENAI_API_KEY": "sk-test", "PATH": "/usr/bin:/bin"}
+    r = subprocess.run([sys.executable, str(SCRIPTS / "ai.py"), "F01", "--provider", "openai", "--prompt", "brighter sky",
+                        "--root", str(ws.root)], capture_output=True, text=True, env=env)
+    assert r.returncode == 2 and "would send" in r.stdout and "Do not add or remove" in r.stdout
+
+
+@needs_ffmpeg
+def test_candidates_from_a_render(ws):
+    tl = json.loads(ws.timeline.read_text())
+    video = ws.render_dir / "final.mp4"
+    video.parent.mkdir(parents=True, exist_ok=True)
+    ffmpeg.run(["-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=20", "-pix_fmt", "yuv420p", str(video)])
+    W(ws.render_dir / "final.json", {"version": 1, "mode": "final", "file": ".edit/render/final.mp4",
+                                     "timeline_revision": tl["revision"]})
+    r = run(ws, "candidates", "--count", "2")
+    assert r.returncode == 0, r.stdout + r.stderr
+    rec = json.loads((ws.publish_dir / "thumbnails" / "thumbnails.json").read_text())
+    assert [c["shot"] for c in rec["candidates"]] == ["B:s1", "A:s1"]
+    assert all(not (10.7 < c["at"] < 15.3) for c in rec["candidates"])
+    assert (ws.publish_dir / "thumbnails" / "candidates.jpg").exists()
+
+
+@needs_font
+def test_director_status_shows_the_thumbnails(ws):
+    status = REPO / "skills" / "media" / "vlog-director" / "scripts" / "status.py"
+    W(ws.edit / "media" / "index.json", {"version": 1, "media": []})
+    add_candidates(ws)
+    W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [
+        {"id": "T1", "frame": "F01", "text": "登頂"}, {"id": "T2", "frame": "F02", "template": "clean"}]})
+    assert run(ws, "render").returncode == 0
+    assert run(ws, "choose", "T2").returncode == 0
+
+    def line23():
+        r = subprocess.run([sys.executable, str(status), "--root", str(ws.root)], capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout + r.stderr
+        return next(ln for ln in r.stdout.splitlines() if ln.startswith("23."))
+
+    assert line23().endswith("2 rendered (T1, T2), chosen T2")
+    tl = json.loads(ws.timeline.read_text())
+    tl["revision"] = 3
+    W(ws.timeline, tl)
+    assert "frames are from revision 2, the cut is now 3" in line23()
+
+
+# ------------------------------------------------------------------ review fixes (PR #22)
+
+@needs_font
+def test_every_template_draws_what_the_plan_check_allows():
+    font = T.font_for("zh")
+    _, layout = T.render(picture(), {"template": "badge", "badge": "1120m"}, font)
+    assert [b[0] for b in layout["boxes"]] == ["badge"]                               # a badge alone is drawn
+    _, layout = T.render(picture(), {"template": "badge", "badge": " ", "text": "x / "}, font)
+    assert [b[0] for b in layout["boxes"]] == ["text"]                                # blank badge: no crash
+    assert T.has_text(" / ") == "" and T.has_text("[ ]") == "" and T.has_text(" 登頂 ") == "登頂"
+    with pytest.raises(ValueError):
+        T.fit(" / ", font, 500, 200)
+    for pos in ("top", "bottom"):                                                     # bold has no top/bottom layout
+        _, layout = T.render(picture(), {"template": "bold", "text": "一小時[登頂]", "position": pos}, font)
+        assert layout["position"] in ("left", "right")
+        assert T.checks(layout, "一小時登頂", "zh") == []
+
+
+def test_plan_check_matches_the_templates(ws):
+    add_candidates(ws, 1)
+    W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [
+        {"id": "T1", "frame": "F01", "template": "bold", "subtext": "台北最高峰"},
+        {"id": "T2", "frame": "F01", "template": "bold", "text": "x", "position": "top"},
+        {"id": "T3", "frame": "F01", "template": "band", "text": "x", "accent": "notacolour"}]})
+    r = run(ws, "render")
+    assert r.returncode == 1
+    for bit in ("T1: no text — template 'bold' draws a headline (a subtext alone isn't drawn)",
+                "T2: template 'bold' has no 'top' position", "T3: accent 'notacolour' is not a colour"):
+        assert bit in r.stdout, r.stdout
+    r = run(ws, "render", "--only", "T9")                                             # --only checks only those
+    assert "T1:" not in r.stdout and "no variant T9" in r.stdout
+    assert T.hex_rgb("red") == (255, 0, 0) and T.hex_rgb("#fd0") == (255, 221, 0)
+
+
+@needs_font
+def test_only_renders_despite_other_variants_problems(ws):
+    add_candidates(ws, 1)
+    W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [
+        {"id": "T1", "frame": "F01", "text": "登頂"}, {"id": "T3", "frame": "F07", "text": "x"}]})
+    r = run(ws, "render", "--only", "T1")
+    assert r.returncode == 0, r.stdout
+    assert (ws.publish_dir / "thumbnails" / "T1.jpg").exists()
+
+
+@needs_font
+def test_bad_brand_colour_is_named(ws):
+    add_candidates(ws, 1)
+    chan = ws.root.parent / "頻道"
+    W(chan / "channel.json", {"version": 1, "name": "x", "brand": {"colors": ["rgb(1,2"]}})
+    W(ws.edit / "project.json", {"version": 1, "channel": str(chan)})
+    W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [{"id": "T1", "frame": "F01", "text": "登頂"}]})
+    r = run(ws, "render")
+    assert r.returncode == 1 and "brand.colors: 'rgb(1,2' is not a colour" in r.stdout
+
+
+def test_long_text_off_the_picture_is_flagged():
+    layout = {"boxes": [("text", (-40, 100, 1250, 300), 60)]}
+    assert any("runs off the picture" in w for w in T.checks(layout, "x", "en"))
+
+
+@needs_font
+def test_localized_render_leaves_out_untranslated_text(ws):
+    add_candidates(ws, 1)
+    W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [
+        {"id": "T1", "frame": "F01", "template": "bold", "text": "一小時[登頂]", "subtext": "台北最高峰"}],
+        "localized": {"en": {"T1": {"text": "Summit in [1 hour]"}}}})
+    r = run(ws, "render", "--lang", "en")
+    assert r.returncode == 0, r.stdout
+    assert "T1: no en subtext in localized.en — left out" in r.stdout
+    rec = json.loads((ws.publish_dir / "thumbnails" / "thumbnails.json").read_text())
+    en = next(x for x in rec["rendered"] if x["lang"] == "en")
+    assert en["text"] == "Summit in [1 hour]" and en["subtext"] == ""
+
+
+def test_fonts_must_have_the_scripts_glyphs(monkeypatch):
+    latin = T.find_font(["Helvetica", "DejaVuSans", "Arial"])
+    if latin is None:
+        pytest.skip("no Latin font here")
+    assert T.covers(latin, "Ag") and not T.covers(latin, "國")
+    assert T.missing_glyphs(latin, "Hi 國") == "國" and T.missing_glyphs(latin, "Summit / [1 hour]") == ""
+    assert T.missing_glyphs(None, "abc ก") == "ก"
+    cjk = T.font_for("zh")
+    if cjk is not None and not T.covers(cjk, "ภ"):
+        assert T.font_for("th") != cjk                                                # never a CJK font for Thai
+
+
+@needs_font
+def test_render_refuses_text_the_font_cannot_draw(ws, monkeypatch):
+    latin = T.find_font(["Helvetica", "DejaVuSans", "Arial"])
+    if latin is None:
+        pytest.skip("no Latin font here")
+    add_candidates(ws, 1)
+    W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [{"id": "T1", "frame": "F01", "text": "登頂"}]})
+    r = subprocess.run([sys.executable, str(SCRIPTS / "thumbnail.py"), "--root", str(ws.root), "render"],
+                       capture_output=True, text=True, env={**os.environ, "EDITKIT_THUMB_FONT": str(latin)})
+    assert r.returncode == 1 and "has no glyphs for '登頂'" in r.stdout
+
+
+def test_ids_are_never_reused_and_picked_frames_survive(ws):
+    import thumbnail as TH
+    rec = {"version": 1, "candidates": [], "rendered": [], "chosen": []}
+    assert [TH.next_id(rec, "F") for _ in range(2)] == ["F01", "F02"]
+    rec["candidates"] = []                                                            # the frames were replaced
+    assert TH.next_id(rec, "F") == "F03"
+
+
+@needs_ffmpeg
+def test_candidates_again_keeps_picked_frames_and_drops_old_masks(ws):
+    tl = json.loads(ws.timeline.read_text())
+    video = ws.render_dir / "final.mp4"
+    video.parent.mkdir(parents=True, exist_ok=True)
+    ffmpeg.run(["-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=20", "-pix_fmt", "yuv420p", str(video)])
+    W(ws.render_dir / "final.json", {"version": 1, "mode": "final", "file": ".edit/render/final.mp4",
+                                     "timeline_revision": tl["revision"]})
+    assert run(ws, "candidates", "--count", "2").returncode == 0
+    assert run(ws, "frame", "--at", "3", "--note", "mine").returncode == 0
+    mask = ws.publish_dir / "thumbnails" / "masks" / "F01.png"
+    W(mask, "png")
+    r = run(ws, "candidates", "--count", "2")
+    assert r.returncode == 0, r.stdout + r.stderr
+    rec = json.loads((ws.publish_dir / "thumbnails" / "thumbnails.json").read_text())
+    ids = [c["id"] for c in rec["candidates"]]
+    assert "F03" in ids and "F01" not in ids and {"F04", "F05"} <= set(ids)          # picked kept, fresh ids
+    assert not mask.exists()
+
+
+@needs_font
+def test_director_status_keeps_the_old_frames_warning_after_a_render(ws):
+    status = REPO / "skills" / "media" / "vlog-director" / "scripts" / "status.py"
+    W(ws.edit / "media" / "index.json", {"version": 1, "media": []})
+    add_candidates(ws)
+    W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [{"id": "T1", "frame": "F01", "text": "登頂"}]})
+    tl = json.loads(ws.timeline.read_text())
+    old = tl["revision"]
+    tl["revision"] = old + 1
+    W(ws.timeline, tl)
+    assert run(ws, "render").returncode == 0                                          # re-render, same old frames
+    r = subprocess.run([sys.executable, str(status), "--root", str(ws.root)], capture_output=True, text=True)
+    line = next(ln for ln in r.stdout.splitlines() if ln.startswith("23."))
+    assert f"frames are from revision {old}, the cut is now {old + 1}" in line
+
+
+def test_choose_counts_distinct_ids(ws):
+    add_candidates(ws, 1)
+    out = ws.publish_dir / "thumbnails"
+    rec = json.loads((out / "thumbnails.json").read_text())
+    for i in ("T1", "T2", "T3"):
+        W(out / f"{i}.jpg", "x")
+        rec["rendered"].append({"id": i, "lang": None, "file": f".edit/publish/thumbnails/{i}.jpg", "frame": "F01",
+                                "key": "k"})
+    W(out / "thumbnails.json", rec)
+    r = run(ws, "choose", "T1", "T1", "T2", "T3")
+    assert r.returncode == 0, r.stdout
+    assert json.loads((out / "thumbnails.json").read_text())["chosen"] == ["T1", "T2", "T3"]

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/scenes.schema.json",
+  "title": "scenes",
+  "description": "Shot boundaries and keyframes of one media file. Written by video-scenes.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "media": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]+$"
+    },
+    "detector": {
+      "type": "string"
+    },
+    "shots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]+$"
+          },
+          "start": {
+            "type": "number",
+            "minimum": 0,
+            "description": "seconds"
+          },
+          "end": {
+            "type": "number",
+            "minimum": 0,
+            "description": "seconds"
+          },
+          "keyframes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "t": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "seconds"
+                },
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "t",
+                "path"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end"
+        ]
+      }
+    },
+    "sheets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "shots": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        },
+        "required": [
+          "path",
+          "shots"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "media",
+    "shots"
+  ]
+}

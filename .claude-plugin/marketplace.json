@@ -37,6 +37,7 @@
         "./skills/media/video-render",
         "./skills/media/video-route-map",
         "./skills/media/video-scenes",
+        "./skills/media/video-thumbnail",
         "./skills/media/video-transcribe",
         "./skills/media/vlog-director",
         "./skills/media/youtube-metadata"
