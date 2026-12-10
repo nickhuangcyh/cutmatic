@@ -16,17 +16,8 @@
         {
           "type": "null"
         }
-      ]
-    },
-    "plan_timeline_revision": {
-      "anyOf": [
-        {
-          "type": "integer"
-        },
-        {
-          "type": "null"
-        }
-      ]
+      ],
+      "description": "The cut the last `candidates` run took its frames from."
     },
     "source": {
       "type": "object",
@@ -107,6 +98,17 @@
           },
           "prompt": {
             "type": "string"
+          },
+          "timeline_revision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "film frames: the cut it was taken from"
+          },
+          "picked": {
+            "type": "boolean",
+            "description": "film frame the user asked for (frame --at): kept when candidates run again"
           }
         },
         "required": [
@@ -182,6 +184,13 @@
     },
     "chosen_at": {
       "type": "string"
+    },
+    "last_ids": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "The highest candidate number used per prefix (F, P, A); ids are never reused."
     }
   },
   "required": [
