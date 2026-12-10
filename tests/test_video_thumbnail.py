@@ -3,6 +3,7 @@ legibility checks, render / localized render / choose on a synthetic workspace. 
 from a render needs ffmpeg; that part is skipped without it."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -68,13 +69,14 @@ def ws(tmp_path):
 
 
 def add_candidates(ws, n=2):
-    rec = {"version": 1, "candidates": [], "rendered": [], "chosen": []}
+    rev = json.loads(ws.timeline.read_text()).get("revision")
+    rec = {"version": 1, "timeline_revision": rev, "candidates": [], "rendered": [], "chosen": []}
     for i in range(1, n + 1):
         f = ws.publish_dir / "thumbnails" / "candidates" / f"F0{i}.jpg"
         f.parent.mkdir(parents=True, exist_ok=True)
         picture(seed=i).save(f)
         rec["candidates"].append({"id": f"F0{i}", "origin": "film", "at": float(i), "file": str(f.relative_to(ws.root)),
-                                  "faces": 1 if i == 1 else 0})
+                                  "faces": 1 if i == 1 else 0, "timeline_revision": rev})
     W(ws.publish_dir / "thumbnails" / "thumbnails.json", rec)
 
 
@@ -252,3 +254,159 @@ def test_director_status_shows_the_thumbnails(ws):
     tl["revision"] = 3
     W(ws.timeline, tl)
     assert "frames are from revision 2, the cut is now 3" in line23()
+
+
+# ------------------------------------------------------------------ review fixes (PR #22)
+
+@needs_font
+def test_every_template_draws_what_the_plan_check_allows():
+    font = T.font_for("zh")
+    _, layout = T.render(picture(), {"template": "badge", "badge": "1120m"}, font)
+    assert [b[0] for b in layout["boxes"]] == ["badge"]                               # a badge alone is drawn
+    _, layout = T.render(picture(), {"template": "badge", "badge": " ", "text": "x / "}, font)
+    assert [b[0] for b in layout["boxes"]] == ["text"]                                # blank badge: no crash
+    assert T.has_text(" / ") == "" and T.has_text("[ ]") == "" and T.has_text(" 登頂 ") == "登頂"
+    with pytest.raises(ValueError):
+        T.fit(" / ", font, 500, 200)
+    for pos in ("top", "bottom"):                                                     # bold has no top/bottom layout
+        _, layout = T.render(picture(), {"template": "bold", "text": "一小時[登頂]", "position": pos}, font)
+        assert layout["position"] in ("left", "right")
+        assert T.checks(layout, "一小時登頂", "zh") == []
+
+
+def test_plan_check_matches_the_templates(ws):
+    add_candidates(ws, 1)
+    W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [
+        {"id": "T1", "frame": "F01", "template": "bold", "subtext": "台北最高峰"},
+        {"id": "T2", "frame": "F01", "template": "bold", "text": "x", "position": "top"},
+        {"id": "T3", "frame": "F01", "template": "band", "text": "x", "accent": "notacolour"}]})
+    r = run(ws, "render")
+    assert r.returncode == 1
+    for bit in ("T1: no text — template 'bold' draws a headline (a subtext alone isn't drawn)",
+                "T2: template 'bold' has no 'top' position", "T3: accent 'notacolour' is not a colour"):
+        assert bit in r.stdout, r.stdout
+    r = run(ws, "render", "--only", "T9")                                             # --only checks only those
+    assert "T1:" not in r.stdout and "no variant T9" in r.stdout
+    assert T.hex_rgb("red") == (255, 0, 0) and T.hex_rgb("#fd0") == (255, 221, 0)
+
+
+@needs_font
+def test_only_renders_despite_other_variants_problems(ws):
+    add_candidates(ws, 1)
+    W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [
+        {"id": "T1", "frame": "F01", "text": "登頂"}, {"id": "T3", "frame": "F07", "text": "x"}]})
+    r = run(ws, "render", "--only", "T1")
+    assert r.returncode == 0, r.stdout
+    assert (ws.publish_dir / "thumbnails" / "T1.jpg").exists()
+
+
+@needs_font
+def test_bad_brand_colour_is_named(ws):
+    add_candidates(ws, 1)
+    chan = ws.root.parent / "頻道"
+    W(chan / "channel.json", {"version": 1, "name": "x", "brand": {"colors": ["rgb(1,2"]}})
+    W(ws.edit / "project.json", {"version": 1, "channel": str(chan)})
+    W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [{"id": "T1", "frame": "F01", "text": "登頂"}]})
+    r = run(ws, "render")
+    assert r.returncode == 1 and "brand.colors: 'rgb(1,2' is not a colour" in r.stdout
+
+
+def test_long_text_off_the_picture_is_flagged():
+    layout = {"boxes": [("text", (-40, 100, 1250, 300), 60)]}
+    assert any("runs off the picture" in w for w in T.checks(layout, "x", "en"))
+
+
+@needs_font
+def test_localized_render_leaves_out_untranslated_text(ws):
+    add_candidates(ws, 1)
+    W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [
+        {"id": "T1", "frame": "F01", "template": "bold", "text": "一小時[登頂]", "subtext": "台北最高峰"}],
+        "localized": {"en": {"T1": {"text": "Summit in [1 hour]"}}}})
+    r = run(ws, "render", "--lang", "en")
+    assert r.returncode == 0, r.stdout
+    assert "T1: no en subtext in localized.en — left out" in r.stdout
+    rec = json.loads((ws.publish_dir / "thumbnails" / "thumbnails.json").read_text())
+    en = next(x for x in rec["rendered"] if x["lang"] == "en")
+    assert en["text"] == "Summit in [1 hour]" and en["subtext"] == ""
+
+
+def test_fonts_must_have_the_scripts_glyphs(monkeypatch):
+    latin = T.find_font(["Helvetica", "DejaVuSans", "Arial"])
+    if latin is None:
+        pytest.skip("no Latin font here")
+    assert T.covers(latin, "Ag") and not T.covers(latin, "國")
+    assert T.missing_glyphs(latin, "Hi 國") == "國" and T.missing_glyphs(latin, "Summit / [1 hour]") == ""
+    assert T.missing_glyphs(None, "abc ก") == "ก"
+    cjk = T.font_for("zh")
+    if cjk is not None and not T.covers(cjk, "ภ"):
+        assert T.font_for("th") != cjk                                                # never a CJK font for Thai
+
+
+@needs_font
+def test_render_refuses_text_the_font_cannot_draw(ws, monkeypatch):
+    latin = T.find_font(["Helvetica", "DejaVuSans", "Arial"])
+    if latin is None:
+        pytest.skip("no Latin font here")
+    add_candidates(ws, 1)
+    W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [{"id": "T1", "frame": "F01", "text": "登頂"}]})
+    r = subprocess.run([sys.executable, str(SCRIPTS / "thumbnail.py"), "--root", str(ws.root), "render"],
+                       capture_output=True, text=True, env={**os.environ, "EDITKIT_THUMB_FONT": str(latin)})
+    assert r.returncode == 1 and "has no glyphs for '登頂'" in r.stdout
+
+
+def test_ids_are_never_reused_and_picked_frames_survive(ws):
+    import thumbnail as TH
+    rec = {"version": 1, "candidates": [], "rendered": [], "chosen": []}
+    assert [TH.next_id(rec, "F") for _ in range(2)] == ["F01", "F02"]
+    rec["candidates"] = []                                                            # the frames were replaced
+    assert TH.next_id(rec, "F") == "F03"
+
+
+@needs_ffmpeg
+def test_candidates_again_keeps_picked_frames_and_drops_old_masks(ws):
+    tl = json.loads(ws.timeline.read_text())
+    video = ws.render_dir / "final.mp4"
+    video.parent.mkdir(parents=True, exist_ok=True)
+    ffmpeg.run(["-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=20", "-pix_fmt", "yuv420p", str(video)])
+    W(ws.render_dir / "final.json", {"version": 1, "mode": "final", "file": ".edit/render/final.mp4",
+                                     "timeline_revision": tl["revision"]})
+    assert run(ws, "candidates", "--count", "2").returncode == 0
+    assert run(ws, "frame", "--at", "3", "--note", "mine").returncode == 0
+    mask = ws.publish_dir / "thumbnails" / "masks" / "F01.png"
+    W(mask, "png")
+    r = run(ws, "candidates", "--count", "2")
+    assert r.returncode == 0, r.stdout + r.stderr
+    rec = json.loads((ws.publish_dir / "thumbnails" / "thumbnails.json").read_text())
+    ids = [c["id"] for c in rec["candidates"]]
+    assert "F03" in ids and "F01" not in ids and {"F04", "F05"} <= set(ids)          # picked kept, fresh ids
+    assert not mask.exists()
+
+
+@needs_font
+def test_director_status_keeps_the_old_frames_warning_after_a_render(ws):
+    status = REPO / "skills" / "media" / "vlog-director" / "scripts" / "status.py"
+    W(ws.edit / "media" / "index.json", {"version": 1, "media": []})
+    add_candidates(ws)
+    W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [{"id": "T1", "frame": "F01", "text": "登頂"}]})
+    tl = json.loads(ws.timeline.read_text())
+    old = tl["revision"]
+    tl["revision"] = old + 1
+    W(ws.timeline, tl)
+    assert run(ws, "render").returncode == 0                                          # re-render, same old frames
+    r = subprocess.run([sys.executable, str(status), "--root", str(ws.root)], capture_output=True, text=True)
+    line = next(ln for ln in r.stdout.splitlines() if ln.startswith("23."))
+    assert f"frames are from revision {old}, the cut is now {old + 1}" in line
+
+
+def test_choose_counts_distinct_ids(ws):
+    add_candidates(ws, 1)
+    out = ws.publish_dir / "thumbnails"
+    rec = json.loads((out / "thumbnails.json").read_text())
+    for i in ("T1", "T2", "T3"):
+        W(out / f"{i}.jpg", "x")
+        rec["rendered"].append({"id": i, "lang": None, "file": f".edit/publish/thumbnails/{i}.jpg", "frame": "F01",
+                                "key": "k"})
+    W(out / "thumbnails.json", rec)
+    r = run(ws, "choose", "T1", "T1", "T2", "T3")
+    assert r.returncode == 0, r.stdout
+    assert json.loads((out / "thumbnails.json").read_text())["chosen"] == ["T1", "T2", "T3"]

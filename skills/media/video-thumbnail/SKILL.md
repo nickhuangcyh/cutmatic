@@ -103,7 +103,9 @@ and judged in the preview.
 
 ## Files (`.edit/publish/thumbnails/`)
 
-- `candidates/F01.jpg …` (film), `P01` (photos), `A01` (AI versions), `candidates.jpg`
+- `candidates/F01.jpg …` (film), `P01` (photos), `A01` (AI versions), `candidates.jpg`. Running
+  `candidates` again replaces the automatic film frames with new ids (never reused) and their
+  masks; photos, AI versions and frames picked with `frame --at` are kept
 - `T1.jpg …`, `T1.en.jpg …`: 1280×720 JPEG, under 2 MB
 - `preview.jpg`
 - `masks/`
