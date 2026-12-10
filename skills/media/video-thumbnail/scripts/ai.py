@@ -104,8 +104,9 @@ def main() -> int:
     img = Image.open(ws.root / c["file"]).convert("RGB")
     raw = (call_openai if a.provider == "openai" else call_gemini)(key, model, prompt, png_bytes(img))
     out_img = Image.open(io.BytesIO(raw)).convert("RGB")
-    n = [int(x["id"][1:]) for x in rec["candidates"] if x["id"].startswith("A")]
-    aid = f"A{(max(n) + 1) if n else 1:02d}"
+    n = [int(x["id"][1:]) for x in rec["candidates"] if x["id"].startswith("A")] + [rec.get("last_ids", {}).get("A", 0)]
+    aid = f"A{max(n) + 1:02d}"
+    rec.setdefault("last_ids", {})["A"] = max(n) + 1
     f = ws.publish_dir / "thumbnails" / "candidates" / f"{aid}.jpg"
     f.parent.mkdir(parents=True, exist_ok=True)
     out_img.save(f, "JPEG", quality=95)

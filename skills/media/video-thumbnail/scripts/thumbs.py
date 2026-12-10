@@ -13,11 +13,13 @@ from functools import cache
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+from PIL import Image, ImageColor, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 W, H = 1280, 720                      # YouTube's recommended thumbnail size
 MAX_BYTES = 2 * 1024 * 1024           # YouTube's limit for a custom thumbnail
 TEMPLATES = ("bold", "band", "badge", "clean")
+POSITIONS = {"bold": ("auto", "left", "right", "center"), "band": ("auto", "top", "bottom"),
+             "badge": ("auto", "left", "right"), "clean": ("auto", "left", "right", "center", "top", "bottom")}
 DEFAULT_ACCENT = "#FFD400"
 SIDEBAR_W = 168                       # the smallest place a thumbnail appears (watch-page sidebar)
 MIN_GLYPH_SIDEBAR = 11                # px tall at SIDEBAR_W, below this the text can't be read
@@ -29,6 +31,10 @@ FALLBACK = {
     "zh": ["NotoSansTC", "NotoSansCJK", "PingFang", "STHeiti", "Hiragino Sans GB", "msjh"],
     "ja": ["NotoSansJP", "NotoSansCJK", "Hiragino Sans", "Hiragino Kaku", "YuGothic", "PingFang", "Hiragino Sans GB"],
     "ko": ["NotoSansKR", "NotoSansCJK", "AppleSDGothicNeo", "AppleGothic", "malgun"],
+    "th": ["NotoSansThai", "Thonburi", "Ayuthaya", "Sukhumvit", "Tahoma"],
+    "hi": ["NotoSansDevanagari", "KohinoorDevanagari", "DevanagariMT", "Mangal"],
+    "ar": ["NotoSansArabic", "NotoKufiArabic", "GeezaPro", "Tahoma", "Arial"],
+    "he": ["NotoSansHebrew", "ArialHB", "Arial"],
     "latin": ["Montserrat", "Inter", "Roboto", "Helvetica", "Arial", "DejaVuSans"],
 }
 MARK = re.compile(r"\[([^\]]+)\]")     # [word] is drawn in the accent colour
@@ -62,7 +68,9 @@ def find_font(names: list[str]) -> Path | None:
     return None
 
 
-SAMPLE = {"zh": "國字", "ja": "あ字", "ko": "한글"}   # characters a font must have to write the language
+# characters a font must have to write the language (others: Latin)
+SAMPLE = {"zh": "國字", "ja": "あ字", "ko": "한글", "th": "ภาษา", "hi": "हिन्दी", "ar": "عربي", "he": "עברית",
+          "ru": "Жя", "uk": "Їє", "bg": "Жя", "el": "Ωλ", "vi": "ếư"}
 
 
 def covers(path: Path, text: str) -> bool:
@@ -73,11 +81,21 @@ def covers(path: Path, text: str) -> bool:
         return False
     missing = f.getmask("\U0010FFFD")
     blank = (missing.size, bytes(missing))
-    for ch in text:
+    for ch in set(text):
+        if ch.isspace() or not ch.isprintable():
+            continue
         m = f.getmask(ch)
         if (m.size, bytes(m)) == blank or m.size[0] == 0:
             return False
     return True
+
+
+def missing_glyphs(path: Path | None, text: str) -> str:
+    """The characters of `text` the font can't draw ('' when it draws them all)."""
+    chars = sorted({ch for ch in plain(text) if not ch.isspace() and ch.isprintable()})
+    if path is None:
+        return "".join(ch for ch in chars if ord(ch) > 0x7E)
+    return "".join(ch for ch in chars if not covers(path, ch))
 
 
 def font_for(lang: str, brand_font: str = "") -> Path | None:
@@ -154,10 +172,11 @@ def busy_side(img: Image.Image) -> str:
 # ------------------------------------------------------------------ text
 
 def hex_rgb(c: str) -> tuple[int, int, int]:
-    c = c.lstrip("#")
-    if len(c) == 3:
-        c = "".join(ch * 2 for ch in c)
-    return int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16)
+    """'#FFD400', '#fd0', 'red', 'rgb(255,0,0)' → (r, g, b); ValueError naming the value otherwise."""
+    try:
+        return ImageColor.getrgb(str(c).strip())[:3]
+    except ValueError:
+        raise ValueError(f"'{c}' is not a colour — use #RRGGBB, e.g. #FFD400") from None
 
 
 def luminance(rgb: tuple[int, int, int]) -> float:
@@ -185,6 +204,17 @@ def plain(line: str) -> str:
 def split_lines(text: str) -> list[str]:
     parts = re.split(r"\s*/\s*|\n", text.strip())
     return [p for p in parts if p]
+
+
+def has_text(s) -> str:
+    """The text stripped, or '' when nothing would be drawn (blank, or only ' / ' line breaks)."""
+    s = (s or "").strip() if isinstance(s, str) else ""
+    return s if split_lines(plain(s)) else ""
+
+
+def needs(template: str) -> str:
+    """What a template draws, for the plan check."""
+    return {"bold": "text", "band": "text", "badge": "text or badge"}.get(template, "")
 
 
 def is_cjk(s: str) -> bool:
@@ -222,6 +252,8 @@ def fit(text: str, font_path: Path | None, max_w: int, max_h: int, start: int = 
         stroke_ratio: float = 0.09) -> TextBox:
     """The biggest size at which the lines fit in max_w × max_h (wrapping a single long line once)."""
     candidates = [split_lines(text)]
+    if not candidates[0]:
+        raise ValueError("no text to draw")
     if len(candidates[0]) == 1:
         two = wrap_two(candidates[0][0])
         if len(two) == 2:
@@ -320,8 +352,12 @@ def render(frame: Image.Image, v: dict, font_path: Path | None, brand: dict | No
     if mask is not None and v.get("cutout"):
         cut = crop16x9(mask.convert("L"), v.get("crop"))
     tmpl = v.get("template", "bold")
-    text, sub = (v.get("text") or "").strip(), (v.get("subtext") or "").strip()
+    text, sub, badge = (has_text(v.get(k)) for k in ("text", "subtext", "badge"))
     pos = v.get("position", "auto")
+    if pos not in POSITIONS.get(tmpl, ()):
+        pos = "auto"                          # a side this template has no layout for
+    if pos == "auto" and tmpl == "band":
+        pos = "bottom"
     if pos == "auto":
         pos = "right" if busy_side(base) == "left" else "left"
     layout = {"template": tmpl, "position": pos, "boxes": []}
@@ -372,8 +408,8 @@ def render(frame: Image.Image, v: dict, font_path: Path | None, brand: dict | No
             layout["boxes"].append(("subtext", draw_box(base, sbox, margin + box.width + 30, by + (band_h - sbox.height) // 2,
                                                         fg, fg, stroke_fill=fg, shadow=False), sbox.size))
 
-    elif tmpl == "badge" and (text or sub):
-        badge = v.get("badge") or sub
+    elif tmpl == "badge" and (text or sub or badge):
+        badge = badge or sub
         side = "left" if pos != "right" else "right"
         if badge:
             bbox_ = fit(badge, font_path, round(W * 0.4), 150, start=120, floor=40, stroke_ratio=0.0)
@@ -407,6 +443,8 @@ def checks(layout: dict, text: str, lang: str) -> list[str]:
     warn = []
     scale = SIDEBAR_W / W
     for name, (x0, y0, x1, y1), size in layout["boxes"]:
+        if x0 < 0 or y0 < 0 or x1 > W or y1 > H:
+            warn.append(f"{name} runs off the picture even at its smallest size — shorten it or break it with ' / '")
         if name in ("text", "badge") and size * scale < MIN_GLYPH_SIDEBAR:
             warn.append(f"{name} is {size}px — only {size * scale:.0f}px tall in the sidebar; shorten it so it can be bigger")
         bx0, by0, bx1, by1 = BADGE_ZONE

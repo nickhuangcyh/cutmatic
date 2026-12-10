@@ -63,14 +63,18 @@ def _publishing(ws: Workspace, tl: dict | None) -> None:
         main_ = sorted({r["id"] for r in th.get("rendered", []) if not r.get("lang")})
         langs = sorted({r["lang"] for r in th.get("rendered", []) if r.get("lang")})
         rev = (tl or {}).get("revision")
-        when = th.get("plan_timeline_revision", th.get("timeline_revision"))
+        used = {r["frame"] for r in th.get("rendered", [])}
+        frames = [c for c in th.get("candidates", []) if c.get("origin") == "film" and (c["id"] in used or not used)]
+        old = sorted({c.get("timeline_revision", th.get("timeline_revision")) for c in frames} - {None, rev}) \
+            if rev is not None else []
+        when = old[0] if old else None
         state = (f"{len(main_)} rendered ({', '.join(main_)})" if main_ else
                  f"{len(th.get('candidates', []))} candidate frames, no variant rendered")
         if th.get("chosen"):
             state += f", chosen {', '.join(th['chosen'])}"
         if langs:
             state += f"; also in {', '.join(langs)}"
-        if when is not None and rev is not None and when != rev:
+        if when is not None:
             state += f" — frames are from revision {when}, the cut is now {rev}: check they are still in the film"
         print(f"23. thumbnails (video-thumbnail, optional): {state}")
     lz = load(ws.localize_dir / "localize.json")
