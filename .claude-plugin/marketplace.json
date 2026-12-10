@@ -1,0 +1,45 @@
+{
+  "name": "nickhuangcyh-skills",
+  "owner": {
+    "name": "Nick Huang",
+    "url": "https://github.com/nickhuangcyh"
+  },
+  "metadata": {
+    "description": "Nick Huang's agent skills, grouped by category."
+  },
+  "plugins": [
+    {
+      "name": "finance-skills",
+      "description": "Finance analysis skills, such as share buyback analysis.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/finance/buyback-analyzer"
+      ]
+    },
+    {
+      "name": "media-skills",
+      "description": "Vlog and video editing pipeline: ingest, transcribe, scenes, captions, music, audio mastering, motion graphics, render, QC, and export to OTIO / CapCut.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/media/audio-master",
+        "./skills/media/music-generate",
+        "./skills/media/music-library",
+        "./skills/media/video-captions",
+        "./skills/media/video-describe",
+        "./skills/media/video-export-capcut",
+        "./skills/media/video-export-otio",
+        "./skills/media/video-ingest",
+        "./skills/media/video-motion-graphics",
+        "./skills/media/video-qc",
+        "./skills/media/video-quality",
+        "./skills/media/video-render",
+        "./skills/media/video-route-map",
+        "./skills/media/video-scenes",
+        "./skills/media/video-transcribe",
+        "./skills/media/vlog-director"
+      ]
+    }
+  ]
+}
