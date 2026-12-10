@@ -25,3 +25,21 @@ def test_frontmatter_values_a_strict_yaml_parser_rejects_are_caught():
         assert v.plain_scalar_problem(ok) is None, ok
     text = "---\nname: x\ndescription: >-\n  a: b\n---\nbody\n"
     assert v.yaml_problems(text) == [] and v.frontmatter(text)[0]["description"] == "a: b"
+
+
+def test_marketplace_lists_every_skill_under_its_category():
+    """`npx skills add` groups skills by the plugin that lists them in .claude-plugin/marketplace.json;
+    a skill left out shows up under "Other". Each category folder is one plugin named <category>-skills."""
+    import json
+
+    manifest = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text())
+    listed = {}
+    for plugin in manifest["plugins"]:
+        assert plugin["source"] == "./" and plugin["strict"] is False, plugin["name"]
+        for path in plugin["skills"]:
+            assert path not in listed, f"{path} is listed twice"
+            listed[path] = plugin["name"]
+    on_disk = {f"./{p.parent.relative_to(REPO).as_posix()}" for p in (REPO / "skills").glob("*/*/SKILL.md")}
+    assert set(listed) == on_disk, f"missing: {sorted(on_disk - set(listed))}, stale: {sorted(set(listed) - on_disk)}"
+    for path, plugin in listed.items():
+        assert plugin == f"{path.split('/')[2]}-skills", f"{path} is listed under {plugin}"

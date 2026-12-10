@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/thumbnails.schema.json",
+  "title": "thumbnails",
+  "description": "What video-thumbnail made (`.edit/publish/thumbnails/thumbnails.json`): candidate frames, rendered variants, the user's choice. Read by youtube-publish and vlog-director's status.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "timeline_revision": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "plan_timeline_revision": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[FPA]\\d+$"
+          },
+          "origin": {
+            "enum": [
+              "film",
+              "image",
+              "ai"
+            ]
+          },
+          "at": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "output seconds (film frames)"
+          },
+          "shot": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scene": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "highlight": {
+            "type": "number"
+          },
+          "faces": {
+            "type": "integer"
+          },
+          "sharpness": {
+            "type": "number"
+          },
+          "file": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "from": {
+            "type": "string",
+            "description": "AI version: the candidate it was made from."
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "origin",
+          "file"
+        ]
+      }
+    },
+    "rendered": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lang": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "type": "string"
+          },
+          "frame": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "subtext": {
+            "type": "string"
+          },
+          "ai": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "made_at": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "file",
+          "frame",
+          "key"
+        ]
+      }
+    },
+    "chosen": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "string"
+      },
+      "description": "The user's pick in order; the first is set by youtube-publish."
+    },
+    "chosen_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "candidates",
+    "rendered"
+  ]
+}

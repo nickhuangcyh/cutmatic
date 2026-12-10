@@ -23,12 +23,12 @@ EDGE = 0.03           # s; click-free edge of an excerpt cut on a downbeat
 PAD_MAX = 0.5         # s of silence allowed after the ending instead of one more repeat
 
 
-def plan(track: dict, length: float) -> dict:
+def plan(track: dict, length: float, last: bool = False) -> dict:
     """The cheapest way to make the track last `length` seconds (see `plans`)."""
-    return plans(track, length)[0]
+    return plans(track, length, last=last)[0]
 
 
-def plans(track: dict, length: float, top: int = 4) -> list[dict]:
+def plans(track: dict, length: float, top: int = 4, last: bool = False) -> list[dict]:
     """Ways to make the track last `length` seconds, best first: spans of the source to play
     in order. The ranking uses the analysis only; `library.py fit` re-ranks the first few by
     measuring their seams in the rendered audio."""
@@ -48,13 +48,14 @@ def plans(track: dict, length: float, top: int = 4) -> list[dict]:
         bars = track.get("bars") or []
         if off and bars:
             # a teaser wants the track at full tilt: a stretch from a downbeat, ideally to one,
-            # can beat the tail when the track only fades out or its last bars are quiet
+            # can beat the tail when the track only fades out or its last bars are quiet — but
+            # not in the video's last block, which should end on the track's own ending
             for a in bars:
                 if a + length > end_start + 1e-6:
                     break
                 on_bar = min(abs(a + length - b) for b in bars + [T]) < 0.08
                 short.append(([[a, a + length]], a, "excerpt from bar", _energy(track, a, a + length),
-                              0.2 + (0.0 if on_bar else 0.3)))
+                              0.2 + (0.0 if on_bar else 0.3) + (2.0 if last else 0.0)))
         top_e = max(e for *_, e, _ in short)
         for spans, o, how, e, extra in short:
             found.append({"spans": spans, "offset": o, "seams": [], "how": how,

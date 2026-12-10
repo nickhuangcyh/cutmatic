@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/captions.schema.json",
+  "title": "captions",
+  "description": "Caption cues on the output timeline. Written by video-captions (`.edit/captions/cues.json`); rebuilt whenever the picture changes.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "timeline_revision": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "language": {
+      "type": "string"
+    },
+    "built_at": {
+      "type": "string"
+    },
+    "settings": {
+      "type": "object"
+    },
+    "cues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^k\\d{4}$"
+          },
+          "start": {
+            "type": "number",
+            "minimum": 0,
+            "description": "output seconds"
+          },
+          "end": {
+            "type": "number",
+            "minimum": 0
+          },
+          "text": {
+            "type": "string"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Source word ids heard in this caption, in order (video-transcribe ids)."
+          },
+          "clips": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "correction": {
+            "type": "string",
+            "description": "Id of the correction that set this text, if any."
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "text",
+          "words"
+        ]
+      }
+    },
+    "dropped_corrections": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Corrections whose words are no longer all in the cut (after a re-cut)."
+    },
+    "build_id": {
+      "type": "string",
+      "description": "Changes on every build; review.md carries it so an old review is never applied."
+    }
+  },
+  "required": [
+    "version",
+    "cues"
+  ]
+}

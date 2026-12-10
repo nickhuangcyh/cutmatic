@@ -1,6 +1,6 @@
 ---
 name: music-library
-description: Catalogue the user's own background-music folder (YouTube Audio Library downloads, royalty-free tracks) and fit tracks to a video — tempo, bars and downbeats, sections, loudness, how well a track sits under talking, where it really ends, clean loop / skip points, and which tracks need attribution. Fits a track to an exact length by looping or skipping whole bars so it still ends on its own ending, and renders a preview to listen to. Lays a video's music blocks on its timeline once the captions are locked. Use this whenever someone wants to organise or analyse their music library, pick background music / BGM / 配樂 for a vlog, make a song fit a section, check a loop, or get the music credits for a video description — "幫我分析我的音樂庫", "這首配樂幫我延長到 2 分半", "找一首適合墊在講話底下的歌", "配樂要標示出處嗎", "把配樂放上時間軸", "music library", "loop this track". Not for mixing music under speech (audio-master) or generating new music.
+description: Catalogue the user's own background-music folder (YouTube Audio Library downloads, royalty-free tracks) and fit tracks to a video — tempo, bars and downbeats, sections, loudness, how well a track sits under talking, where it really ends, clean loop / skip points, and which tracks need attribution. Fits a track to an exact length by looping or skipping whole bars so it still ends on its own ending, and renders a preview to listen to. Lays a video's music blocks on its timeline once the captions are locked. Use this whenever someone wants to organise or analyse their music library, pick background music / BGM / 配樂 for a vlog, make a song fit a section, check a loop, or get the music credits for a video description — "幫我分析我的音樂庫", "這首配樂幫我延長到 2 分半", "找一首適合墊在講話底下的歌", "配樂要標示出處嗎", "把配樂放上時間軸", "music library", "loop this track". Not for mixing music under speech (audio-master) or generating new music (music-generate).
 compatibility: Needs uv and ffmpeg. Python deps (librosa, numpy) install on first run. The library index lives in the music folder itself (`.library/`), shared by every project.
 ---
 
@@ -58,7 +58,9 @@ changes. A footage folder points to its library with `.edit/project.json` → `m
    `.edit/music/<block>-<track>.wav` (48 kHz, as it will play), writes `timeline.music`
    (one entry per block; the timeline revision does not change) and
    `.edit/music/credits.txt`. Unchanged blocks are reused, so swapping one track refits
-   only that block. Report NOT clean blocks and the unchecked attributions to the user.
+   only that block. The video's last block always ends on its track's own ending, even when it
+   is short (a short teaser elsewhere may take a punchier stretch). Report NOT clean blocks and the
+   unchecked attributions to the user.
 
 ## Placing music in a video
 
