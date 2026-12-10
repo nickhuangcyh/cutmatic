@@ -22,7 +22,7 @@ Agente: roteiro → corte bruto → legendas → versão final, e para a cada et
 
 ## ✨ Por que este repositório
 
-- **🎬 Um pipeline de edição completo, não um brinquedo.** 16 skills de mídia cobrem o trabalho da importação até a entrega: detecção de cenas, nota de qualidade, transcrição, descrição visual, roteiro da história, timeline com precisão de quadro, legendas, música, mixagem, motion graphics, mapas de rota em 3D, QC técnico e exportação.
+- **🎬 Um pipeline de edição completo, não um brinquedo.** 21 skills de mídia cobrem o trabalho da importação até a entrega: detecção de cenas, nota de qualidade, transcrição, descrição visual, roteiro da história, timeline com precisão de quadro, legendas, música, mixagem, motion graphics, mapas de rota em 3D, QC técnico e exportação. E publicação opcional: metadados do YouTube, miniaturas, outros idiomas, envio e análises.
 - **🧑‍⚖️ Você continua sendo o diretor.** O agente para em quatro pontos de revisão. Você muda o corte conversando ("tira o segundo plano do cume, mantém a parte em que eu rio"). Os números dos planos e o timecode ficam gravados no corte bruto, então você pode apontar qualquer trecho.
 - **🔒 Local e gratuito em primeiro lugar.** Whisper no Apple Silicon (mlx), geração de música com ACE-Step 1.5 (MIT), ffmpeg, OpenCV e librosa rodam no seu Mac. As APIs na nuvem são opcionais.
 - **📏 Medido, não no chute.** O `video-qc` confere cada render: loudness de −14 LUFS, true peak, clipping, quadros pretos ou congelados inesperados, duração, e tamanho e velocidade de leitura das legendas. Ele indica o plano e o skill que deve corrigir cada problema.
@@ -109,6 +109,11 @@ A transcrição roda uma vez só, nos clipes originais, *antes* de editar. As le
 | | [`video-qc`](skills/media/video-qc) | Aceite técnico: loudness, true peak, clipping, quadros pretos ou congelados, duração, tamanho e velocidade de leitura das legendas; não altera nada |
 | | [`video-export-otio`](skills/media/video-export-otio) | `.otio` para DaVinci Resolve, `.fcpxml` para Final Cut Pro, `.xml` para Premiere Pro, com stems, J/L cuts, marcadores e SRT |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *Experimental:* grava um novo rascunho do CapCut para desktop e nunca mexe nos seus próprios rascunhos |
+| Publicar | [`youtube-metadata`](skills/media/youtube-metadata) | Títulos candidatos, descrição com capítulos e créditos, tags, categoria e configurações a partir do vídeo pronto; primeiro pergunta quem deve encontrá-lo, confere os limites do YouTube e espera seu OK |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 miniaturas que chamam o clique a partir dos melhores quadros reais: texto grande que complementa o título, legibilidade conferida no celular e na barra lateral; recorte ou retoque com IA opcional |
+| | [`video-localize`](skills/media/video-localize) | Sugere idiomas pelo vídeo e pelo seu público, depois traduz legendas (tamanho de linha e velocidade de leitura por idioma), títulos, descrições e texto da miniatura |
+| | [`youtube-publish`](skills/media/youtube-publish) | Grava no seu vídeo do YouTube, pela Data API, os metadados aprovados, outros idiomas, a miniatura, as faixas de legenda e a playlist; antes mostra cada chamada e sua cota, e só envia o que mudou |
+| | [`youtube-analytics`](skills/media/youtube-analytics) | Lê o YouTube Analytics (retenção, origens, termos de busca, países, CTR) e liga cada queda de retenção à cena, ao clipe e às falas; escreve um relatório e guarda lições para o próximo vídeo |
 
 ### 📈 Finanças: pesquisa de investimentos · [`skills/finance`](skills/finance)
 
@@ -140,7 +145,7 @@ Cada skill tem um `scripts/check_setup.py` que diz exatamente o que está faltan
 skills/
 ├── .claude-plugin/         marketplace.json: um plugin por categoria (os grupos do npx skills)
 ├── skills/                 ← o npx skills procura aqui: skills/<category>/<skill>/SKILL.md
-│   ├── media/              16 skills de edição de vídeo
+│   ├── media/              21 skills de edição de vídeo
 │   ├── finance/            pesquisa de investimentos
 │   └── development/        em breve
 ├── shared/

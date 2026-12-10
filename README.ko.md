@@ -22,7 +22,7 @@ Agent: 아웃라인 → 러프 컷 → 자막 → 최종본, 각 단계마다 �
 
 ## ✨ 이 저장소의 특징
 
-- **🎬 장난감이 아닌, 제대로 된 편집 파이프라인.** 미디어 스킬 16개가 가져오기부터 납품까지 전 과정을 맡습니다. 샷 감지, 품질 점수, 전사, 영상 묘사, 스토리 아웃라인, 프레임 단위로 정확한 타임라인, 자막, 음악, 믹싱, 모션 그래픽, 3D 경로 지도, 기술 QC, 내보내기까지 갖췄습니다.
+- **🎬 장난감이 아닌, 제대로 된 편집 파이프라인.** 미디어 스킬 21개가 가져오기부터 납품까지 전 과정을 맡습니다. 샷 감지, 품질 점수, 전사, 영상 묘사, 스토리 아웃라인, 프레임 단위로 정확한 타임라인, 자막, 음악, 믹싱, 모션 그래픽, 3D 경로 지도, 기술 QC, 내보내기까지 갖췄습니다. 여기에 선택 사항인 게시 단계로 YouTube 메타데이터, 썸네일, 다국어, 업로드, 분석까지 있습니다.
 - **🧑‍⚖️ 감독은 계속 당신입니다.** 에이전트는 네 번의 검토 게이트에서 멈춥니다. 편집은 말로 고치면 됩니다("두 번째 정상 샷은 빼고, 내가 웃는 부분은 남겨 줘"). 샷 번호와 타임코드가 러프 컷에 입혀져 있어서 어디든 짚어서 말할 수 있습니다.
 - **🔒 로컬과 무료가 우선.** Apple Silicon의 Whisper(mlx), ACE-Step 1.5(MIT) 음악 생성, ffmpeg, OpenCV, librosa 모두 내 Mac에서 돌아갑니다. 클라우드 API는 선택 사항입니다.
 - **📏 감이 아니라 측정.** `video-qc`가 렌더링할 때마다 검사합니다. −14 LUFS 음량, 트루 피크, 클리핑, 예상치 못한 검은 화면이나 멈춘 화면, 길이, 자막 길이와 읽는 속도까지 확인합니다. 문제가 있는 샷과 그걸 고쳐야 할 스킬도 짚어 줍니다.
@@ -109,6 +109,11 @@ flowchart LR
 | | [`video-qc`](skills/media/video-qc) | 기술 검수: 음량, 트루 피크, 클리핑, 검은 화면이나 멈춘 화면, 길이, 자막 길이와 읽는 속도. 아무것도 바꾸지 않습니다 |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`, Final Cut Pro `.fcpxml`, Premiere Pro `.xml`. 스템, J/L cut, 마커, SRT 포함 |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *실험적:* 새 CapCut 데스크톱 초안을 만들며, 내 기존 초안은 절대 건드리지 않습니다 |
+| 게시 | [`youtube-metadata`](skills/media/youtube-metadata) | 완성된 영상에서 제목 후보, 챕터와 크레디트가 담긴 설명, 태그, 카테고리, 설정을 만듭니다. 먼저 누가 찾아야 하는지 묻고, YouTube 제한을 확인하고, 확인을 기다립니다 |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 영상의 가장 좋은 실제 장면으로 클릭을 부르는 썸네일 1~3장: 제목을 보완하는 큰 글자, 휴대폰·사이드바 크기에서 가독성 확인. 누끼나 AI 보정은 선택 |
+| | [`video-localize`](skills/media/video-localize) | 영상과 시청자에 맞춰 언어를 제안하고, 자막(언어별 줄 길이와 읽기 속도 확인), 제목, 설명, 썸네일 문구를 번역합니다 |
+| | [`youtube-publish`](skills/media/youtube-publish) | 승인된 메타데이터, 다른 언어, 썸네일, 자막 트랙, 재생목록을 Data API로 YouTube 영상에 씁니다. 먼저 모든 호출과 할당량을 보여 주고, 바뀐 부분만 보냅니다 |
+| | [`youtube-analytics`](skills/media/youtube-analytics) | YouTube 분석(시청 지속률, 트래픽 소스, 검색어, 국가, CTR)을 읽고 지속률이 떨어진 지점을 장면·클립·대사에 연결합니다. 보고서를 쓰고 다음 영상을 위한 교훈을 남깁니다 |
 
 ### 📈 금융: 투자 리서치 · [`skills/finance`](skills/finance)
 
@@ -140,7 +145,7 @@ flowchart LR
 skills/
 ├── .claude-plugin/         marketplace.json: 카테고리마다 플러그인 하나 (npx skills의 그룹)
 ├── skills/                 ← npx skills가 여기를 스캔: skills/<category>/<skill>/SKILL.md
-│   ├── media/              영상 편집 스킬 16개
+│   ├── media/              영상 편집 스킬 21개
 │   ├── finance/            투자 리서치
 │   └── development/        곧 공개
 ├── shared/

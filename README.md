@@ -22,7 +22,7 @@ Agent: outline → rough cut → captions → final, and it stops at each step f
 
 ## ✨ Why this repo
 
-- **🎬 A whole editing pipeline, not a toy.** 16 media skills cover the job from ingest to delivery: shot detection, quality scoring, transcription, visual description, story outline, frame-accurate timeline, captions, music, mixing, motion graphics, 3D route maps, technical QC and export.
+- **🎬 A whole editing pipeline, not a toy.** 21 media skills cover the job from ingest to delivery: shot detection, quality scoring, transcription, visual description, story outline, frame-accurate timeline, captions, music, mixing, motion graphics, 3D route maps, technical QC and export. Plus optional publishing: YouTube metadata, thumbnails, other languages, upload and analytics.
 - **🧑‍⚖️ You stay the director.** The agent stops at four review gates. You change the cut by talking ("drop the second summit shot, keep the bit where I laugh"). Shot numbers and timecode are burned into the rough cut so you can point at anything.
 - **🔒 Local and free first.** Whisper on Apple Silicon (mlx), music generation with ACE-Step 1.5 (MIT), ffmpeg, OpenCV and librosa all run on your Mac. Cloud APIs are optional.
 - **📏 Measured, not guessed.** `video-qc` checks every render: −14 LUFS loudness, true peak, clipping, unexpected black or frozen frames, duration, and caption length and reading speed. It names the shot and the skill that should fix each problem.
@@ -145,7 +145,7 @@ Each skill has a `scripts/check_setup.py` that tells you exactly what is missing
 skills/
 ├── .claude-plugin/         marketplace.json: one plugin per category (the groups in npx skills)
 ├── skills/                 ← npx skills scans here: skills/<category>/<skill>/SKILL.md
-│   ├── media/              16 video-editing skills
+│   ├── media/              21 video-editing skills
 │   ├── finance/            investment research
 │   └── development/        coming soon
 ├── shared/

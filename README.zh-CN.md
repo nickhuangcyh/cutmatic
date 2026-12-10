@@ -22,7 +22,7 @@ Agent： 大纲 → 粗剪 → 字幕 → 成片，每一步都会停下来等�
 
 ## ✨ 为什么选这个仓库
 
-- **🎬 完整的剪辑流程，不是玩具。** 16 个媒体技能覆盖从导入到交付的全部环节：镜头检测、质量评分、转录、画面描述、故事大纲、帧级精确的时间线、字幕、配乐、混音、动态图形、3D 路线图、技术 QC 和导出。
+- **🎬 完整的剪辑流程，不是玩具。** 21 个媒体技能覆盖从导入到交付的全部环节：镜头检测、质量评分、转录、画面描述、故事大纲、帧级精确的时间线、字幕、配乐、混音、动态图形、3D 路线图、技术 QC 和导出。另有可选的发布环节：YouTube 信息、缩略图、多语言、上传和数据分析。
 - **🧑‍⚖️ 导演始终是你。** Agent 会在四个审核关卡停下来。你用说话来修改剪辑（“去掉第二个山顶镜头，保留我笑的那一段”）。镜头编号和时间码会直接烧录进粗剪，方便你指出任何一处。
 - **🔒 本地、免费优先。** Apple Silicon 上的 Whisper（mlx）、ACE-Step 1.5（MIT）音乐生成、ffmpeg、OpenCV 和 librosa 全部在你的 Mac 上运行。云端 API 只是可选项。
 - **📏 用测量代替猜测。** `video-qc` 会检查每一次渲染：−14 LUFS 响度、真峰值、削波、意外的黑场或冻结画面、时长，以及字幕长度和阅读速度。它会指出哪个镜头有问题、该由哪个技能来修。
@@ -109,6 +109,11 @@ flowchart LR
 | | [`video-qc`](skills/media/video-qc) | 技术验收：响度、真峰值、削波、黑场或冻结画面、时长、字幕长度和阅读速度；不会修改任何内容 |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`、Final Cut Pro `.fcpxml`、Premiere Pro `.xml`，附带分轨、J/L cut、标记和 SRT |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *实验性：* 写入一份全新的剪映（CapCut）桌面版草稿，绝不会动你自己的草稿 |
+| 发布 | [`youtube-metadata`](skills/media/youtube-metadata) | 根据成片生成标题候选、带章节和配乐出处的说明、标签、分类和设置；先问清楚想被谁找到，检查 YouTube 的限制，等你确认 |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 从成片最强的真实画面做 1–3 张吸引点击的缩略图：大字与标题互补，在手机和侧栏尺寸下检查可读性；可选抠图或 AI 润色 |
+| | [`video-localize`](skills/media/video-localize) | 根据影片和观众建议语言，再翻译字幕（按语言检查每行长度和阅读速度）、标题、说明和缩略图文字 |
+| | [`youtube-publish`](skills/media/youtube-publish) | 通过 Data API 把确认过的信息、多语言、缩略图、字幕轨和播放列表写到你的 YouTube 视频上；先列出每个调用和配额，只发送有变动的部分 |
+| | [`youtube-analytics`](skills/media/youtube-analytics) | 读取 YouTube 数据分析（留存、流量来源、搜索词、国家、点击率），把每个留存下滑点对回场次、片段和台词；写出报告，并为下一支视频积累经验 |
 
 ### 📈 金融：投资研究 · [`skills/finance`](skills/finance)
 
@@ -140,7 +145,7 @@ flowchart LR
 skills/
 ├── .claude-plugin/         marketplace.json：每个分类一个 plugin，即 npx skills 的分组
 ├── skills/                 ← npx skills 从这里扫描：skills/<category>/<skill>/SKILL.md
-│   ├── media/              16 个视频剪辑技能
+│   ├── media/              21 个视频剪辑技能
 │   ├── finance/            投资研究
 │   └── development/        即将推出
 ├── shared/
