@@ -48,6 +48,7 @@ def _cards_key(tl: dict | None) -> str | None:
 
 def _publishing(ws: Workspace, tl: dict | None) -> None:
     """Lines 22+: what goes out with the video (optional skills), shown once started."""
+    th = lz = None
     m = load(ws.metadata)
     if m:
         from editkit import publish
@@ -89,6 +90,26 @@ def _publishing(ws: Workspace, tl: dict | None) -> None:
             else:
                 parts.append(f"{lang} done")
         print(f"24. other languages (video-localize, optional): {', '.join(parts)}")
+    pb = load(ws.publish_dir / "publish.json")
+    if pb and pb.get("video_id"):
+        sent = pb.get("sent") or {}
+        m = load(ws.metadata) or {}
+        behind = []
+        if (m.get("compiled") or {}).get("hash") and (m["compiled"]["hash"] != sent.get("metadata_hash")):
+            behind.append("metadata")
+        if th and th.get("chosen") and th["chosen"][0] != (sent.get("thumbnail") or {}).get("id"):
+            behind.append("thumbnail")
+        if lz:
+            behind += [f"{lang} captions" for lang, e in (lz.get("languages") or {}).items()
+                       if e.get("applied_at") and not e.get("errors") and lang not in (sent.get("captions") or {})]
+        failed = [h["step"] for h in (pb.get("history") or [])[-5:] if not h.get("ok")]
+        state = f"video {pb['video_id']} ({sent.get('privacy', '?')}" + \
+                (f", public at {sent['publish_at']}" if sent.get("publish_at") else "") + ")"
+        if behind:
+            state += f"; not sent yet: {', '.join(behind)} — publish.py plan"
+        if failed:
+            state += f"; last send failed at {failed[-1]}"
+        print(f"25. on YouTube (youtube-publish, optional): {state}")
 
 
 def main() -> int:

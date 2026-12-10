@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "assets.schema.json",
+  "title": "Generated media registry (.edit/assets/index.json)",
+  "description": "Media made by skills (route animations, title cards …). Entries play like footage: a timeline clip's `media` may name an asset id.",
+  "type": "object",
+  "required": ["version", "assets"],
+  "properties": {
+    "version": {"const": 1},
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "path", "generator", "duration", "fps", "width", "height"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]+$"},
+          "path": {"type": "string", "description": "Relative to the footage folder, e.g. .edit/assets/route/route-01.mp4"},
+          "kind": {"const": "generated"},
+          "generator": {"type": "string", "description": "The skill that made it, e.g. video-route-map"},
+          "title": {"type": "string", "description": "What it shows, for the director's review files"},
+          "duration": {"type": "number", "exclusiveMinimum": 0},
+          "fps": {"type": "number", "exclusiveMinimum": 0},
+          "width": {"type": "integer", "minimum": 1},
+          "height": {"type": "integer", "minimum": 1},
+          "display_width": {"type": "integer", "minimum": 1},
+          "display_height": {"type": "integer", "minimum": 1},
+          "audio": {"type": ["object", "null"]},
+          "fingerprint": {"type": "string", "description": "Changes whenever the file is re-made (render cache key)"},
+          "params": {"type": "object", "description": "Generator-specific details (leg, distance, …)"}
+        }
+      }
+    }
+  }
+}
