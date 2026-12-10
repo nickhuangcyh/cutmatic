@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: english-version
+expected_outcome: |
+  The user asks for English. The agent prepares en, fills the glossary (七星山, 小油坑, 七星山主峰 with consistent
+  English names), translates every caption in review.md (condensed, within 42 characters per line) and text.json
+  (title adapted for English search, hook, tags, the thumbnail texts), applies until clean, runs youtube-metadata's
+  check and video-thumbnail's render --lang en, then shows the user the English title, a few lines with a Chinese
+  back-translation and the English thumbnail preview, and waits for their OK.
+context:
+  scaffold_script: place-files.sh

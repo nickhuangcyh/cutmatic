@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/quality.schema.json",
+  "title": "quality",
+  "description": "Technical usability per shot. Written by video-quality.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "media": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]+$"
+    },
+    "thresholds": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "shots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "shot": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]+$"
+          },
+          "sharpness": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "stability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "exposure": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "faces": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "usable": {
+            "type": "boolean"
+          },
+          "best_range": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "seconds"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "shot",
+          "score",
+          "usable"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "media",
+    "shots"
+  ]
+}

@@ -166,8 +166,10 @@ render` again after the captions are re-locked.
 When the user wants the video out ("幫我想標題", "寫說明", "上傳 YouTube"), offer the publishing
 skills in this order; each asks the user what only they know and waits for their OK:
 **youtube-metadata** (title, description, chapters, tags), then **video-thumbnail** (designed
-together with the title). Status line 22 says when the metadata is stale after a re-cut or a
-music swap; line 23 shows the thumbnails and the user's pick.
+together with the title), then **video-localize** (which audiences abroad, then captions,
+title and thumbnail text in the languages the user picks). Status line 22 says when the
+metadata is stale after a re-cut or a music swap; line 23 shows the thumbnails and the
+user's pick; line 24 the languages.
 
 ## Judgement that matters
 - **The user's words win** over your taste and over the hints. If they want the

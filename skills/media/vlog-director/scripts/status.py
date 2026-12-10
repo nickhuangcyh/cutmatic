@@ -73,6 +73,22 @@ def _publishing(ws: Workspace, tl: dict | None) -> None:
         if when is not None and rev is not None and when != rev:
             state += f" — frames are from revision {when}, the cut is now {rev}: check they are still in the film"
         print(f"23. thumbnails (video-thumbnail, optional): {state}")
+    lz = load(ws.localize_dir / "localize.json")
+    if lz and lz.get("languages"):
+        cues = load(ws.captions_dir / "cues.json")
+        from editkit import publish
+        stamp = publish.captions_stamp(cues["cues"]) if cues else None
+        parts = []
+        for lang, e in lz["languages"].items():
+            if not e.get("applied_at"):
+                parts.append(f"{lang} being translated")
+            elif e.get("errors"):
+                parts.append(f"{lang} has errors")
+            elif stamp and e.get("cues_stamp") != stamp:
+                parts.append(f"{lang} stale (captions changed)")
+            else:
+                parts.append(f"{lang} done")
+        print(f"24. other languages (video-localize, optional): {', '.join(parts)}")
 
 
 def main() -> int:
