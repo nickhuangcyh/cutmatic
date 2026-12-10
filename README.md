@@ -111,6 +111,7 @@ Transcription runs once, on the raw clips, *before* editing. Captions are mapped
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *Experimental:* writes a new CapCut desktop draft and never touches your own drafts |
 | Publish | [`youtube-metadata`](skills/media/youtube-metadata) | Title candidates, description with chapters and credits, tags, category and settings from the finished film; asks who should find it first, checks YouTube's limits, waits for your OK |
 | | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 click-worthy thumbnails from the film's strongest real frames: big text that complements the title, legibility checked at phone and sidebar size; optional cut-out or AI touch-up |
+| | [`video-localize`](skills/media/video-localize) | Suggests languages from the film and your audience, then translated captions (line length and reading speed per language), titles, descriptions and thumbnail text |
 
 ### 📈 Finance: investment research · [`skills/finance`](skills/finance)
 

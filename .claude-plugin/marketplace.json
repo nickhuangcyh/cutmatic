@@ -31,6 +31,7 @@
         "./skills/media/video-export-capcut",
         "./skills/media/video-export-otio",
         "./skills/media/video-ingest",
+        "./skills/media/video-localize",
         "./skills/media/video-motion-graphics",
         "./skills/media/video-qc",
         "./skills/media/video-quality",
