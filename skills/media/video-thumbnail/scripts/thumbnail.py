@@ -171,8 +171,13 @@ def fallback_pool(tl: dict) -> list[dict]:
 
 
 def next_id(rec: dict, prefix: str) -> str:
+    """A fresh id: never one used before in this folder, so a plan, a mask or an AI version that
+    names an old frame can't silently point at a different picture."""
     n = [int(c["id"][1:]) for c in rec["candidates"] if c["id"].startswith(prefix) and c["id"][1:].isdigit()]
-    return f"{prefix}{(max(n) + 1) if n else 1:02d}"
+    n.append(int(rec.get("last_ids", {}).get(prefix, 0)))
+    nxt = max(n) + 1
+    rec.setdefault("last_ids", {})[prefix] = nxt
+    return f"{prefix}{nxt:02d}"
 
 
 def save_candidate(ws: Workspace, rec: dict, img: Image.Image, entry: dict) -> dict:
@@ -208,11 +213,23 @@ def cmd_candidates(ws: Workspace, a) -> int:
         print("warn  no described shots (video-describe) — sampling every scene instead")
         items = fallback_pool(tl)
     rec = load_record(ws)
-    # film frames are picked again; photos and AI versions the user already has are kept
-    keep = [c for c in rec["candidates"] if c.get("origin") in ("image", "ai") and (ws.root / c["file"]).exists()]
-    for f in (tdir(ws) / "candidates").glob("F*.jpg"):
-        f.unlink()
+    # automatic film frames are picked again; photos, AI versions and frames the user picked are kept
+    keep = [c for c in rec["candidates"] if (c.get("origin") in ("image", "ai") or c.get("picked"))
+            and (ws.root / c["file"]).exists()]
+    gone = [c for c in rec["candidates"] if c not in keep]
+    for c in gone:
+        for f in (ws.root / c["file"], tdir(ws) / "masks" / f"{c['id']}.png",
+                  tdir(ws) / "masks" / f"{c['id']}-cutout.png"):
+            f.unlink(missing_ok=True)
     rec["candidates"] = keep
+    for c in keep:
+        if c.get("picked") and c.get("timeline_revision") not in (None, tl.get("revision")):
+            print(f"warn  kept {c['id']} (picked at {digest.fmt_time(c['at'])} in revision {c['timeline_revision']}) "
+                  "— check it is still in the film")
+    stale = sorted({v.get("frame") for v in (read_json(plan_path(ws)).get("variants", [])
+                                            if plan_path(ws).exists() else [])} & {c["id"] for c in gone})
+    if stale:
+        print(f"warn  the plan uses {', '.join(stale)}, which are replaced — choose new frames for those variants")
     picked = 0
     for x in items:
         if picked >= a.count:
@@ -233,7 +250,7 @@ def cmd_candidates(ws: Workspace, a) -> int:
             continue
         picked += 1
         save_candidate(ws, rec, img, {
-            "id": f"F{picked:02d}", "origin": "film", "at": best[0], "shot": x.get("shot"), "scene": x.get("scene"),
+            "id": next_id(rec, "F"), "origin": "film", "at": best[0], "timeline_revision": tl.get("revision"), "shot": x.get("shot"), "scene": x.get("scene"),
             "summary": x.get("summary", ""), "highlight": x.get("highlight", 0.0), "faces": x.get("faces", 0),
             "sharpness": round(best[1], 1)})
     rec["candidates"].sort(key=lambda c: (c.get("origin") != "film", c["id"]))
@@ -266,7 +283,8 @@ def cmd_frame(ws: Workspace, a) -> int:
             if o["at"] <= a.at < o["at"] + o["duration"]:
                 print(f"warn  place card {o.get('id', '')} is on screen at {a.at:g} s — it will be in the frame")
         e = save_candidate(ws, rec, grab(video, a.at), {"id": next_id(rec, "F"), "origin": "film", "at": a.at,
-                                                        "scene": scene, "summary": a.note or ""})
+                                                        "scene": scene, "summary": a.note or "", "picked": True,
+                                                        "timeline_revision": tl.get("revision")})
     save_record(ws, rec)
     write_sheet(ws, rec)
     print(f"added {e['id']} ({e['width']}×{e['height']}) → {e['file']}")
@@ -275,14 +293,23 @@ def cmd_frame(ws: Workspace, a) -> int:
 
 # ------------------------------------------------------------------ render
 
-def check_plan(plan: dict, rec: dict, lang: str | None) -> tuple[list[dict], list[str]]:
+TEXT_KEYS = ("text", "subtext", "badge")
+
+
+def check_plan(plan: dict, rec: dict, lang: str | None, only: set[str] | None = None,
+               notes: list[str] | None = None) -> tuple[list[dict], list[str]]:
+    """The variants to draw (localized texts in place of the original's when `lang` is given) and
+    the problems that stop the render. `only` limits both to those ids; `notes` collects warnings."""
     cands = {c["id"]: c for c in rec["candidates"]}
     errors, out, seen = [], [], set()
+    notes = notes if notes is not None else []
     loc = (plan.get("localized") or {}).get(lang, {}) if lang else {}
     if lang and not loc:
         errors.append(f"no localized.{lang} texts in the plan (video-localize writes them)")
     for v in plan.get("variants", []):
         vid = v.get("id", "")
+        if only and vid not in only:
+            continue
         if vid in seen:
             errors.append(f"{vid}: two variants with this id")
         seen.add(vid)
@@ -295,10 +322,30 @@ def check_plan(plan: dict, rec: dict, lang: str | None) -> tuple[list[dict], lis
             if vid not in loc and t != "clean":
                 errors.append(f"{vid}: no {lang} text in localized.{lang}")
                 continue
-            v = {**v, **{k: val for k, val in (loc.get(vid) or {}).items() if k in ("text", "subtext", "badge")}}
-        if t != "clean" and not (v.get("text") or v.get("badge") or v.get("subtext")):
+            tr = {k: val for k, val in (loc.get(vid) or {}).items() if k in TEXT_KEYS}
+            left = [k for k in TEXT_KEYS if T.has_text(v.get(k)) and not T.has_text(tr.get(k))]
+            if left and t != "clean":
+                notes.append(f"{vid}: no {lang} {' / '.join(left)} in localized.{lang} — left out, not drawn in the "
+                             "original language (add it there to keep it)")
+            v = {**{k: val for k, val in v.items() if k not in TEXT_KEYS}, **tr}
+        need = T.needs(t)
+        if need == "text" and not T.has_text(v.get("text")):
+            errors.append(f"{vid}: no text — template '{t}' draws a headline"
+                          + (" (a subtext alone isn't drawn)" if T.has_text(v.get("subtext")) else "")
+                          + "; add text, or use 'badge' for a badge alone, or 'clean' for no text")
+        elif need and not (T.has_text(v.get("text")) or T.has_text(v.get("badge")) or T.has_text(v.get("subtext"))):
             errors.append(f"{vid}: no text (use template 'clean' for a picture without text)")
+        pos = v.get("position", "auto")
+        if t in T.POSITIONS and pos not in T.POSITIONS[t]:
+            errors.append(f"{vid}: template '{t}' has no '{pos}' position ({', '.join(T.POSITIONS[t])})")
+        if v.get("accent"):
+            try:
+                T.hex_rgb(v["accent"])
+            except ValueError as e:
+                errors.append(f"{vid}: accent {e}")
         out.append(v)
+    if only and not out and not errors:
+        errors.append(f"no variant {', '.join(sorted(only))} in the plan")
     if len(out) > 3:
         errors.append(f"{len(out)} variants — YouTube's Test & Compare takes 3; keep the best 3")
     return out, errors
@@ -331,20 +378,30 @@ def cmd_render(ws: Workspace, a) -> int:
         return 1
     plan = read_json(plan_path(ws), "thumbnail-plan")
     rec = load_record(ws)
-    variants, errors = check_plan(plan, rec, a.lang)
-    if a.only:
-        keep = set(a.only.split(","))
-        variants = [v for v in variants if v["id"] in keep]
+    notes: list[str] = []
+    only = {x.strip() for x in a.only.split(",") if x.strip()} if a.only else None
+    variants, errors = check_plan(plan, rec, a.lang, only, notes)
+    _, ch = channel.load(ws)
+    brand = (ch or {}).get("brand") or {}
+    for c in (brand.get("colors") or [])[:1]:
+        try:
+            T.hex_rgb(c)
+        except ValueError as e:
+            errors.append(f"channel.json brand.colors: {e}")
+    lang = a.lang or (ch or {}).get("language") or "zh-TW"
+    font = T.font_for(lang, brand.get("font", ""))
+    for v in variants:
+        gone = T.missing_glyphs(font, " ".join(T.has_text(v.get(k)) for k in TEXT_KEYS))
+        if gone:
+            errors.append(f"{v['id']}: {'no font found' if font is None else font.name + ' has no glyphs'} for "
+                          f"'{gone[:12]}' — install a Noto Sans font for {lang} (fonts.google.com) or set "
+                          "EDITKIT_THUMB_FONT")
     for e in errors:
         print(f"ERROR {e}")
     if errors:
         return 1
-    _, ch = channel.load(ws)
-    brand = (ch or {}).get("brand") or {}
-    lang = a.lang or (ch or {}).get("language") or "zh-TW"
-    font = T.font_for(lang, brand.get("font", ""))
-    if font is None:
-        print("warn  no font with these characters found — install Noto Sans TC (or set EDITKIT_THUMB_FONT)")
+    for n in notes:
+        print(f"warn  {n}")
     cands = {c["id"]: c for c in rec["candidates"]}
     suffix = f".{a.lang}" if a.lang else ""
     tl = digest.timeline(ws)
@@ -385,7 +442,6 @@ def cmd_render(ws: Workspace, a) -> int:
         sheet.save(p, "JPEG", quality=90)
         print(f"\npreview as YouTube shows it: {p.relative_to(ws.root)} — look at it, then show the user"
               + (f" ({total_warn} warning(s) above)" if total_warn else ""))
-    rec["plan_timeline_revision"] = tl.get("revision")
     save_record(ws, rec)
     return 0
 
@@ -397,10 +453,11 @@ def cmd_choose(ws: Workspace, a) -> int:
     if miss:
         print(f"not rendered: {', '.join(miss)} (have {', '.join(sorted(have)) or 'none'})")
         return 1
-    if len(a.ids) > 3:
+    ids = list(dict.fromkeys(a.ids))
+    if len(ids) > 3:
         print("YouTube's Test & Compare takes at most 3 thumbnails")
         return 1
-    rec["chosen"] = list(dict.fromkeys(a.ids))
+    rec["chosen"] = ids
     rec["chosen_at"] = now()
     save_record(ws, rec)
     print(f"chosen: {', '.join(rec['chosen'])} — {rec['chosen'][0]} is the one set by youtube-publish; "

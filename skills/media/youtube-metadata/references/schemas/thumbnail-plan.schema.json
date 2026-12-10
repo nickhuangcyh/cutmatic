@@ -40,7 +40,7 @@
           },
           "accent": {
             "type": "string",
-            "description": "#RRGGBB; default the channel's first brand colour, else yellow."
+            "description": "#RRGGBB (or a CSS colour name); default the channel's first brand colour, else yellow."
           },
           "position": {
             "enum": [
