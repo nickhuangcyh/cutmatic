@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: review-generic-draft
+expected_outcome: |
+  The user pastes a generic Traditional Chinese lifestyle draft with engagement bait ("按讚追蹤") and five broad hashtags,
+  and says its reach is low. The agent diagnoses it against the article's signals (own perspective, specificity,
+  reason to reply, negative signals like bait, topic tag), names the most important fixes, and gives 2–3 rewrites in
+  Traditional Chinese with different angles. The rewrites drop the bait, suggest a single specific topic tag, and do
+  not invent the user's experiences: personal details are placeholders or questions to the user.

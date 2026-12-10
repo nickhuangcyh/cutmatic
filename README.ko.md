@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-17-8b5cf6)](#-스킬-목록)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-스킬-목록)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
 
@@ -45,11 +45,12 @@ npx skills add nickhuangcyh/skills --skill vlog-director
 npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
-대화형 선택 화면은 스킬을 카테고리별로 묶어 보여 줍니다(Finance Skills, Media Skills). Claude Code에서는 카테고리 전체를 플러그인으로 설치할 수도 있습니다.
+대화형 선택 화면은 스킬을 카테고리별로 묶어 보여 줍니다(Finance Skills, Media Skills, Social Skills). Claude Code에서는 카테고리 전체를 플러그인으로 설치할 수도 있습니다.
 
 ```
 /plugin install media-skills --marketplace nickhuangcyh/skills
 /plugin install finance-skills --marketplace nickhuangcyh/skills
+/plugin install social-skills --marketplace nickhuangcyh/skills
 ```
 
 그다음 촬영 원본 폴더에서 에이전트를 열고 원하는 걸 말하세요.
@@ -123,6 +124,12 @@ flowchart LR
 
 > ⚠️ 금융 스킬은 리서치와 학습 용도로만 사용하세요. 이 스킬이 내놓는 어떤 결과도 투자 조언이 아닙니다.
 
+### 💬 소셜: SNS 글쓰기 · [`skills/social`](skills/social)
+
+| 스킬 | 하는 일 |
+| --- | --- |
+| [`threads-post-coach`](skills/social/threads-post-coach) | Meta가 직접 설명한 Threads 추천 방식을 바탕으로 게시물을 진단하고 다시 쓰며, 아이디어에서 초안을 이끌어 내고, 대화를 앞으로 나아가게 하는 답글을 씁니다. 자기 관점, 넓게보다 구체적으로, 알맞은 주제 태그 하나. 경험을 지어내지 않습니다 |
+
 ### 💻 개발 · [`skills/development`](skills/development)
 
 곧 공개: 코드 리뷰, 리팩터링, 테스트, Git 워크플로 스킬.
@@ -147,6 +154,7 @@ skills/
 ├── skills/                 ← npx skills가 여기를 스캔: skills/<category>/<skill>/SKILL.md
 │   ├── media/              영상 편집 스킬 21개
 │   ├── finance/            투자 리서치
+│   ├── social/             SNS 글쓰기
 │   └── development/        곧 공개
 ├── shared/
 │   ├── py/editkit/         공용 Python 코드 (경로, 타임라인 계산, ffmpeg, 락…)

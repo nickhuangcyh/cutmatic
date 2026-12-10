@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-17-8b5cf6)](#-catálogo-de-skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-catálogo-de-skills)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
 
@@ -45,11 +45,12 @@ npx skills add nickhuangcyh/skills --skill vlog-director
 npx skills add nickhuangcyh/skills --skill vlog-director -a claude-code -g
 ```
 
-O seletor interativo agrupa os skills por categoria (Finance Skills, Media Skills). No Claude Code, você também pode instalar uma categoria inteira como plugin:
+O seletor interativo agrupa os skills por categoria (Finance Skills, Media Skills, Social Skills). No Claude Code, você também pode instalar uma categoria inteira como plugin:
 
 ```
 /plugin install media-skills --marketplace nickhuangcyh/skills
 /plugin install finance-skills --marketplace nickhuangcyh/skills
+/plugin install social-skills --marketplace nickhuangcyh/skills
 ```
 
 Depois, abra seu agente em uma pasta de material e diga o que você quer:
@@ -123,6 +124,12 @@ A transcrição roda uma vez só, nos clipes originais, *antes* de editar. As le
 
 > ⚠️ Os skills de finanças servem apenas para pesquisa e aprendizado. Nada do que eles produzem é recomendação de investimento.
 
+### 💬 Social: escrita para redes sociais · [`skills/social`](skills/social)
+
+| Skill | O que faz |
+| --- | --- |
+| [`threads-post-coach`](skills/social/threads-post-coach) | Revisa, reescreve e rascunha posts e respostas no Threads com base no que a própria Meta explica sobre como o Threads recomenda posts: sua própria perspectiva, o específico antes do genérico, respostas que fazem a conversa avançar e uma tag de tópico adequada; nunca inventa suas experiências |
+
 ### 💻 Desenvolvimento · [`skills/development`](skills/development)
 
 Em breve: skills de code review, refatoração, testes e fluxo de trabalho com Git.
@@ -147,6 +154,7 @@ skills/
 ├── skills/                 ← o npx skills procura aqui: skills/<category>/<skill>/SKILL.md
 │   ├── media/              21 skills de edição de vídeo
 │   ├── finance/            pesquisa de investimentos
+│   ├── social/             escrita para redes sociais
 │   └── development/        em breve
 ├── shared/
 │   ├── py/editkit/         Python compartilhado (caminhos, cálculos de timeline, ffmpeg, locks…)
