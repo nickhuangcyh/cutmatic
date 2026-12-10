@@ -1,0 +1,289 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/skills/schemas/metadata.schema.json",
+  "title": "metadata",
+  "description": "What goes to YouTube with the video (`.edit/publish/metadata.json`). The agent writes the words; youtube-metadata's `check` composes the description (chapters, credits, footer, hashtags) into `compiled`; video-localize adds `localizations`; youtube-publish sends `compiled`.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "language": {
+      "type": "string",
+      "description": "Language of title and description (YouTube defaultLanguage): zh-TW, en, ja …"
+    },
+    "audio_language": {
+      "type": "string",
+      "description": "Language spoken in the video (defaultAudioLanguage)."
+    },
+    "title_candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string",
+            "description": "Who it is for and why it gets clicked."
+          }
+        },
+        "required": [
+          "title"
+        ]
+      }
+    },
+    "title": {
+      "type": "string",
+      "description": "The chosen title."
+    },
+    "description": {
+      "type": "object",
+      "properties": {
+        "hook": {
+          "type": "string",
+          "description": "First 1–2 lines: what shows before 'more'."
+        },
+        "body": {
+          "type": "string",
+          "description": "Route, tips, context — anything the viewer needs. No chapters, credits or footer here; they are added."
+        },
+        "chapters": {
+          "type": "boolean",
+          "default": true
+        },
+        "credits": {
+          "type": "boolean",
+          "default": true
+        },
+        "footer": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "chapters": {
+      "type": "array",
+      "description": "One entry per chapter, in order: the scene that starts it and its title. Scenes not listed belong to the chapter before them.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scene": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "scene",
+          "title"
+        ]
+      }
+    },
+    "hashtags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "#tags at the end of the description; the first 3 show above the title."
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "category_id": {
+      "type": "string"
+    },
+    "made_for_kids": {
+      "type": "boolean"
+    },
+    "recording_date": {
+      "type": "string",
+      "description": "YYYY-MM-DD, the day it was filmed."
+    },
+    "contains_synthetic_media": {
+      "type": "boolean",
+      "description": "YouTube's altered or synthetic content disclosure: true only when realistic-looking content was made or changed with AI."
+    },
+    "paid_promotion": {
+      "type": "boolean",
+      "description": "Includes paid promotion (set in YouTube Studio; the API has no field for it)."
+    },
+    "playlist": {
+      "type": "string",
+      "description": "Playlist (series) title to add the video to."
+    },
+    "notes": {
+      "type": "string",
+      "description": "Answers the user gave that shaped the metadata (search terms, audience, links)."
+    },
+    "localizations": {
+      "type": "object",
+      "description": "Other languages, by YouTube language code (written by video-localize).",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The title in this language."
+          },
+          "hook": {
+            "type": "string",
+            "description": "First 1–2 lines of the description: what shows before 'more' — why to watch."
+          },
+          "body": {
+            "type": "string",
+            "description": "The rest of the description in the agent's words: route, tips, context."
+          },
+          "chapters": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Chapter titles by the scene id that starts the chapter."
+          },
+          "footer": {
+            "type": "string",
+            "description": "Overrides the channel's footer for this language."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Extra search tags in this language (YouTube tags are not per language; they are added to the main list)."
+          },
+          "hashtags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "compiled": {
+      "type": "object",
+      "description": "Written by `metadata.py check` — exactly what goes to YouTube.",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "editkit.publish.metadata_key when composed."
+        },
+        "hash": {
+          "type": "string",
+          "description": "Fingerprint of the composed metadata; approval is tied to it."
+        },
+        "made_at": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "category_id": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "audio_language": {
+          "type": "string"
+        },
+        "made_for_kids": {
+          "type": "boolean"
+        },
+        "recording_date": {
+          "type": "string"
+        },
+        "contains_synthetic_media": {
+          "type": "boolean"
+        },
+        "chapters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "time": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "scenes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "at",
+              "time",
+              "title"
+            ]
+          }
+        },
+        "localizations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description"
+            ]
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "approved": {
+      "type": "object",
+      "description": "Set by `metadata.py approve` after the user agreed.",
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "hash"
+      ]
+    }
+  },
+  "required": [
+    "version"
+  ]
+}

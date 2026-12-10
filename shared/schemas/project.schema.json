@@ -134,6 +134,10 @@
           "description": "Absolute path of the user's music library folder."
         }
       }
+    },
+    "channel": {
+      "type": "string",
+      "description": "Absolute path of the user's channel folder (channel.json, insights.md), shared by every video (youtube-metadata and the other publishing skills)."
     }
   },
   "required": [

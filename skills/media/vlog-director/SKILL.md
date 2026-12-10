@@ -162,6 +162,12 @@ If the picture is reopened later, build.py drops the placed music and cards (sce
 change); music.json and graphics.json keep the choices, so `place` and `graphics.py
 render` again after the captions are re-locked.
 
+## 11. After the final (optional): publish and learn
+When the user wants the video out ("幫我想標題", "寫說明", "上傳 YouTube"), offer the publishing
+skills in this order; each asks the user what only they know and waits for their OK:
+**youtube-metadata** (title, description, chapters, tags). Status line 22 says when the
+metadata is stale after a re-cut or a music swap.
+
 ## Judgement that matters
 - **The user's words win** over your taste and over the hints. If they want the
   boring-but-meaningful clip, it stays.
