@@ -2,7 +2,7 @@
 name: vlog-director
 description: >-
   Edit a folder of travel / vlog footage into a story, end to end — the orchestrator and editor of the vlog pipeline. Runs the missing analysis skills, builds a compact catalog (days → places → shots → sentences), picks talk- or visual-driven editing, proposes an outline (gate 1), writes the cut and compiles a frame-exact timeline (cuts on word gaps, retakes and fillers removed, B-roll over talking), renders and checks the rough cut and applies the user's verbal notes until they approve it (gate 2), locks the picture, runs the caption review (gate 3), then picks and fits a track per music block, proposes place cards, mixes and renders the preview and final (gate 4). Use this whenever someone wants footage turned into an edited video or wants to change an edit: "幫我把這個資料夾剪成 vlog", "剪一支 12 分鐘的影片", "edit my trip footage", "make a rough cut", "S03 的第二個鏡頭換掉", "02:14 那段太長", "定剪", "接下來上字幕", "上配樂", "M2 換一首", "輸出成片". Not for a single step on its own (only transcribe, only check a render) — those skills run directly.
-compatibility: Needs uv, ffmpeg and the other vlog-pipeline skills installed alongside (video-ingest, video-scenes, video-quality, video-transcribe, video-describe, video-render, video-qc, video-captions, music-library, audio-master, video-motion-graphics; video-route-map for route animations). Works on hours of footage by reading the compact catalog, not the raw analysis.
+compatibility: Needs uv, ffmpeg and the other vlog-pipeline skills installed alongside (video-ingest, video-scenes, video-quality, video-transcribe, video-describe, video-render, video-qc, video-captions, music-library, audio-master, video-motion-graphics; video-route-map for route animations, music-generate when the music library has nothing for a block). Works on hours of footage by reading the compact catalog, not the raw analysis.
 ---
 
 # vlog-director
@@ -110,6 +110,10 @@ Only after the captions are locked: block lengths are final then, and the fit is
    a track that sits under a voice (`bed` ≥ 0.6); the teaser and montages can be punchy.
    Never the same track twice. A track much shorter than its block is looped many times —
    prefer one that is at least ~60% of the block.
+   **Nothing fits a block** (wrong mood, too short, too busy under talking)? Propose
+   **music-generate** for it: say which block, what the library offered, and the prompt
+   you would use; generate only with the user's OK, then pick the best take as its
+   SKILL.md says.
 4. `library.py place` — fits each track to its block (whole bars, its own ending on the
    block's last frame), renders `.edit/music/<block>-<track>.wav`, writes `timeline.music`
    and `.edit/music/credits.txt`. Blocks reported **NOT clean** get another track or the

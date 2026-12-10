@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: teaser-to-listen
+expected_outcome: |
+  The agent generates bright instrumental music with ukulele of about 30 s for an opening teaser with ACE-Step 1.5, saves the takes in "music library/AI 生成/<bright folder>" with their prompt and seed, and gives the user the files to listen to in Traditional Chinese, without placing them anywhere.
+context:
+  scaffold_script: place-files.sh
