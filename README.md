@@ -113,6 +113,7 @@ Transcription runs once, on the raw clips, *before* editing. Captions are mapped
 | | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 click-worthy thumbnails from the film's strongest real frames: big text that complements the title, legibility checked at phone and sidebar size; optional cut-out or AI touch-up |
 | | [`video-localize`](skills/media/video-localize) | Suggests languages from the film and your audience, then translated captions (line length and reading speed per language), titles, descriptions and thumbnail text |
 | | [`youtube-publish`](skills/media/youtube-publish) | Writes the approved metadata, other languages, thumbnail, caption tracks and playlist onto your YouTube video via the Data API; shows every call and its quota first, sends only changes |
+| | [`youtube-analytics`](skills/media/youtube-analytics) | Reads YouTube Analytics (retention, sources, search terms, countries, CTR) and maps each drop in retention back to the scene, clip and words; writes a report and keeps lessons for the next video |
 
 ### 📈 Finance: investment research · [`skills/finance`](skills/finance)
 

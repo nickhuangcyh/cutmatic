@@ -41,6 +41,7 @@
         "./skills/media/video-thumbnail",
         "./skills/media/video-transcribe",
         "./skills/media/vlog-director",
+        "./skills/media/youtube-analytics",
         "./skills/media/youtube-metadata",
         "./skills/media/youtube-publish"
       ]
