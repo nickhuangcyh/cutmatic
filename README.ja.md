@@ -2,93 +2,131 @@
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · **日本語** · [한국어](README.ko.md) · [Español](README.es.md) · [Português](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
-# 監督はあなた。編集はエージェント。
+# cutmatic
+
+### 監督はあなた。編集はエージェント。
 
 撮りっぱなしの素材フォルダを、完成した vlog に。<br>
-コーディングエージェントがショットを選び、ストーリーを組み、音楽をつけてミックスします。<br>
-あなたは話しかけて、各ステップを承認するだけです。
+AI エージェントがショットを選び、ストーリーを組み、音楽をつけてミックスします。<br>
+アシスタントエディターと組むときのように、各ステップは話しかけて承認します。
 
 <img src="assets/demo/making-of.gif" alt="実際の vlog ができるまで：187 本の素材クリップ、エージェントへの依頼、ラフカットへの修正指示、そして 3D ルートマップと場所カード入りの完成版" width="100%">
 
-**187 クリップ → 12 分の 4K 作品。編集ソフトは一度も開いていません。**
+**187 クリップ → 12 分の 4K 作品を、約 1 時間で。**<br>
+エージェントの作業が 30 分、私の修正指示が 30 分。<br>
+同じ作品を手作業で編集したときは、2〜4 日かけて 6〜18 時間かかりました。
 
 <a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="作品を見る：台北大縦走 第三段" width="480"></a><br>
 <sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">できあがった作品を見る</a>（12:08、4K）</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-動画スキル全-21-種)
-[![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-21-8b5cf6)](#-動画スキル全-21-種)
+[![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-ここから始める)
 
 </div>
 
-## 🚀 クイックスタート
+## ⏱️ ビフォー・アフター
 
-[uv](https://docs.astral.sh/uv/) と [ffmpeg](https://ffmpeg.org/) が必要です（macOS なら `brew install uv ffmpeg-full`）。あとは、どちらかの方法でスキルをインストールします。
+同じ 12 分の作品を、187 クリップから M1 Pro の MacBook Pro で編集しました。
 
-**`npx skills` で**（Claude Code、Cursor、Codex などのエージェント）：
+| ステップ | 手作業 | cutmatic を使うと |
+| --- | --- | --- |
+| 素材を見る | すべてのクリップをスクラブしてメモを取る | エージェントがすべてのショットを読み込み、文字起こしし、説明する |
+| ラフカット | タイムライン上で何時間も | エージェントがストーリーとカットを提案。あなたは話して修正を伝える |
+| 音楽と音 | 曲を探し、音量を調整し続ける | ライブラリから曲を合わせるか生成。話し声の下では音楽をダッキング、−14 LUFS |
+| 字幕と場所カード | 1 行ずつ入力してタイミングを合わせる | 単語タイミングから作成。場所カードと 3D ルートマップは GPX から |
+| カラーと書き出し | log 素材を変換し、レンダリングし、チェック | HLG と D-Log M をトーンマッピング、4K レンダリング、自動 QC |
+| YouTube | タイトル、チャプター、翻訳を書いてアップロード | 下書きを用意して OK を待ち、ワンステップで動画に書き込む |
+| **合計** | **2〜4 日かけて 6〜18 時間** | **約 1 時間。その半分はエージェントが一人で作業** |
+
+## 🚀 ここから始める
+
+**コーディングエージェントを使ったことがない？** コードを書く必要はありません。コマンドを 2 つ一度だけ入力したら、あとは話しかけるだけです。
+
+**1. エージェントを用意する。** どれか 1 つで構いません。どれも cutmatic で作品を 1 本まるごと作った実績があり、それぞれ各社の月額 20 ドルのプランで動きました：
+
+| エージェント | プラン |
+| --- | --- |
+| [Claude Code](https://github.com/anthropics/claude-code) | Claude Pro |
+| [Codex](https://github.com/openai/codex) | ChatGPT Plus |
+| [Gemini CLI](https://github.com/google-gemini/gemini-cli) | Google AI Pro |
+
+**2. cutmatic をインストールする。** ターミナルを開いて貼り付けます：
 
 ```bash
+brew install uv ffmpeg-full
 npx skills add nickhuangcyh/cutmatic
 ```
 
-**または Claude Code プラグインとして：**
+1 行目で動画ツールをインストールします（[Homebrew](https://brew.sh) が必要です）。2 行目でスキルをエージェントに追加します。
+
+**3. 素材フォルダでエージェントを開き、どんな作品にしたいかを伝える。**
+
+```bash
+cd ~/Movies/my-hike
+claude        # or: codex, gemini
+```
+
+> *「このフォルダを vlog に編集して。日帰りハイキングだから 10〜15 分にまとめて、最初に短いティザーを入れて。GPX はフォルダに入ってる。」*
+
+エージェントはすべてのクリップを読み込み、あなたが話した内容を文字起こしし、すべてのショットに目を通します。そのうえで、ストーリーの構成案を持って戻ってきます。あなたが OK を出すまで、何もカットされません。
+
+<details>
+<summary>その他のインストール方法</summary>
+
+**Claude Code プラグインとして：**
 
 ```text
 /plugin marketplace add nickhuangcyh/cutmatic
 /plugin install media-skills@cutmatic
 ```
 
-<details>
-<summary><code>npx skills</code> のその他のオプション</summary>
+**`npx skills` のその他のオプション：**
 
 ```bash
-npx skills add nickhuangcyh/cutmatic --list              # see every skill, install nothing
-npx skills add nickhuangcyh/cutmatic --skill vlog-director  # install one skill
-npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for Claude Code
+npx skills add nickhuangcyh/cutmatic --list                  # see every skill, install nothing
+npx skills add nickhuangcyh/cutmatic --skill vlog-director   # install one skill
+npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally for one agent
 ```
-
-対話式の選択画面では、スキルがカテゴリごとにまとめて表示されます：Media、Finance、Social。
 
 </details>
 
-素材フォルダでエージェントを開き、どんな作品にしたいかを伝えます。
-
-> *「このフォルダを vlog に編集して。日帰りハイキングだから 10〜15 分にまとめて、最初に短いティザーを入れて。GPX はフォルダに入ってる。」*
-
-エージェントはすべてのクリップを読み込み、あなたが話した内容を文字起こしし、すべてのショットに目を通します。そのうえで、ストーリーの構成案を持って戻ってきます。あなたが OK を出すまで、何もカットされません。
-
 ## 🥾 これを作った理由
 
-私は山歩きが好きで、トレイルを最初から最後までポケットカメラで撮っています。撮影は 1 日で終わります。でも編集には何晩もかかり、素材はたまる一方でした。
+私は山歩きが好きで、トレイルを最初から最後までポケットカメラで撮っています。撮影は 1 日で終わります。でも編集には 2〜4 日分の夜がかかり、素材はたまる一方でした。
 
 欲しかったのは、アプリが自分のやり方で動画を*作ってくれる*ことではありません。指示を出せる編集者でした。素材を全部見て、最初のカットを作り、人と同じように修正指示を受けてくれる存在です。そこで Agent Skills で作りました。上の作品がその成果です。修正指示はすべてふだんの中国語で出し、編集ソフトは一度も開いていません。
 
 ## 🎬 しくみ
 
-作業はエージェントが進めます。判断するのは、4 つのゲートでのあなたです。
+アシスタントエディターと同じように動きます。作業はエージェントが進め、判断するのは 4 つのゲートでのあなたです。
 
 1. **エージェントが素材をすべて見る。** 各クリップ（長さ、回転、GPS、Rec.709 / HLG / D-Log M）を読み取り、カット点を見つけ、シャープさと手ブレをスコア化し、すべての言葉をタイムスタンプ付きで文字起こしし、すべてのショットを説明します。
 2. **ゲート 1 · 構成案。** シーン、ティザー、音楽プラン、そしてカットをあなたの話に合わせるか映像に合わせるか。ストーリーの全体像が届きます。カットが始まる前に変更できます。
    > *「トイレ、自販機、生態池の分かれ道も戻して。」*
 3. **ゲート 2 · ラフカット。** シーン番号とショット番号を焼き込んだ手早いカットなので、どこでも番号で指させます。修正を伝え、納得いくまで繰り返します。この作品では 7 回やり取りしました。
-   > *「c002 DJI_0965、水牛の水浴びの後ろで通行人が痰を切る音がしている。その音が入っていない部分を使って。」*<br>
-   > *「c096 は音が少し小さい。それと後ろの『ここで雨宿り』が切れているから、最後まで入れて。」*
+   > *「c002：水牛の水浴びの後ろで通行人が咳をしている。咳が入っていない部分を使って。」*<br>
+   > *「c096 は音が小さすぎるし、『ここで雨宿り』が途中で切れている。最後まで入れて。」*
 4. **ゲート 3 · 字幕。** `review.md` に字幕 1 つにつき 1 行。Whisper が知りようのない地名など、どの言葉でも直せます。修正は話された言葉にひもづくので、カットし直しても消えません。
 5. **ゲート 4 · 完成版。** 音楽、ミックス、場所カード、字幕が入った 1080p プレビュー。
-   > *「BGM がちょっと大きい気がする。」*
-6. **完了。** エージェントが 4K の完成版をレンダリングし、チェックします（ラウドネス、ピーク、黒画面やフリーズ、字幕の読む速さ）。編集をお使いの編集ソフトに書き出せるほか、必要なら YouTube のタイトル、説明、チャプター、サムネイル、翻訳字幕も用意します。
+   > *「BGM がちょっと大きい。」*
+6. **完了。** エージェントが 4K の完成版をレンダリングし、チェックします（ラウドネス、ピーク、黒画面やフリーズ、字幕の読む速さ）。編集をお使いの編集ソフトに書き出せるほか、あなたの指示があれば YouTube に公開します。
 
-上の修正指示は、この作品を作ったときに実際に出したものです（原文は中国語、ここでは日本語訳）。
+上の修正指示は本物で、この作品を作ったセッションでのやり取りを翻訳したものです。
 
 ## ✨ できること
 
-- **ハイライト集ではなく、ストーリーに。** カットは言葉と言葉の間に入ります。フィラー、言い淀み、言い直しは取り除きます（最後のテイクを残します）。トークには B-roll を重ね、冒頭にはティザーを置きます。
-- **どの視聴者にも字幕を。** 元の単語タイミングから 1 行の SRT 字幕を作り、言語ごとに行の長さと読む速さを合わせて翻訳します。
-- **映像に合う音楽。** 手持ちのライブラリから、テンポ、セクション、本当の終わり方を見て曲を合わせます。または ACE-Step 1.5 で Mac 上にインスト曲を生成。クレジット表記は不要です。
-- **しっかり聞ける音。** 声は軽くクリーンアップ、話し声の下では音楽を 18 dB ダッキング、YouTube 向けに −14 LUFS。レンダリングのたびに計測します。
-- **GPX から地図と場所カードを。** 区間ごとの 3D 地形ルートアニメーションと、実際の標高と距離を示す場所カード。
-- **あなたの作品を、あなたの編集ソフトで。** フレーム精度でステムを分けたプロジェクトを、DaVinci Resolve、Final Cut Pro、Premiere Pro、CapCut に書き出せます。仕上げはそちらで行っても構いません。
+- **話して修正、何度でも。** ワンクリック生成ではありません。どこがよくないかを自分の言葉で伝えれば、次のカットで直ります。カットは言葉と言葉の間に入ります。フィラー、言い淀み、言い直しは取り除きます（最後のテイクを残します）。トークには B-roll を重ね、冒頭にはティザーを置きます。
+- **あなたの作品を、あなたの編集ソフトで。** いつでも、フレーム精度でステムを分けたプロジェクトを DaVinci Resolve、Final Cut Pro、Premiere Pro、CapCut に書き出せます。仕上げはそちらで行っても構いません。
+- **あなたのコンピューターで動き、追加のサブスクリプションは不要。** クレジットも、透かしも、アップロードもありません。重い処理はローカルで動きます。
+- **素材から次の動画まで、パイプライン全体を。**
+  - *どの視聴者にも字幕を：* 元の単語タイミングから 1 行の SRT 字幕を作り、言語ごとに行の長さと読む速さを合わせて翻訳します。
+  - *映像に合う音楽：* 手持ちのライブラリから、テンポ、セクション、本当の終わり方を見て曲を合わせます。または ACE-Step 1.5 で Mac 上にインスト曲を生成。クレジット表記は不要です。
+  - *しっかり聞ける音：* 声は軽くクリーンアップ、話し声の下では音楽を 18 dB ダッキング、YouTube 向けに −14 LUFS。レンダリングのたびに計測します。
+  - *GPX から地図と場所カードを：* 区間ごとの 3D 地形ルートアニメーションと、実際の標高と距離を示す場所カード。
+  - *ワンステップで公開：* 選んだすべての言語のタイトル、説明、チャプター、サムネイル、字幕を、あなたの承認後に YouTube Data API で動画に書き込みます。
+  - *次の 1 本のために学ぶ：* YouTube Analytics の視聴維持率、総再生時間、視聴者層を、視聴者が離れたシーン、クリップ、言葉に正確に対応づけ、次の動画への提案を返します。
 
 | | |
 | :---: | :---: |
@@ -96,6 +134,16 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for 
 | エージェントがすべてのショットを見る | ラフカット：番号でどのショットでも指せる |
 | <img src="assets/demo/route-map.jpg" alt="GPX トラックから作った 3D 地形ルートアニメーション" width="100%"> | <img src="assets/demo/place-card.jpg" alt="山頂の名前と標高を表示する場所カード" width="100%"> |
 | GPX から作る 3D ルートマップ | 実際の標高入りの場所カード |
+
+## 🆚 ほかとの違い
+
+| | ワンクリック自動編集アプリ | 文字起こしベースの編集ソフト | cutmatic |
+| --- | --- | --- | --- |
+| カットを決めるのは | アプリ（テンプレートから） | あなた（テキスト上で 1 行ずつ） | エージェントが提案し、あなたが 4 つのゲートで承認 |
+| 変更のしかた | 再生成するか、手で直す | テキストを編集し、タイムラインで微調整 | 話すだけ：*「c096 が途中で切れている。最後まで入れて。」* |
+| 素材の行き先 | クラウドにアップロードされることが多い | アプリ次第 | あなたのコンピューターから出ない |
+| 費用 | サブスクリプションかクレジット | サブスクリプション | すでに持っているかもしれない AI プラン。ツールは無料 |
+| ほかのソフトで仕上げる | アプリから出られないことが多い | アプリ次第 | Resolve、Final Cut、Premiere、CapCut に、ステムつきで |
 
 ## 🔒 ローカルと無料が基本
 
@@ -134,19 +182,11 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for 
 
 </details>
 
-## 🧰 このリポジトリのほかのスキル
-
-| スキル | できること |
-| --- | --- |
-| [`buyback-analyzer`](https://github.com/nickhuangcyh/skills/tree/main/skills/finance/buyback-analyzer) | SEC EDGAR から米国企業の新しい自社株買いをスキャンして規模を見積もり、会社が本当に買うのか、割安に見えるのかを確認し、短期のイベントと長期の価値をスコア化します。*リサーチ専用で、投資助言ではありません。* |
-| [`threads-post-coach`](https://github.com/nickhuangcyh/skills/tree/main/skills/social/threads-post-coach) | Threads が投稿をおすすめする仕組みについての Meta 自身の説明に基づき、Threads の投稿と返信をレビュー、書き直し、下書きします。あなたの体験をでっち上げることはありません。 |
-
-インストール方法は同じです：`npx skills add nickhuangcyh/skills --skill buyback-analyzer`、または Claude Code の `finance-skills` / `social-skills` プラグインとして。
-
 ## 🛠️ 必要なもの
 
 | 用途 | インストールするもの |
 | --- | --- |
+| 編集者と話す | エージェント 1 つ：Claude Code、Codex、Gemini CLI のいずれか。月額 20 ドル以上のプランで |
 | スクリプトを持つすべてのスキル | [uv](https://docs.astral.sh/uv/)（スクリプトは PEP 723 形式で、依存関係は自前で解決します） |
 | 動画スキル | [ffmpeg](https://ffmpeg.org/)。macOS では、字幕の焼き込み、タイムコード、HDR フィルタのために `brew install ffmpeg-full` を使ってください |
 | 場所カード | Node.js ≥ 22.19（HyperFrames は `npx` 経由で動きます） |
@@ -157,7 +197,13 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for 
 
 ## ❓ よくある質問
 
-**どのエージェントで使えますか？** Claude Code で開発・テストしていて、上の作品も Claude Code で作りました。スキルはオープンな [Agent Skills](https://github.com/vercel-labs/skills) 形式に従っているので、Cursor、Codex など、この形式に対応したエージェントでも読み込めます。
+**コードが書ける必要はありますか？** いいえ。インストール時にコマンドを 2 つ一度貼り付けるだけです。そのあとはふだんの言葉で、あなた自身の言語でエージェントに話しかけます。
+
+**費用はどれくらい？** 使うエージェントの月額 20 ドルのプラン（Claude Pro、ChatGPT Plus、Google AI Pro）で、すでに契約しているかもしれません。それ以外はすべて無料で、お使いのコンピューター上で動きます。
+
+**どれくらい時間がかかりますか？** 上の作品は M1 Pro の MacBook Pro で約 1 時間でした。エージェントの作業が 30 分、私が確認して修正を伝えるのが 30 分です。手作業では 2〜4 日かけて 6〜18 時間かかっていました。
+
+**どのエージェントで使えますか？** Claude Code、Codex、Gemini CLI のそれぞれで、作品を 1 本まるごと作った実績があります。スキルはオープンな [Agent Skills](https://github.com/vercel-labs/skills) 形式に従っているので、この形式に対応したほかのエージェントでも動くかもしれません。
 
 **登山の動画専用ですか？** いいえ。カメラに向かって話す映像や、場所を見せる映像なら何でも使えます：旅行、vlog、現地の紹介など。GPX の地図と場所カードはオプションです。
 
@@ -175,12 +221,14 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for 
 
 コントリビューションを歓迎します。リポジトリの構成とスキルの追加方法は [CONTRIBUTING.md](CONTRIBUTING.md) を見てください。
 
+<sub>自社株買いアナライザーや Threads 投稿コーチなど、ほかのスキルをお探しですか？ [nickhuangcyh/skills](https://github.com/nickhuangcyh/skills) にあります。</sub>
+
 ## 📄 ライセンス
 
 [MIT](LICENSE) © 2026 Nick Huang。サードパーティのツールはそれぞれのライセンスに従います：ffmpeg、Whisper、ACE-Step 1.5（MIT）、HyperFrames（Apache-2.0）ほか。
 
 <div align="center">
 
-このスキルが編集の夜を 1 つ節約できたなら、⭐ をいただけると、ほかのクリエイターが見つけやすくなります。
+cutmatic が編集の夜を 1 つ節約できたなら、⭐ をいただけると、ほかのクリエイターが見つけやすくなります。
 
 </div>

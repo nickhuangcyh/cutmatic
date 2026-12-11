@@ -2,71 +2,105 @@
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **Español** · [Português](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
-# Tú diriges. Tu agente edita.
+# cutmatic
+
+### Tú diriges. Tu agente edita.
 
 Convierte una carpeta de material en bruto en un vlog terminado.<br>
-Tu agente de programación elige los planos, monta la historia, le pone música y hace la mezcla.<br>
-Tú apruebas cada paso, simplemente hablando.
+Tu agente de IA elige los planos, monta la historia, le pone música y hace la mezcla.<br>
+Tú apruebas cada paso hablando, como lo harías con un asistente de montaje.
 
 <img src="assets/demo/making-of.gif" alt="Así se hizo un vlog real: 187 clips en bruto, una petición al agente, una nota sobre el primer montaje y luego el vídeo terminado con mapas de ruta en 3D y tarjetas de lugar" width="100%">
 
-**187 clips → un vídeo de 12 minutos en 4K. Sin abrir ningún programa de edición.**
+**187 clips → un vídeo de 12 minutos en 4K en una hora, más o menos.**<br>
+30 minutos de trabajo del agente y 30 minutos dándole notas yo.<br>
+A mano, el mismo vídeo me llevó de 6 a 18 horas repartidas en 2 a 4 días.
 
 <a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="Mira el vídeo: Taipei Grand Trail, sección 3" width="480"></a><br>
 <sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">Mira el vídeo que montó</a> (12:08, 4K)</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-los-21-skills-de-vídeo)
-[![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-21-8b5cf6)](#-los-21-skills-de-vídeo)
+[![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-empieza-aquí)
 
 </div>
 
-## 🚀 Primeros pasos
+## ⏱️ Antes y después
 
-Necesitas [uv](https://docs.astral.sh/uv/) y [ffmpeg](https://ffmpeg.org/) (en macOS: `brew install uv ffmpeg-full`). Después instala los skills de una de estas dos formas:
+El mismo vídeo de 12 minutos, montado a partir de 187 clips en un MacBook Pro M1 Pro.
 
-**Con `npx skills`** (Claude Code, Cursor, Codex y otros agentes):
+| Paso | A mano | Con cutmatic |
+| --- | --- | --- |
+| Ver el material | Revisar cada clip y tomar notas | El agente lee, transcribe y describe cada plano |
+| Primer montaje | Horas en la línea de tiempo | El agente propone una historia y un montaje. Tú das notas hablando |
+| Música y sonido | Buscar pistas y ajustar niveles | Pistas de tu biblioteca o generadas, música atenuada bajo la voz, −14 LUFS |
+| Subtítulos y tarjetas de lugar | Escribir y sincronizar cada línea | Creados a partir de los tiempos de palabra. Tarjetas de lugar y mapas de ruta en 3D a partir de tu GPX |
+| Color y exportación | Convertir el material log, renderizar, revisar | Tone mapping de HLG y D-Log M, render en 4K, control de calidad automático |
+| YouTube | Escribir títulos, capítulos y traducciones, subir | Redactado para tu OK y luego escrito en tu vídeo de una sola vez |
+| **Total** | **6–18 horas en 2–4 días** | **Más o menos 1 hora, la mitad con el agente trabajando solo** |
+
+## 🚀 Empieza aquí
+
+**¿Nunca has usado un agente de programación?** No necesitas programar. Escribes dos comandos una vez y después hablas.
+
+**1. Consigue un agente.** Cualquiera de estos sirve. Todos han montado un vídeo completo con cutmatic, cada uno con el plan de 20 $/mes de su empresa:
+
+| Agente | Plan |
+| --- | --- |
+| [Claude Code](https://github.com/anthropics/claude-code) | Claude Pro |
+| [Codex](https://github.com/openai/codex) | ChatGPT Plus |
+| [Gemini CLI](https://github.com/google-gemini/gemini-cli) | Google AI Pro |
+
+**2. Instala cutmatic.** Abre Terminal y pega:
 
 ```bash
+brew install uv ffmpeg-full
 npx skills add nickhuangcyh/cutmatic
 ```
 
-**O como plugin de Claude Code:**
+La primera línea instala las herramientas de vídeo (necesitas [Homebrew](https://brew.sh)). La segunda añade los skills a tu agente.
+
+**3. Abre el agente en tu carpeta de material y cuéntale de qué va el vídeo.**
+
+```bash
+cd ~/Movies/my-hike
+claude        # or: codex, gemini
+```
+
+> *"Edita esta carpeta como un vlog. Es una excursión de un día; que dure entre 10 y 15 minutos y empiece con un teaser corto. El GPX está en la carpeta."*
+
+El agente lee cada clip, transcribe lo que dijiste y mira cada plano. Luego vuelve con un esquema de la historia. No se corta nada hasta que des el OK.
+
+<details>
+<summary>Otras formas de instalarlo</summary>
+
+**Como plugin de Claude Code:**
 
 ```text
 /plugin marketplace add nickhuangcyh/cutmatic
 /plugin install media-skills@cutmatic
 ```
 
-<details>
-<summary>Más opciones de <code>npx skills</code></summary>
+**Más opciones de `npx skills`:**
 
 ```bash
-npx skills add nickhuangcyh/cutmatic --list              # see every skill, install nothing
-npx skills add nickhuangcyh/cutmatic --skill vlog-director  # install one skill
-npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for Claude Code
+npx skills add nickhuangcyh/cutmatic --list                  # see every skill, install nothing
+npx skills add nickhuangcyh/cutmatic --skill vlog-director   # install one skill
+npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally for one agent
 ```
-
-El selector interactivo agrupa los skills por categoría: Media, Finance y Social.
 
 </details>
 
-Abre tu agente en una carpeta de material y cuéntale de qué va el vídeo:
-
-> *"Edita esta carpeta como un vlog. Es una excursión de un día; que dure entre 10 y 15 minutos y empiece con un teaser corto. El GPX está en la carpeta."*
-
-El agente lee cada clip, transcribe lo que dijiste y mira cada plano. Luego vuelve con un esquema de la historia. No se corta nada hasta que des el OK.
-
 ## 🥾 Por qué lo hice
 
-Hago senderismo y grabo toda la ruta con una cámara de bolsillo. Grabar una ruta lleva un día. Editarla me llevaba tantas tardes que el material se me iba acumulando.
+Hago senderismo y grabo toda la ruta con una cámara de bolsillo. Grabar una ruta lleva un día. Editarla me llevaba las tardes de 2 a 4 días, así que el material se me iba acumulando.
 
 No quería una app que hiciera el vídeo *por* mí, a su manera. Quería un editor al que pudiera dirigir: alguien que lo vea todo, haga el primer montaje y reciba notas como lo haría una persona. Así que lo construí con Agent Skills. El vídeo de arriba es el resultado. Di todas las notas en chino, hablando con normalidad, y nunca abrí un programa de edición.
 
 ## 🎬 Cómo funciona
 
-El agente hace el trabajo. Tú decides en cuatro puntos de control.
+Funciona como un asistente de montaje. El agente hace el trabajo. Tú decides en cuatro puntos de control.
 
 1. **El agente lo ve todo.** Lee cada clip (duración, rotación, GPS, Rec.709 / HLG / D-Log M), encuentra los cortes, puntúa la nitidez y el temblor, transcribe cada palabra con sus tiempos y describe cada plano.
 2. **Control 1 · Esquema.** Recibes la historia: escenas, teaser, plan de música y si el montaje sigue lo que dices o las imágenes. Cámbiala antes de que se corte nada.
@@ -77,18 +111,22 @@ El agente hace el trabajo. Tú decides en cuatro puntos de control.
 4. **Control 3 · Subtítulos.** Una línea por subtítulo en `review.md`. Corrige cualquier palabra, como un nombre de lugar que Whisper no podía conocer. Tus correcciones quedan ligadas a la palabra hablada, así que sobreviven a un nuevo montaje.
 5. **Control 4 · Versión final.** Una vista previa en 1080p con música, mezcla, tarjetas de lugar y subtítulos.
    > *"La música de fondo está un poco alta."*
-6. **Listo.** El agente renderiza la versión final en 4K y la revisa (sonoridad, picos, fotogramas negros o congelados, velocidad de lectura de los subtítulos). Puede exportar el montaje a tu programa de edición y, si quieres, escribir el título, la descripción, los capítulos, la miniatura y los subtítulos traducidos para YouTube.
+6. **Listo.** El agente renderiza la versión final en 4K y la revisa (sonoridad, picos, fotogramas negros o congelados, velocidad de lectura de los subtítulos). Puede exportar el montaje a tu programa de edición y publicarlo en YouTube cuando tú lo digas.
 
 Las notas de arriba son reales, traducidas de la sesión en la que se hizo el vídeo.
 
 ## ✨ Lo que obtienes
 
-- **Una historia, no un resumen de momentos.** Los cortes caen entre palabras. Las muletillas, los tartamudeos y las tomas repetidas desaparecen (se queda la última toma). El B-roll cubre las partes habladas y un teaser abre el vídeo.
-- **Subtítulos para cada público.** Subtítulos SRT de una línea creados a partir de los tiempos de palabra originales y luego traducidos con la longitud de línea y la velocidad de lectura ajustadas a cada idioma.
-- **Música que encaja.** Pistas de tu propia biblioteca, elegidas por tempo, secciones y finales reales. O instrumentales generados en tu Mac con ACE-Step 1.5, sin necesidad de atribución.
-- **Un sonido que se sostiene.** Limpieza ligera de la voz, música atenuada 18 dB bajo la voz y −14 LUFS para YouTube, medido en cada render.
-- **Mapas y tarjetas de lugar a partir de tu GPX.** Animaciones de ruta sobre terreno 3D para cada etapa y tarjetas de lugar con la altitud y la distancia reales.
-- **Tu vídeo, tu editor.** Exporta un proyecto con precisión de fotograma, con stems separados, a DaVinci Resolve, Final Cut Pro, Premiere Pro o CapCut. Termínalo allí si quieres.
+- **Notas hablando, tantas rondas como necesites.** No es generación con un clic. Dices qué falla con tus propias palabras y el siguiente montaje lo corrige. Los cortes caen entre palabras. Las muletillas, los tartamudeos y las tomas repetidas desaparecen (se queda la última toma). El B-roll cubre las partes habladas y un teaser abre el vídeo.
+- **Tu vídeo, tu editor.** Exporta en cualquier momento un proyecto con precisión de fotograma, con stems separados, a DaVinci Resolve, Final Cut Pro, Premiere Pro o CapCut. Termínalo allí si quieres.
+- **En tu ordenador, sin suscripciones extra.** Sin créditos, sin marca de agua, sin subir nada. El trabajo pesado se hace en local.
+- **Todo el proceso, del material al siguiente vídeo.**
+  - *Subtítulos para cada público:* subtítulos SRT de una línea creados a partir de los tiempos de palabra originales y traducidos con la longitud de línea y la velocidad de lectura ajustadas a cada idioma.
+  - *Música que encaja:* pistas de tu propia biblioteca, elegidas por tempo, secciones y finales reales. O instrumentales generados en tu Mac con ACE-Step 1.5, sin necesidad de atribución.
+  - *Un sonido que se sostiene:* limpieza ligera de la voz, música atenuada 18 dB bajo la voz y −14 LUFS para YouTube, medido en cada render.
+  - *Mapas y tarjetas de lugar a partir de tu GPX:* animaciones de ruta sobre terreno 3D para cada etapa y tarjetas de lugar con la altitud y la distancia reales.
+  - *Publica de una sola vez:* títulos, descripciones, capítulos, miniaturas y subtítulos en todos los idiomas que elijas, escritos en tu vídeo de YouTube mediante la YouTube Data API después de que los apruebes.
+  - *Aprende para el próximo:* retención, tiempo de visualización y audiencia de YouTube Analytics, llevados a la escena, el clip y las palabras exactas en las que los espectadores se fueron, con sugerencias para tu próximo vídeo.
 
 | | |
 | :---: | :---: |
@@ -97,9 +135,19 @@ Las notas de arriba son reales, traducidas de la sesión en la que se hizo el v�
 | <img src="assets/demo/route-map.jpg" alt="Animación de ruta sobre terreno 3D creada a partir de un track GPX" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Tarjeta de lugar con el nombre de la cima y la altitud" width="100%"> |
 | Mapa de ruta en 3D a partir de tu GPX | Tarjeta de lugar con la altitud real |
 
+## 🆚 En qué se diferencia
+
+| | Apps de edición automática con un clic | Editores basados en transcripción | cutmatic |
+| --- | --- | --- | --- |
+| Quién decide el montaje | La app, a partir de una plantilla | Tú, línea a línea en el texto | El agente propone y tú apruebas en cuatro puntos de control |
+| Cómo lo cambias | Regenerar o corregirlo a mano | Editar el texto y luego ajustar la línea de tiempo | Lo dices: *"c096 queda cortado. Déjalo entero."* |
+| Adónde va tu material | A menudo se sube a la nube | Depende de la app | Se queda en tu ordenador |
+| Cuánto cuesta | Suscripción o créditos | Suscripción | El plan de IA que quizá ya tienes. Las herramientas son gratis |
+| Terminar en otro sitio | A menudo te quedas atrapado en la app | Depende de la app | Resolve, Final Cut, Premiere o CapCut, con stems |
+
 ## 🔒 Primero, local y gratis
 
-La transcripción (Whisper en Apple Silicon), la generación de música (ACE-Step 1.5, MIT), ffmpeg, OpenCV y librosa se ejecutan en tu equipo. Sin suscripción, sin créditos y sin marca de agua. Tus archivos de vídeo se procesan en local. El modelo de tu agente ve transcripciones y pequeñas hojas de contacto, nunca los archivos de vídeo. Los servicios en la nube (transcripción con Groq u OpenAI, la API de YouTube) son opcionales.
+La transcripción (Whisper en Apple Silicon), la generación de música (ACE-Step 1.5, MIT), ffmpeg, OpenCV y librosa se ejecutan en tu ordenador. Sin suscripción, sin créditos y sin marca de agua. Tus archivos de vídeo se procesan en local. El modelo de tu agente ve transcripciones y pequeñas hojas de contacto, nunca los archivos de vídeo. Los servicios en la nube (transcripción con Groq u OpenAI, la API de YouTube) son opcionales.
 
 ## 📚 Los 21 skills de vídeo
 
@@ -134,19 +182,11 @@ Cada skill funciona por sí solo y comparte archivos JSON sencillos en una carpe
 
 </details>
 
-## 🧰 También en este repositorio
-
-| Skill | Qué hace |
-| --- | --- |
-| [`buyback-analyzer`](https://github.com/nickhuangcyh/skills/tree/main/skills/finance/buyback-analyzer) | Rastrea SEC EDGAR en busca de nuevas recompras de acciones en EE. UU., calcula su tamaño, comprueba si la empresa realmente comprará y si parece barata, y puntúa el evento a corto plazo y el valor a largo plazo. *Solo para investigación, no es asesoramiento de inversión.* |
-| [`threads-post-coach`](https://github.com/nickhuangcyh/skills/tree/main/skills/social/threads-post-coach) | Revisa, reescribe y redacta publicaciones y respuestas de Threads a partir de lo que la propia Meta explica sobre cómo Threads recomienda publicaciones. Nunca inventa tus experiencias. |
-
-Se instalan igual: `npx skills add nickhuangcyh/skills --skill buyback-analyzer`, o como el plugin `finance-skills` / `social-skills` de Claude Code.
-
 ## 🛠️ Requisitos
 
 | Necesario para | Qué instalar |
 | --- | --- |
+| Hablar con el editor | Un agente: Claude Code, Codex o Gemini CLI, con su plan de 20 $/mes o superior |
 | Todo skill con scripts | [uv](https://docs.astral.sh/uv/) (los scripts siguen PEP 723 y traen sus propias dependencias) |
 | Skills de vídeo | [ffmpeg](https://ffmpeg.org/). En macOS usa `brew install ffmpeg-full` para grabar subtítulos, timecode y filtros HDR |
 | Tarjetas de lugar | Node.js ≥ 22.19 (HyperFrames se ejecuta con `npx`) |
@@ -157,7 +197,13 @@ Cada skill tiene un `scripts/check_setup.py` que te dice exactamente qué falta.
 
 ## ❓ Preguntas frecuentes
 
-**¿Con qué agentes funciona?** Está hecho y probado con Claude Code, que montó el vídeo de arriba. Los skills siguen el formato abierto [Agent Skills](https://github.com/vercel-labs/skills), así que Cursor, Codex y otros agentes compatibles también pueden cargarlos.
+**¿Necesito saber programar?** No. Pegas dos comandos una vez para instalarlo. Después hablas con el agente con normalidad, en tu propio idioma.
+
+**¿Cuánto cuesta?** El plan de 20 $/mes del agente que uses (Claude Pro, ChatGPT Plus o Google AI Pro), que quizá ya tienes. Todo lo demás es gratis y se ejecuta en tu ordenador.
+
+**¿Cuánto tarda?** El vídeo de arriba llevó más o menos una hora en un MacBook Pro M1 Pro: 30 minutos de trabajo del agente y 30 minutos míos revisando y dando notas. A mano me llevó de 6 a 18 horas repartidas en 2 a 4 días.
+
+**¿Con qué agentes funciona?** Claude Code, Codex y Gemini CLI han montado cada uno un vídeo completo con él. Los skills siguen el formato abierto [Agent Skills](https://github.com/vercel-labs/skills), así que otros agentes compatibles también podrían funcionar.
 
 **¿Es solo para vídeos de senderismo?** No. Sirve cualquier material en el que hables a cámara o muestres un lugar: viajes, vlogs, recorridos. Los mapas GPX y las tarjetas de lugar son extras opcionales.
 
@@ -175,12 +221,14 @@ Cada skill tiene un `scripts/check_setup.py` que te dice exactamente qué falta.
 
 Las contribuciones son bienvenidas. Consulta [CONTRIBUTING.md](CONTRIBUTING.md) para ver la estructura del repositorio y cómo añadir un skill.
 
+<sub>¿Buscas mis otros skills, como el analizador de recompras de acciones y el coach de publicaciones de Threads? Están en [nickhuangcyh/skills](https://github.com/nickhuangcyh/skills).</sub>
+
 ## 📄 Licencia
 
 [MIT](LICENSE) © 2026 Nick Huang. Las herramientas de terceros conservan sus propias licencias: ffmpeg, Whisper, ACE-Step 1.5 (MIT), HyperFrames (Apache-2.0) y otras.
 
 <div align="center">
 
-Si estos skills te ahorran una tarde de edición, una ⭐ ayuda a que otros creadores los encuentren.
+Si cutmatic te ahorra una tarde de edición, una ⭐ ayuda a que otros creadores lo encuentren.
 
 </div>
