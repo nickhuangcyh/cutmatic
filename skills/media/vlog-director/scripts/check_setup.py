@@ -20,6 +20,6 @@ r.add(bool(shutil.which("uv")), "uv", "runs every skill's scripts", "https://doc
 here = Path(__file__).resolve().parents[2]
 missing = [s for s in SIBLINGS if not (here / s / "SKILL.md").exists()]
 r.add(not missing, "pipeline skills", "all installed next to vlog-director" if not missing else
-      "missing: " + ", ".join(missing), "npx skills add nickhuangcyh/skills (installs the whole media suite)")
+      "missing: " + ", ".join(missing), "npx skills add nickhuangcyh/cutmatic (installs the whole media suite)")
 doctor.check_module(r, "jsonschema", "validating timeline.json")
 r.finish()

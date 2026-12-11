@@ -1,8 +1,9 @@
 """Signing in to YouTube for youtube-publish and youtube-analytics (OAuth, installed-app flow).
 
 The user creates their own Google Cloud project and a *Desktop app* OAuth client and saves
-its JSON as `client_secret.json` in the config folder (default `~/.config/nickhuangcyh-skills/youtube/`,
-`$EDITKIT_YOUTUBE_DIR` overrides). The first sign-in opens the browser; the refresh token is
+its JSON as `client_secret.json` in the config folder (default `~/.config/cutmatic/youtube/`,
+`$EDITKIT_YOUTUBE_DIR` overrides; the pre-rename `~/.config/nickhuangcyh-skills/youtube/` is still
+used when only it exists). The first sign-in opens the browser; the refresh token is
 kept in that folder (mode 0600) — never in the footage or channel folder, which may be synced
 or shared. Each purpose has its own token, with only the scopes it needs.
 
@@ -33,8 +34,15 @@ class AuthError(RuntimeError):
     pass
 
 
+DEFAULT_DIR = "~/.config/cutmatic/youtube"
+LEGACY_DIR = "~/.config/nickhuangcyh-skills/youtube"  # before the repo was renamed to cutmatic
+
+
 def config_dir() -> Path:
-    return Path(os.environ.get("EDITKIT_YOUTUBE_DIR", "~/.config/nickhuangcyh-skills/youtube")).expanduser()
+    if "EDITKIT_YOUTUBE_DIR" in os.environ:
+        return Path(os.environ["EDITKIT_YOUTUBE_DIR"]).expanduser()
+    new, legacy = Path(DEFAULT_DIR).expanduser(), Path(LEGACY_DIR).expanduser()
+    return legacy if legacy.is_dir() and not new.exists() else new
 
 
 def client_secret() -> Path:

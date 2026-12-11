@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/mix.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/mix.schema.json",
   "title": "mix",
   "description": "The finished soundtrack (.edit/audio/mix.json next to mix.wav). Written by audio-master, read by video-render --preview/--final and video-qc.",
   "type": "object",

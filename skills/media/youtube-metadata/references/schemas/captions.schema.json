@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/captions.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/captions.schema.json",
   "title": "captions",
   "description": "Caption cues on the output timeline. Written by video-captions (`.edit/captions/cues.json`); rebuilt whenever the picture changes.",
   "type": "object",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/localize.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/localize.schema.json",
   "title": "localize",
   "description": "Which other languages a video has (`.edit/localize/localize.json`), written by video-localize; read by youtube-publish (caption tracks) and vlog-director's status.",
   "type": "object",

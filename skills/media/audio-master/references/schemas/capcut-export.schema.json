@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/capcut-export.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/capcut-export.schema.json",
   "title": "capcut-export",
   "description": "The edit put into CapCut as a draft (.edit/export/capcut.json). Written by video-export-capcut, read by vlog-director's status.",
   "type": "object",

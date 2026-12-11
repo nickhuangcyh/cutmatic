@@ -36,7 +36,7 @@ npx skills add nickhuangcyh/cutmatic
 
 ```text
 /plugin marketplace add nickhuangcyh/cutmatic
-/plugin install media-skills@nickhuangcyh-skills
+/plugin install media-skills@cutmatic
 ```
 
 <details>

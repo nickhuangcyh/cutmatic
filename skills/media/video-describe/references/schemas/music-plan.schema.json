@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/music-plan.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/music-plan.schema.json",
   "title": "music-plan",
   "description": "The director's music blocks (.edit/plan/music.json): neighbouring scenes that share one track. Written by vlog-director, read by music-library place.",
   "type": "object",

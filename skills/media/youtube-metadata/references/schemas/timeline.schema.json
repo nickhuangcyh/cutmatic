@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/timeline.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/timeline.schema.json",
   "title": "timeline",
   "description": "The single source of truth for the cut. Written by vlog-director, read by render/captions/audio/export.",
   "type": "object",

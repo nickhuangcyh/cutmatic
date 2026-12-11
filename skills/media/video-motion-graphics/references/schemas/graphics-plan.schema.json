@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/graphics-plan.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/graphics-plan.schema.json",
   "title": "graphics-plan",
   "description": "The director's on-screen cards (.edit/plan/graphics.json), proposed after the captions are locked and approved by the user. Read by video-motion-graphics, which renders each card and places it on the timeline.",
   "type": "object",

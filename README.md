@@ -79,7 +79,7 @@ The agent reads every clip, transcribes what you said and looks at every shot. T
 
 ```text
 /plugin marketplace add nickhuangcyh/cutmatic
-/plugin install media-skills@nickhuangcyh-skills
+/plugin install media-skills@cutmatic
 ```
 
 **More `npx skills` options:**

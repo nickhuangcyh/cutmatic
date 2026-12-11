@@ -15,7 +15,7 @@ step, in their language.
      app is in "Testing", only test users can sign in. That is fine and stays private.
 4. **Credentials → Create credentials → OAuth client ID → Application type: Desktop app.**
    Download the JSON.
-5. Save it as `~/.config/nickhuangcyh-skills/youtube/client_secret.json` (create the
+5. Save it as `~/.config/cutmatic/youtube/client_secret.json` (create the
    folder). `$EDITKIT_YOUTUBE_DIR` can point somewhere else.
 6. Run `uv run scripts/publish.py setup`. The browser opens. Pick the account, then the
    **channel** (a brand account if the channel is one). Google warns "app isn't verified":

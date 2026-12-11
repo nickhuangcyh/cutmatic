@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/music-library.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/music-library.schema.json",
   "title": "music-library",
   "description": "A music library's catalogue (`<library>/.library/index.json`), shared by every project. Written by music-library; per-track beats, bars, sections and loop points are in `.library/tracks/<id>.json`.",
   "type": "object",

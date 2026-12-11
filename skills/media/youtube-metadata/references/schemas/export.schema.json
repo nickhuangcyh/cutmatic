@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/export.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/export.schema.json",
   "title": "export",
   "description": "The edit handed to other editors (.edit/export/export.json next to the files). Written by video-export-otio, read by vlog-director's status.",
   "type": "object",

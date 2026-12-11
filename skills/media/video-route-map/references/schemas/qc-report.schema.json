@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/qc-report.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/qc-report.schema.json",
   "title": "qc-report",
   "description": "Technical measurements of one render. Written by video-qc; never modifies anything.",
   "type": "object",

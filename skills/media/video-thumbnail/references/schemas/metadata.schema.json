@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/metadata.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/metadata.schema.json",
   "title": "metadata",
   "description": "What goes to YouTube with the video (`.edit/publish/metadata.json`). The agent writes the words; youtube-metadata's `check` composes the description (chapters, credits, footer, hashtags) into `compiled`; video-localize adds `localizations`; youtube-publish sends `compiled`.",
   "type": "object",

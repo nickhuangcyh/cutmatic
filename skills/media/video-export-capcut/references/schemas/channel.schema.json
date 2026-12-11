@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/channel.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/channel.schema.json",
   "title": "channel",
   "description": "The user's YouTube channel (`<channel folder>/channel.json`), shared by every video. Filled in with the user by youtube-metadata; read by the publishing skills.",
   "type": "object",

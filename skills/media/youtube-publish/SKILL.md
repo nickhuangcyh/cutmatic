@@ -91,4 +91,4 @@ finds the video through this record.
 - Never send without the user's explicit OK to the plan shown in this conversation.
 - Never make a video public or schedule it unless the user chose that.
 - Never put tokens or the client secret in the footage or channel folder, a commit or the
-  chat. They live in `~/.config/nickhuangcyh-skills/youtube/`.
+  chat. They live in `~/.config/cutmatic/youtube/`.
