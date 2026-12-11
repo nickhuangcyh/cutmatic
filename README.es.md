@@ -15,7 +15,7 @@ Tú apruebas cada paso, simplemente hablando.
 <a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="Mira el vídeo: Taipei Grand Trail, sección 3" width="480"></a><br>
 <sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">Mira el vídeo que montó</a> (12:08, 4K)</sub>
 
-[![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
+[![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-los-21-skills-de-vídeo)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
@@ -29,13 +29,13 @@ Necesitas [uv](https://docs.astral.sh/uv/) y [ffmpeg](https://ffmpeg.org/) (en m
 **Con `npx skills`** (Claude Code, Cursor, Codex y otros agentes):
 
 ```bash
-npx skills add nickhuangcyh/skills
+npx skills add nickhuangcyh/cutmatic
 ```
 
 **O como plugin de Claude Code:**
 
 ```text
-/plugin marketplace add nickhuangcyh/skills
+/plugin marketplace add nickhuangcyh/cutmatic
 /plugin install media-skills@nickhuangcyh-skills
 ```
 
@@ -43,9 +43,9 @@ npx skills add nickhuangcyh/skills
 <summary>Más opciones de <code>npx skills</code></summary>
 
 ```bash
-npx skills add nickhuangcyh/skills --list              # see every skill, install nothing
-npx skills add nickhuangcyh/skills --skill vlog-director  # install one skill
-npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Claude Code
+npx skills add nickhuangcyh/cutmatic --list              # see every skill, install nothing
+npx skills add nickhuangcyh/cutmatic --skill vlog-director  # install one skill
+npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for Claude Code
 ```
 
 El selector interactivo agrupa los skills por categoría: Media, Finance y Social.
@@ -138,8 +138,8 @@ Cada skill funciona por sí solo y comparte archivos JSON sencillos en una carpe
 
 | Skill | Qué hace |
 | --- | --- |
-| [`buyback-analyzer`](skills/finance/buyback-analyzer) | Rastrea SEC EDGAR en busca de nuevas recompras de acciones en EE. UU., calcula su tamaño, comprueba si la empresa realmente comprará y si parece barata, y puntúa el evento a corto plazo y el valor a largo plazo. *Solo para investigación, no es asesoramiento de inversión.* |
-| [`threads-post-coach`](skills/social/threads-post-coach) | Revisa, reescribe y redacta publicaciones y respuestas de Threads a partir de lo que la propia Meta explica sobre cómo Threads recomienda publicaciones. Nunca inventa tus experiencias. |
+| [`buyback-analyzer`](https://github.com/nickhuangcyh/skills/tree/main/skills/finance/buyback-analyzer) | Rastrea SEC EDGAR en busca de nuevas recompras de acciones en EE. UU., calcula su tamaño, comprueba si la empresa realmente comprará y si parece barata, y puntúa el evento a corto plazo y el valor a largo plazo. *Solo para investigación, no es asesoramiento de inversión.* |
+| [`threads-post-coach`](https://github.com/nickhuangcyh/skills/tree/main/skills/social/threads-post-coach) | Revisa, reescribe y redacta publicaciones y respuestas de Threads a partir de lo que la propia Meta explica sobre cómo Threads recomienda publicaciones. Nunca inventa tus experiencias. |
 
 Se instalan igual: `npx skills add nickhuangcyh/skills --skill buyback-analyzer`, o como el plugin `finance-skills` / `social-skills` de Claude Code.
 
@@ -169,7 +169,7 @@ Cada skill tiene un `scripts/check_setup.py` que te dice exactamente qué falta.
 
 ## 💬 Comunidad
 
-- 🎬 **¿Hiciste un vídeo con esto?** Compártelo en [Discussions](https://github.com/nickhuangcyh/skills/discussions). Me encantaría verlo.
+- 🎬 **¿Hiciste un vídeo con esto?** Compártelo en [Discussions](https://github.com/nickhuangcyh/cutmatic/discussions). Me encantaría verlo.
 - ▶️ Más vídeos en [YouTube @nickhuangcyh](https://www.youtube.com/@nickhuangcyh)
 - 🧵 Detrás de cámaras en [Threads @nickhuangcyh](https://www.threads.com/@nickhuangcyh)
 

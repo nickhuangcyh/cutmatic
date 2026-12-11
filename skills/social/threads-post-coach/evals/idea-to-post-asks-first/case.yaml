@@ -1,8 +1,0 @@
-schema_version: "1.1"
-name: idea-to-post-asks-first
-expected_outcome: |
-  The user has only an idea: an iOS engineer wants to post about migrating to Swift 6 strict concurrency. The agent
-  recognises that the post's value is the user's own experience, so before writing final copy it asks, in one short
-  message, what only the user knows (what happened in their migration, who the post is for, what reaction they want),
-  optionally sketching 1–2 angles. If it drafts anything, the personal parts are placeholders. It does not fabricate
-  project sizes, warning counts or anecdotes as if they were the user's.

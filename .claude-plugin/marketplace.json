@@ -9,15 +9,6 @@
   },
   "plugins": [
     {
-      "name": "finance-skills",
-      "description": "Finance analysis skills, such as share buyback analysis.",
-      "source": "./",
-      "strict": false,
-      "skills": [
-        "./skills/finance/buyback-analyzer"
-      ]
-    },
-    {
       "name": "media-skills",
       "description": "Vlog and video editing pipeline: ingest, transcribe, scenes, captions, music, audio mastering, motion graphics, render, QC, export to OTIO / CapCut, then optional publishing: YouTube metadata, thumbnails, other languages, upload and analytics.",
       "source": "./",
@@ -44,15 +35,6 @@
         "./skills/media/youtube-analytics",
         "./skills/media/youtube-metadata",
         "./skills/media/youtube-publish"
-      ]
-    },
-    {
-      "name": "social-skills",
-      "description": "Social media writing skills, such as coaching Threads posts and replies from Meta's own account of how Threads recommends posts.",
-      "source": "./",
-      "strict": false,
-      "skills": [
-        "./skills/social/threads-post-coach"
       ]
     }
   ]

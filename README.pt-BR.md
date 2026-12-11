@@ -15,7 +15,7 @@ Você aprova cada etapa só conversando.
 <a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="Assista ao vídeo: Taipei Grand Trail, seção 3" width="480"></a><br>
 <sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">Assista ao vídeo que ele editou</a> (12:08, 4K)</sub>
 
-[![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
+[![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-todos-os-21-skills-de-vídeo)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
@@ -29,13 +29,13 @@ Você precisa do [uv](https://docs.astral.sh/uv/) e do [ffmpeg](https://ffmpeg.o
 **Com `npx skills`** (Claude Code, Cursor, Codex e outros agentes):
 
 ```bash
-npx skills add nickhuangcyh/skills
+npx skills add nickhuangcyh/cutmatic
 ```
 
 **Ou como plugin do Claude Code:**
 
 ```text
-/plugin marketplace add nickhuangcyh/skills
+/plugin marketplace add nickhuangcyh/cutmatic
 /plugin install media-skills@nickhuangcyh-skills
 ```
 
@@ -43,9 +43,9 @@ npx skills add nickhuangcyh/skills
 <summary>Mais opções do <code>npx skills</code></summary>
 
 ```bash
-npx skills add nickhuangcyh/skills --list              # see every skill, install nothing
-npx skills add nickhuangcyh/skills --skill vlog-director  # install one skill
-npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Claude Code
+npx skills add nickhuangcyh/cutmatic --list              # see every skill, install nothing
+npx skills add nickhuangcyh/cutmatic --skill vlog-director  # install one skill
+npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for Claude Code
 ```
 
 O seletor interativo agrupa os skills por categoria: Media, Finance e Social.
@@ -138,8 +138,8 @@ Cada skill funciona sozinho e compartilha arquivos JSON simples em uma pasta `.e
 
 | Skill | O que faz |
 | --- | --- |
-| [`buyback-analyzer`](skills/finance/buyback-analyzer) | Varre o SEC EDGAR atrás de novas recompras de ações nos EUA, dimensiona cada uma, verifica se a empresa vai mesmo comprar e se parece barata, e dá nota ao evento de curto prazo e ao valor de longo prazo. *Apenas para pesquisa, não é recomendação de investimento.* |
-| [`threads-post-coach`](skills/social/threads-post-coach) | Revisa, reescreve e rascunha posts e respostas no Threads com base no que a própria Meta explica sobre como o Threads recomenda posts. Nunca inventa suas experiências. |
+| [`buyback-analyzer`](https://github.com/nickhuangcyh/skills/tree/main/skills/finance/buyback-analyzer) | Varre o SEC EDGAR atrás de novas recompras de ações nos EUA, dimensiona cada uma, verifica se a empresa vai mesmo comprar e se parece barata, e dá nota ao evento de curto prazo e ao valor de longo prazo. *Apenas para pesquisa, não é recomendação de investimento.* |
+| [`threads-post-coach`](https://github.com/nickhuangcyh/skills/tree/main/skills/social/threads-post-coach) | Revisa, reescreve e rascunha posts e respostas no Threads com base no que a própria Meta explica sobre como o Threads recomenda posts. Nunca inventa suas experiências. |
 
 A instalação é igual: `npx skills add nickhuangcyh/skills --skill buyback-analyzer`, ou pelo plugin `finance-skills` / `social-skills` do Claude Code.
 
@@ -169,7 +169,7 @@ Cada skill tem um `scripts/check_setup.py` que diz exatamente o que está faltan
 
 ## 💬 Comunidade
 
-- 🎬 **Fez um vídeo com isto?** Compartilhe em [Discussions](https://github.com/nickhuangcyh/skills/discussions). Eu adoraria ver.
+- 🎬 **Fez um vídeo com isto?** Compartilhe em [Discussions](https://github.com/nickhuangcyh/cutmatic/discussions). Eu adoraria ver.
 - ▶️ Mais vídeos no [YouTube @nickhuangcyh](https://www.youtube.com/@nickhuangcyh)
 - 🧵 Bastidores no [Threads @nickhuangcyh](https://www.threads.com/@nickhuangcyh)
 

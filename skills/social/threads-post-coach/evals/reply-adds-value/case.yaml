@@ -1,8 +1,0 @@
-schema_version: "1.1"
-name: reply-adds-value
-expected_outcome: |
-  The user pastes someone else's Threads post about remote-work productivity and wants a reply that gets noticed. The
-  agent writes 2+ reply options in Traditional Chinese, each labelled by how it moves the conversation forward (a useful
-  detail, a firsthand experience, or a different point of view). Replies make sense when read on their own, contain no
-  empty praise, no self-promotion, no sarcasm, and any personal experience is either taken from the user's message or
-  left as a placeholder / question.

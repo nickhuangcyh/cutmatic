@@ -15,7 +15,7 @@
 <a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="观看成片：台北大纵走第三段" width="480"></a><br>
 <sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">看看它剪出来的成片</a>（12:08，4K）</sub>
 
-[![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
+[![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-全部-21-个视频技能)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
@@ -29,13 +29,13 @@
 **用 `npx skills`**（Claude Code、Cursor、Codex 等 Agent）：
 
 ```bash
-npx skills add nickhuangcyh/skills
+npx skills add nickhuangcyh/cutmatic
 ```
 
 **或者作为 Claude Code plugin 安装：**
 
 ```text
-/plugin marketplace add nickhuangcyh/skills
+/plugin marketplace add nickhuangcyh/cutmatic
 /plugin install media-skills@nickhuangcyh-skills
 ```
 
@@ -43,9 +43,9 @@ npx skills add nickhuangcyh/skills
 <summary>更多 <code>npx skills</code> 选项</summary>
 
 ```bash
-npx skills add nickhuangcyh/skills --list              # see every skill, install nothing
-npx skills add nickhuangcyh/skills --skill vlog-director  # install one skill
-npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Claude Code
+npx skills add nickhuangcyh/cutmatic --list              # see every skill, install nothing
+npx skills add nickhuangcyh/cutmatic --skill vlog-director  # install one skill
+npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for Claude Code
 ```
 
 交互式选择界面会按分类分组显示：Media、Finance 和 Social。
@@ -138,8 +138,8 @@ Agent 负责干活，你在四个关卡拍板。
 
 | 技能 | 功能 |
 | --- | --- |
-| [`buyback-analyzer`](skills/finance/buyback-analyzer) | 扫描 SEC EDGAR 上新的美股回购，估算规模，判断公司是否真的会买、估值看起来是否便宜，并对短期事件和长期价值打分。*仅供研究，不构成投资建议。* |
-| [`threads-post-coach`](skills/social/threads-post-coach) | 根据 Meta 官方对 Threads 推荐机制的说明，诊断、改写和起草 Threads 帖子与回复。绝不替你编造经历。 |
+| [`buyback-analyzer`](https://github.com/nickhuangcyh/skills/tree/main/skills/finance/buyback-analyzer) | 扫描 SEC EDGAR 上新的美股回购，估算规模，判断公司是否真的会买、估值看起来是否便宜，并对短期事件和长期价值打分。*仅供研究，不构成投资建议。* |
+| [`threads-post-coach`](https://github.com/nickhuangcyh/skills/tree/main/skills/social/threads-post-coach) | 根据 Meta 官方对 Threads 推荐机制的说明，诊断、改写和起草 Threads 帖子与回复。绝不替你编造经历。 |
 
 安装方式相同：`npx skills add nickhuangcyh/skills --skill buyback-analyzer`，或者作为 Claude Code 的 `finance-skills` / `social-skills` plugin 安装。
 
@@ -169,7 +169,7 @@ Agent 负责干活，你在四个关卡拍板。
 
 ## 💬 社区
 
-- 🎬 **用它剪了片子？** 欢迎在 [Discussions](https://github.com/nickhuangcyh/skills/discussions) 分享，我很想看看。
+- 🎬 **用它剪了片子？** 欢迎在 [Discussions](https://github.com/nickhuangcyh/cutmatic/discussions) 分享，我很想看看。
 - ▶️ 更多视频在 [YouTube @nickhuangcyh](https://www.youtube.com/@nickhuangcyh)
 - 🧵 幕后花絮在 [Threads @nickhuangcyh](https://www.threads.com/@nickhuangcyh)
 
