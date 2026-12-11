@@ -15,7 +15,7 @@
 <a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="영상 보기: 타이베이 그랜드 트레일 3구간" width="480"></a><br>
 <sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">이렇게 만든 영상 보기</a> (12:08, 4K)</sub>
 
-[![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
+[![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-영상-스킬-21개-전체)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
@@ -29,13 +29,13 @@
 **`npx skills`로 설치** (Claude Code, Cursor, Codex 등 여러 에이전트):
 
 ```bash
-npx skills add nickhuangcyh/skills
+npx skills add nickhuangcyh/cutmatic
 ```
 
 **또는 Claude Code 플러그인으로 설치:**
 
 ```text
-/plugin marketplace add nickhuangcyh/skills
+/plugin marketplace add nickhuangcyh/cutmatic
 /plugin install media-skills@nickhuangcyh-skills
 ```
 
@@ -43,9 +43,9 @@ npx skills add nickhuangcyh/skills
 <summary><code>npx skills</code> 옵션 더 보기</summary>
 
 ```bash
-npx skills add nickhuangcyh/skills --list              # see every skill, install nothing
-npx skills add nickhuangcyh/skills --skill vlog-director  # install one skill
-npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Claude Code
+npx skills add nickhuangcyh/cutmatic --list              # see every skill, install nothing
+npx skills add nickhuangcyh/cutmatic --skill vlog-director  # install one skill
+npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for Claude Code
 ```
 
 대화형 선택 화면은 스킬을 Media, Finance, Social 카테고리별로 묶어 보여 줍니다.
@@ -138,8 +138,8 @@ npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Cl
 
 | 스킬 | 하는 일 |
 | --- | --- |
-| [`buyback-analyzer`](skills/finance/buyback-analyzer) | SEC EDGAR에서 새로 나온 미국 자사주 매입을 훑어보고 규모를 가늠합니다. 회사가 정말 살 것인지, 저평가로 보이는지 확인하고, 단기 이벤트와 장기 가치를 점수화합니다. *리서치 용도로만 쓰세요. 투자 조언이 아닙니다.* |
-| [`threads-post-coach`](skills/social/threads-post-coach) | Meta가 직접 설명한 Threads 추천 방식을 바탕으로 Threads 게시물과 답글을 진단하고, 다시 쓰고, 초안을 씁니다. 당신의 경험을 지어내지 않습니다. |
+| [`buyback-analyzer`](https://github.com/nickhuangcyh/skills/tree/main/skills/finance/buyback-analyzer) | SEC EDGAR에서 새로 나온 미국 자사주 매입을 훑어보고 규모를 가늠합니다. 회사가 정말 살 것인지, 저평가로 보이는지 확인하고, 단기 이벤트와 장기 가치를 점수화합니다. *리서치 용도로만 쓰세요. 투자 조언이 아닙니다.* |
+| [`threads-post-coach`](https://github.com/nickhuangcyh/skills/tree/main/skills/social/threads-post-coach) | Meta가 직접 설명한 Threads 추천 방식을 바탕으로 Threads 게시물과 답글을 진단하고, 다시 쓰고, 초안을 씁니다. 당신의 경험을 지어내지 않습니다. |
 
 설치 방법은 같습니다: `npx skills add nickhuangcyh/skills --skill buyback-analyzer`, 또는 Claude Code 플러그인 `finance-skills` / `social-skills`로 설치하세요.
 
@@ -169,7 +169,7 @@ npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Cl
 
 ## 💬 커뮤니티
 
-- 🎬 **이걸로 영상을 만들었나요?** [Discussions](https://github.com/nickhuangcyh/skills/discussions)에 공유해 주세요. 꼭 보고 싶습니다.
+- 🎬 **이걸로 영상을 만들었나요?** [Discussions](https://github.com/nickhuangcyh/cutmatic/discussions)에 공유해 주세요. 꼭 보고 싶습니다.
 - ▶️ 더 많은 영상은 [YouTube @nickhuangcyh](https://www.youtube.com/@nickhuangcyh)에서
 - 🧵 제작 뒷이야기는 [Threads @nickhuangcyh](https://www.threads.com/@nickhuangcyh)에서
 

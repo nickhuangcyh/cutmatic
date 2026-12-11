@@ -15,7 +15,7 @@ Vous validez chaque étape, simplement en parlant.
 <a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="Voir le film : Taipei Grand Trail, section 3" width="480"></a><br>
 <sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">Voir le film qu'il a monté</a> (12:08, 4K)</sub>
 
-[![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
+[![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-les-21-skills-vidéo)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
@@ -29,13 +29,13 @@ Il vous faut [uv](https://docs.astral.sh/uv/) et [ffmpeg](https://ffmpeg.org/) (
 **Avec `npx skills`** (Claude Code, Cursor, Codex et d'autres agents) :
 
 ```bash
-npx skills add nickhuangcyh/skills
+npx skills add nickhuangcyh/cutmatic
 ```
 
 **Ou comme plugin Claude Code :**
 
 ```text
-/plugin marketplace add nickhuangcyh/skills
+/plugin marketplace add nickhuangcyh/cutmatic
 /plugin install media-skills@nickhuangcyh-skills
 ```
 
@@ -43,9 +43,9 @@ npx skills add nickhuangcyh/skills
 <summary>Plus d'options pour <code>npx skills</code></summary>
 
 ```bash
-npx skills add nickhuangcyh/skills --list              # see every skill, install nothing
-npx skills add nickhuangcyh/skills --skill vlog-director  # install one skill
-npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Claude Code
+npx skills add nickhuangcyh/cutmatic --list              # see every skill, install nothing
+npx skills add nickhuangcyh/cutmatic --skill vlog-director  # install one skill
+npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for Claude Code
 ```
 
 Le sélecteur interactif regroupe les skills par catégorie : Media, Finance et Social.
@@ -138,8 +138,8 @@ Chaque skill fonctionne seul et partage de simples fichiers JSON dans un dossier
 
 | Skill | Ce qu'il fait |
 | --- | --- |
-| [`buyback-analyzer`](skills/finance/buyback-analyzer) | Parcourt SEC EDGAR à la recherche de nouveaux rachats d'actions américains, en estime l'ampleur, vérifie si l'entreprise va vraiment racheter et si elle paraît bon marché, et note l'événement à court terme comme la valeur à long terme. *Uniquement pour la recherche, pas un conseil en investissement.* |
-| [`threads-post-coach`](skills/social/threads-post-coach) | Analyse, réécrit et rédige des posts et des réponses Threads à partir de ce que Meta explique elle-même sur la façon dont Threads recommande les posts. N'invente jamais vos expériences. |
+| [`buyback-analyzer`](https://github.com/nickhuangcyh/skills/tree/main/skills/finance/buyback-analyzer) | Parcourt SEC EDGAR à la recherche de nouveaux rachats d'actions américains, en estime l'ampleur, vérifie si l'entreprise va vraiment racheter et si elle paraît bon marché, et note l'événement à court terme comme la valeur à long terme. *Uniquement pour la recherche, pas un conseil en investissement.* |
+| [`threads-post-coach`](https://github.com/nickhuangcyh/skills/tree/main/skills/social/threads-post-coach) | Analyse, réécrit et rédige des posts et des réponses Threads à partir de ce que Meta explique elle-même sur la façon dont Threads recommande les posts. N'invente jamais vos expériences. |
 
 Ils s'installent de la même façon : `npx skills add nickhuangcyh/skills --skill buyback-analyzer`, ou via le plugin Claude Code `finance-skills` / `social-skills`.
 
@@ -169,7 +169,7 @@ Chaque skill a un `scripts/check_setup.py` qui vous dit exactement ce qui manque
 
 ## 💬 Communauté
 
-- 🎬 **Vous avez fait un film avec ?** Partagez-le dans [Discussions](https://github.com/nickhuangcyh/skills/discussions). J'adorerais le voir.
+- 🎬 **Vous avez fait un film avec ?** Partagez-le dans [Discussions](https://github.com/nickhuangcyh/cutmatic/discussions). J'adorerais le voir.
 - ▶️ D'autres films sur [YouTube @nickhuangcyh](https://www.youtube.com/@nickhuangcyh)
 - 🧵 Les coulisses sur [Threads @nickhuangcyh](https://www.threads.com/@nickhuangcyh)
 

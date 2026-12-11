@@ -1,17 +1,14 @@
 # Contributing
 
-Thanks for helping. Bug reports, fixes and new skills are all welcome. If you made a film with these skills, please share it in [Discussions](https://github.com/nickhuangcyh/skills/discussions). Real use is the most useful feedback.
+Thanks for helping. Bug reports, fixes and new skills are all welcome. If you made a film with these skills, please share it in [Discussions](https://github.com/nickhuangcyh/cutmatic/discussions). Real use is the most useful feedback.
 
 ## 🗂️ Repository layout
 
 ```text
-skills/
+cutmatic/
 ├── .claude-plugin/         marketplace.json: one plugin per category (the groups in npx skills)
 ├── skills/                 ← npx skills scans here: skills/<category>/<skill>/SKILL.md
-│   ├── media/              21 video-editing skills
-│   ├── finance/            investment research
-│   ├── social/             writing for social platforms
-│   └── development/        coming soon
+│   └── media/              21 video-editing skills
 ├── shared/
 │   ├── py/editkit/         shared Python (paths, timeline maths, ffmpeg, locks…)
 │   └── schemas/            JSON schemas for every file in the .edit/ workspace
@@ -24,6 +21,8 @@ Each skill folder stands alone: `SKILL.md`, `scripts/`, `references/`, `assets/`
 Skills never call each other. They share JSON files in a `.edit/` workspace with published [schemas](shared/schemas), so each one can be used on its own or swapped for your own.
 
 ## 🤝 Adding a skill
+
+This repo is for video skills. Skills for anything else belong in [nickhuangcyh/skills](https://github.com/nickhuangcyh/skills).
 
 1. Create `skills/<category>/<skill-name>/` with lowercase letters, digits and hyphens. Names must be unique across categories.
 2. Add a `SKILL.md` with YAML frontmatter. `name` must match the folder name. `description` should say what the skill does and when to use it, because that is how the agent decides to load it.

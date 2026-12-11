@@ -15,7 +15,7 @@
 <a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="作品を見る：台北大縦走 第三段" width="480"></a><br>
 <sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">できあがった作品を見る</a>（12:08、4K）</sub>
 
-[![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
+[![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-動画スキル全-21-種)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
@@ -29,13 +29,13 @@
 **`npx skills` で**（Claude Code、Cursor、Codex などのエージェント）：
 
 ```bash
-npx skills add nickhuangcyh/skills
+npx skills add nickhuangcyh/cutmatic
 ```
 
 **または Claude Code プラグインとして：**
 
 ```text
-/plugin marketplace add nickhuangcyh/skills
+/plugin marketplace add nickhuangcyh/cutmatic
 /plugin install media-skills@nickhuangcyh-skills
 ```
 
@@ -43,9 +43,9 @@ npx skills add nickhuangcyh/skills
 <summary><code>npx skills</code> のその他のオプション</summary>
 
 ```bash
-npx skills add nickhuangcyh/skills --list              # see every skill, install nothing
-npx skills add nickhuangcyh/skills --skill vlog-director  # install one skill
-npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Claude Code
+npx skills add nickhuangcyh/cutmatic --list              # see every skill, install nothing
+npx skills add nickhuangcyh/cutmatic --skill vlog-director  # install one skill
+npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for Claude Code
 ```
 
 対話式の選択画面では、スキルがカテゴリごとにまとめて表示されます：Media、Finance、Social。
@@ -138,8 +138,8 @@ npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Cl
 
 | スキル | できること |
 | --- | --- |
-| [`buyback-analyzer`](skills/finance/buyback-analyzer) | SEC EDGAR から米国企業の新しい自社株買いをスキャンして規模を見積もり、会社が本当に買うのか、割安に見えるのかを確認し、短期のイベントと長期の価値をスコア化します。*リサーチ専用で、投資助言ではありません。* |
-| [`threads-post-coach`](skills/social/threads-post-coach) | Threads が投稿をおすすめする仕組みについての Meta 自身の説明に基づき、Threads の投稿と返信をレビュー、書き直し、下書きします。あなたの体験をでっち上げることはありません。 |
+| [`buyback-analyzer`](https://github.com/nickhuangcyh/skills/tree/main/skills/finance/buyback-analyzer) | SEC EDGAR から米国企業の新しい自社株買いをスキャンして規模を見積もり、会社が本当に買うのか、割安に見えるのかを確認し、短期のイベントと長期の価値をスコア化します。*リサーチ専用で、投資助言ではありません。* |
+| [`threads-post-coach`](https://github.com/nickhuangcyh/skills/tree/main/skills/social/threads-post-coach) | Threads が投稿をおすすめする仕組みについての Meta 自身の説明に基づき、Threads の投稿と返信をレビュー、書き直し、下書きします。あなたの体験をでっち上げることはありません。 |
 
 インストール方法は同じです：`npx skills add nickhuangcyh/skills --skill buyback-analyzer`、または Claude Code の `finance-skills` / `social-skills` プラグインとして。
 
@@ -169,7 +169,7 @@ npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Cl
 
 ## 💬 コミュニティ
 
-- 🎬 **これで作品を作ったら？** [Discussions](https://github.com/nickhuangcyh/skills/discussions) でぜひ共有してください。見てみたいです。
+- 🎬 **これで作品を作ったら？** [Discussions](https://github.com/nickhuangcyh/cutmatic/discussions) でぜひ共有してください。見てみたいです。
 - ▶️ ほかの作品は [YouTube @nickhuangcyh](https://www.youtube.com/@nickhuangcyh) で
 - 🧵 制作の裏側は [Threads @nickhuangcyh](https://www.threads.com/@nickhuangcyh) で
 

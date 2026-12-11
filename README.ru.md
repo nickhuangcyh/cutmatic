@@ -15,7 +15,7 @@
 <a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="Смотреть фильм: Большая тропа Тайбэя, участок 3" width="480"></a><br>
 <sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">Смотреть фильм, который получился</a> (12:08, 4K)</sub>
 
-[![CI](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/skills/actions/workflows/ci.yml)
+[![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-все-скиллы-для-видео-21)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
@@ -29,13 +29,13 @@
 **Через `npx skills`** (Claude Code, Cursor, Codex и другие агенты):
 
 ```bash
-npx skills add nickhuangcyh/skills
+npx skills add nickhuangcyh/cutmatic
 ```
 
 **Или как плагин Claude Code:**
 
 ```text
-/plugin marketplace add nickhuangcyh/skills
+/plugin marketplace add nickhuangcyh/cutmatic
 /plugin install media-skills@nickhuangcyh-skills
 ```
 
@@ -43,9 +43,9 @@ npx skills add nickhuangcyh/skills
 <summary>Другие опции <code>npx skills</code></summary>
 
 ```bash
-npx skills add nickhuangcyh/skills --list              # see every skill, install nothing
-npx skills add nickhuangcyh/skills --skill vlog-director  # install one skill
-npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Claude Code
+npx skills add nickhuangcyh/cutmatic --list              # see every skill, install nothing
+npx skills add nickhuangcyh/cutmatic --skill vlog-director  # install one skill
+npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for Claude Code
 ```
 
 Интерактивный выбор группирует скиллы по категориям: Media, Finance и Social.
@@ -138,8 +138,8 @@ npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Cl
 
 | Скилл | Что делает |
 | --- | --- |
-| [`buyback-analyzer`](skills/finance/buyback-analyzer) | Сканирует SEC EDGAR в поисках новых программ выкупа акций в США, оценивает их размер, проверяет, станет ли компания реально покупать и выглядит ли она дешёвой, и оценивает краткосрочное событие и долгосрочную стоимость. *Только для исследований, не инвестиционная рекомендация.* |
-| [`threads-post-coach`](skills/social/threads-post-coach) | Проверяет, переписывает и готовит посты и ответы в Threads на основе того, как сама Meta объясняет рекомендации Threads. Никогда не выдумывает ваш опыт. |
+| [`buyback-analyzer`](https://github.com/nickhuangcyh/skills/tree/main/skills/finance/buyback-analyzer) | Сканирует SEC EDGAR в поисках новых программ выкупа акций в США, оценивает их размер, проверяет, станет ли компания реально покупать и выглядит ли она дешёвой, и оценивает краткосрочное событие и долгосрочную стоимость. *Только для исследований, не инвестиционная рекомендация.* |
+| [`threads-post-coach`](https://github.com/nickhuangcyh/skills/tree/main/skills/social/threads-post-coach) | Проверяет, переписывает и готовит посты и ответы в Threads на основе того, как сама Meta объясняет рекомендации Threads. Никогда не выдумывает ваш опыт. |
 
 Устанавливаются так же: `npx skills add nickhuangcyh/skills --skill buyback-analyzer` или как плагин Claude Code `finance-skills` / `social-skills`.
 
@@ -169,7 +169,7 @@ npx skills add nickhuangcyh/skills -a claude-code -g   # install globally for Cl
 
 ## 💬 Сообщество
 
-- 🎬 **Сделали фильм с их помощью?** Поделитесь в [Discussions](https://github.com/nickhuangcyh/skills/discussions). Мне очень хочется его увидеть.
+- 🎬 **Сделали фильм с их помощью?** Поделитесь в [Discussions](https://github.com/nickhuangcyh/cutmatic/discussions). Мне очень хочется его увидеть.
 - ▶️ Больше фильмов на [YouTube @nickhuangcyh](https://www.youtube.com/@nickhuangcyh)
 - 🧵 Как всё делается — в [Threads @nickhuangcyh](https://www.threads.com/@nickhuangcyh)
 

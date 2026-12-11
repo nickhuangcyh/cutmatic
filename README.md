@@ -221,7 +221,7 @@ Each skill has a `scripts/check_setup.py` that tells you exactly what's missing.
 
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the repo layout and how to add a skill.
 
-<sub>Not about video: this repo also holds a [share buyback analyzer](skills/finance/buyback-analyzer) and a [Threads post coach](skills/social/threads-post-coach). They will move to their own repo.</sub>
+<sub>Looking for my other skills, like the share buyback analyzer and the Threads post coach? They're in [nickhuangcyh/skills](https://github.com/nickhuangcyh/skills).</sub>
 
 ## 📄 License
 

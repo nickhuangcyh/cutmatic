@@ -221,7 +221,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 歡迎貢獻。repo 結構和新增 skill 的方式請看 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-<sub>跟影片無關的：這個 repo 裡還有 [庫藏股分析](skills/finance/buyback-analyzer) 和 [Threads 貼文教練](skills/social/threads-post-coach)，之後會搬到獨立的 repo。</sub>
+<sub>想找我其他的 skill，像是庫藏股分析和 Threads 貼文教練？都在 [nickhuangcyh/skills](https://github.com/nickhuangcyh/skills)。</sub>
 
 ## 📄 授權
 
