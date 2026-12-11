@@ -2,71 +2,105 @@
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **한국어** · [Español](README.es.md) · [Português](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
-# 연출은 당신이, 편집은 에이전트가.
+# cutmatic
+
+### 연출은 당신이, 편집은 에이전트가.
 
 촬영 원본 폴더를 완성된 브이로그로.<br>
-코딩 에이전트가 샷을 고르고, 스토리를 편집하고, 음악을 입히고 믹싱합니다.<br>
-당신은 말로 한 단계씩 승인하기만 하면 됩니다.
+AI 에이전트가 샷을 고르고, 스토리를 편집하고, 음악을 입히고 믹싱합니다.<br>
+어시스턴트 편집자와 일하듯, 모든 단계를 말로 승인하면 됩니다.
 
 <img src="assets/demo/making-of.gif" alt="실제 브이로그 제작 과정: 원본 클립 187개, 에이전트에게 한 요청, 러프 컷에 남긴 수정 의견, 그리고 3D 경로 지도와 장소 카드가 들어간 완성 영상" width="100%">
 
-**클립 187개 → 12분짜리 4K 영상. 편집 프로그램은 한 번도 열지 않았습니다.**
+**클립 187개 → 12분짜리 4K 영상, 약 한 시간.**<br>
+에이전트가 작업한 30분, 제가 수정 의견을 준 30분.<br>
+같은 영상을 직접 편집했을 때는 2~4일에 걸쳐 6~18시간이 걸렸습니다.
 
 <a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="영상 보기: 타이베이 그랜드 트레일 3구간" width="480"></a><br>
 <sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">이렇게 만든 영상 보기</a> (12:08, 4K)</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-영상-스킬-21개-전체)
-[![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Cursor%20%C2%B7%20Codex-111827)](https://github.com/vercel-labs/skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-21-8b5cf6)](#-영상-스킬-21개-전체)
+[![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-여기서-시작하세요)
 
 </div>
 
-## 🚀 빠른 시작
+## ⏱️ 전과 후
 
-[uv](https://docs.astral.sh/uv/)와 [ffmpeg](https://ffmpeg.org/)가 필요합니다(macOS에서는 `brew install uv ffmpeg-full`). 그다음 두 방법 중 하나로 스킬을 설치하세요.
+같은 12분짜리 영상, 클립 187개, M1 Pro MacBook Pro에서 편집했습니다.
 
-**`npx skills`로 설치** (Claude Code, Cursor, Codex 등 여러 에이전트):
+| 단계 | 직접 편집 | cutmatic 사용 |
+| --- | --- | --- |
+| 촬영본 보기 | 모든 클립을 훑어보며 메모 | 에이전트가 모든 샷을 읽고, 전사하고, 묘사 |
+| 러프 컷 | 타임라인에서 몇 시간 | 에이전트가 스토리와 컷을 제안하고, 당신은 말로 수정 의견을 줌 |
+| 음악과 사운드 | 곡을 찾고, 레벨을 일일이 조절 | 내 라이브러리에서 곡을 맞추거나 생성, 말소리 아래로 음악 덕킹, −14 LUFS |
+| 자막과 장소 카드 | 한 줄씩 입력하고 타이밍 맞추기 | 단어 타이밍으로 생성. 장소 카드와 3D 경로 지도는 GPX로 |
+| 색 보정과 내보내기 | 로그 영상 변환, 렌더링, 확인 | HLG와 D-Log M 톤 매핑, 4K 렌더링, 자동 QC |
+| YouTube | 제목, 챕터, 번역 작성 후 업로드 | 초안을 만들어 OK를 받은 뒤 한 번에 영상에 반영 |
+| **합계** | **2~4일에 걸쳐 6~18시간** | **약 1시간, 그중 절반은 에이전트 혼자 작업** |
+
+## 🚀 여기서 시작하세요
+
+**코딩 에이전트를 써 본 적이 없나요?** 코딩은 몰라도 됩니다. 명령어 두 줄을 한 번 입력하고, 그다음은 말로 하면 됩니다.
+
+**1. 에이전트를 준비하세요.** 아래 중 무엇이든 됩니다. 모두 각 회사의 월 $20 요금제로 cutmatic과 함께 영상 한 편을 끝까지 만들어 냈습니다.
+
+| 에이전트 | 요금제 |
+| --- | --- |
+| [Claude Code](https://github.com/anthropics/claude-code) | Claude Pro |
+| [Codex](https://github.com/openai/codex) | ChatGPT Plus |
+| [Gemini CLI](https://github.com/google-gemini/gemini-cli) | Google AI Pro |
+
+**2. cutmatic을 설치하세요.** 터미널을 열고 붙여 넣으세요.
 
 ```bash
+brew install uv ffmpeg-full
 npx skills add nickhuangcyh/cutmatic
 ```
 
-**또는 Claude Code 플러그인으로 설치:**
+첫 줄은 영상 도구를 설치합니다([Homebrew](https://brew.sh) 필요). 둘째 줄은 에이전트에 스킬을 추가합니다.
+
+**3. 촬영 원본 폴더에서 에이전트를 열고, 어떤 영상인지 말해 주세요.**
+
+```bash
+cd ~/Movies/my-hike
+claude        # or: codex, gemini
+```
+
+> *"이 폴더를 브이로그로 편집해 줘. 당일치기 등산이고, 10~15분 길이로 맞추고 시작은 짧은 티저로 해 줘. GPX는 폴더 안에 있어."*
+
+에이전트는 모든 클립을 읽고, 당신이 한 말을 전사하고, 모든 샷을 살펴봅니다. 그런 다음 스토리 아웃라인을 가지고 돌아옵니다. 당신이 OK하기 전까지는 아무것도 자르지 않습니다.
+
+<details>
+<summary>다른 설치 방법</summary>
+
+**Claude Code 플러그인으로 설치:**
 
 ```text
 /plugin marketplace add nickhuangcyh/cutmatic
 /plugin install media-skills@cutmatic
 ```
 
-<details>
-<summary><code>npx skills</code> 옵션 더 보기</summary>
+**`npx skills` 옵션 더 보기:**
 
 ```bash
-npx skills add nickhuangcyh/cutmatic --list              # see every skill, install nothing
-npx skills add nickhuangcyh/cutmatic --skill vlog-director  # install one skill
-npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for Claude Code
+npx skills add nickhuangcyh/cutmatic --list                  # see every skill, install nothing
+npx skills add nickhuangcyh/cutmatic --skill vlog-director   # install one skill
+npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally for one agent
 ```
-
-대화형 선택 화면은 스킬을 Media, Finance, Social 카테고리별로 묶어 보여 줍니다.
 
 </details>
 
-촬영 원본 폴더에서 에이전트를 열고, 어떤 영상인지 말해 주세요.
-
-> *"이 폴더를 브이로그로 편집해 줘. 당일치기 등산이고, 10~15분 길이로 맞추고 시작은 짧은 티저로 해 줘. GPX는 폴더 안에 있어."*
-
-에이전트는 모든 클립을 읽고, 당신이 한 말을 전사하고, 모든 샷을 살펴봅니다. 그런 다음 스토리 아웃라인을 가지고 돌아옵니다. 당신이 OK하기 전까지는 아무것도 자르지 않습니다.
-
 ## 🥾 이걸 만든 이유
 
-저는 등산을 하고, 포켓 카메라로 등산로 전체를 찍습니다. 촬영은 하루면 끝나지만, 편집에는 저녁 시간이 너무 많이 들어서 찍어 둔 영상이 계속 쌓여만 갔습니다.
+저는 등산을 하고, 포켓 카메라로 등산로 전체를 찍습니다. 촬영은 하루면 끝나지만, 편집에는 2~4일 동안 저녁 시간을 써야 해서 찍어 둔 영상이 계속 쌓여만 갔습니다.
 
 영상을 알아서 *대신* 만들어 주는, 그것도 자기 방식대로 만드는 앱은 원하지 않았습니다. 제가 연출할 수 있는 편집자가 필요했습니다. 모든 걸 다 보고, 첫 컷을 만들고, 사람처럼 수정 의견을 받아 주는 편집자요. 그래서 Agent Skills로 직접 만들었습니다. 위의 영상이 그 결과입니다. 수정 의견은 전부 평소 말투의 중국어로 줬고, 편집 프로그램은 한 번도 열지 않았습니다.
 
 ## 🎬 작동 방식
 
-일은 에이전트가 합니다. 결정은 네 번의 게이트에서 당신이 내립니다.
+어시스턴트 편집자와 일하는 것과 같습니다. 일은 에이전트가 합니다. 결정은 네 번의 게이트에서 당신이 내립니다.
 
 1. **에이전트가 모든 걸 봅니다.** 각 클립(길이, 회전, GPS, Rec.709 / HLG / D-Log M)을 읽고, 컷 지점을 찾고, 선명도와 흔들림을 점수화하고, 모든 단어를 타임스탬프와 함께 전사하고, 모든 샷을 묘사합니다.
 2. **게이트 1 · 아웃라인.** 스토리를 받아 봅니다. 장면, 티저, 음악 계획, 그리고 컷이 당신의 말을 따라갈지 화면을 따라갈지. 컷 편집이 시작되기 전에 얼마든지 바꿀 수 있습니다.
@@ -77,18 +111,22 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for 
 4. **게이트 3 · 자막.** `review.md`에 자막 하나당 한 줄씩. Whisper가 알 리 없는 지명 같은 단어를 무엇이든 고치세요. 수정 내용은 실제로 말한 단어에 묶여 있어서 다시 컷 편집해도 유지됩니다.
 5. **게이트 4 · 최종본.** 음악, 믹싱, 장소 카드, 자막이 들어간 1080p 미리보기.
    > *"배경 음악이 조금 커."*
-6. **완료.** 에이전트가 4K 최종본을 렌더링하고 검사합니다(음량, 피크, 검은 화면이나 멈춘 화면, 자막 읽기 속도). 편집 내용을 당신이 쓰는 편집 프로그램으로 내보낼 수 있고, 원하면 YouTube 제목, 설명, 챕터, 썸네일, 번역 자막까지 만들어 줍니다.
+6. **완료.** 에이전트가 4K 최종본을 렌더링하고 검사합니다(음량, 피크, 검은 화면이나 멈춘 화면, 자막 읽기 속도). 편집 내용을 당신이 쓰는 편집 프로그램으로 내보낼 수 있고, 당신이 말하면 YouTube에 게시합니다.
 
 위의 수정 의견은 실제로 준 것이며, 이 영상을 만든 세션에서 번역해 옮겼습니다.
 
 ## ✨ 얻을 수 있는 것
 
-- **하이라이트 모음이 아닌, 이야기.** 컷은 단어와 단어 사이에서 이루어집니다. 군말, 말더듬, 다시 말하기는 빠지고(마지막 테이크가 남습니다), 말하는 장면 위로 B-roll이 덮이고, 티저로 영상이 시작됩니다.
-- **모든 시청자를 위한 자막.** 원래 단어 타이밍으로 한 줄 SRT 자막을 만들고, 언어마다 줄 길이와 읽기 속도를 맞춰 번역합니다.
-- **어울리는 음악.** 내 음악 라이브러리에서 템포, 구간, 진짜 끝맺음을 기준으로 곡을 맞춥니다. 또는 내 Mac에서 ACE-Step 1.5로 연주곡을 생성합니다. 출처 표기도 필요 없습니다.
-- **믿을 수 있는 사운드.** 가벼운 목소리 정리, 말소리 아래에서 음악을 18 dB 낮추는 덕킹, YouTube용 −14 LUFS. 렌더링할 때마다 측정합니다.
-- **GPX로 만드는 지도와 장소 카드.** 구간마다 3D 지형 경로 애니메이션을, 그리고 실제 고도와 거리를 보여 주는 장소 카드를 만듭니다.
-- **내 영상, 내 편집 프로그램.** 프레임 단위로 정확한 프로젝트를 스템과 함께 DaVinci Resolve, Final Cut Pro, Premiere Pro, CapCut으로 내보냅니다. 마무리는 거기서 해도 됩니다.
+- **말로 주는 수정 의견, 필요한 만큼 몇 번이든.** 원클릭 생성이 아닙니다. 무엇이 문제인지 당신의 말로 이야기하면, 다음 컷에서 고쳐집니다. 컷은 단어와 단어 사이에서 이루어집니다. 군말, 말더듬, 다시 말하기는 빠지고(마지막 테이크가 남습니다), 말하는 장면 위로 B-roll이 덮이고, 티저로 영상이 시작됩니다.
+- **내 영상, 내 편집 프로그램.** 언제든 프레임 단위로 정확한 프로젝트를 스템과 함께 DaVinci Resolve, Final Cut Pro, Premiere Pro, CapCut으로 내보냅니다. 원하면 마무리는 거기서 해도 됩니다.
+- **내 컴퓨터에서, 추가 구독 없이.** 크레딧도, 워터마크도, 업로드도 없습니다. 무거운 작업은 로컬에서 돌아갑니다.
+- **촬영본부터 다음 영상까지, 파이프라인 전체.**
+  - *모든 시청자를 위한 자막:* 원래 단어 타이밍으로 한 줄 SRT 자막을 만들고, 언어마다 줄 길이와 읽기 속도를 맞춰 번역합니다.
+  - *어울리는 음악:* 내 음악 라이브러리에서 템포, 구간, 진짜 끝맺음을 기준으로 곡을 맞춥니다. 또는 내 Mac에서 ACE-Step 1.5로 연주곡을 생성합니다. 출처 표기도 필요 없습니다.
+  - *믿을 수 있는 사운드:* 가벼운 목소리 정리, 말소리 아래에서 음악을 18 dB 낮추는 덕킹, YouTube용 −14 LUFS. 렌더링할 때마다 측정합니다.
+  - *GPX로 만드는 지도와 장소 카드:* 구간마다 3D 지형 경로 애니메이션을, 그리고 실제 고도와 거리를 보여 주는 장소 카드를 만듭니다.
+  - *한 번에 게시:* 당신이 고른 모든 언어의 제목, 설명, 챕터, 썸네일, 자막을 승인 후 YouTube Data API로 YouTube 영상에 씁니다.
+  - *다음 영상을 위한 학습:* YouTube Analytics의 시청 지속률, 시청 시간, 시청자 데이터를 시청자가 떠난 정확한 장면, 클립, 대사에 연결하고, 다음 영상을 위한 제안을 줍니다.
 
 | | |
 | :---: | :---: |
@@ -97,9 +135,19 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for 
 | <img src="assets/demo/route-map.jpg" alt="GPX 트랙으로 만든 3D 지형 경로 애니메이션" width="100%"> | <img src="assets/demo/place-card.jpg" alt="정상 이름과 고도를 보여 주는 장소 카드" width="100%"> |
 | GPX로 만든 3D 경로 지도 | 실제 고도가 표시된 장소 카드 |
 
+## 🆚 무엇이 다른가
+
+| | 원클릭 자동 편집 앱 | 전사 기반 편집기 | cutmatic |
+| --- | --- | --- | --- |
+| 컷을 누가 정하나 | 앱이 템플릿으로 | 당신이 텍스트에서 한 줄씩 | 에이전트가 제안하고, 당신이 네 번의 게이트에서 승인 |
+| 어떻게 고치나 | 다시 생성하거나 직접 수정 | 텍스트를 고친 뒤 타임라인에서 미세 조정 | 말로: *"c096이 잘려. 통째로 살려 줘."* |
+| 촬영본은 어디로 가나 | 클라우드에 업로드되는 경우가 많음 | 앱에 따라 다름 | 내 컴퓨터에 그대로 |
+| 비용 | 구독 또는 크레딧 | 구독 | 이미 쓰고 있을지도 모를 AI 요금제. 도구는 무료 |
+| 다른 곳에서 마무리 | 앱에 갇히는 경우가 많음 | 앱에 따라 다름 | Resolve, Final Cut, Premiere, CapCut, 스템 포함 |
+
 ## 🔒 로컬과 무료가 우선
 
-전사(Apple Silicon의 Whisper), 음악 생성(ACE-Step 1.5, MIT), ffmpeg, OpenCV, librosa 모두 내 컴퓨터에서 돌아갑니다. 구독도, 유료 크레딧도, 워터마크도 없습니다. 영상 파일은 로컬에서 처리됩니다. 에이전트의 모델이 보는 건 전사본과 작은 컨택트 시트뿐이며, 영상 파일은 절대 보지 않습니다. 클라우드 서비스(Groq나 OpenAI 전사, YouTube API)는 선택 사항입니다.
+전사(Apple Silicon의 Whisper), 음악 생성(ACE-Step 1.5, MIT), ffmpeg, OpenCV, librosa 모두 내 컴퓨터에서 돌아갑니다. 구독도, 크레딧도, 워터마크도 없습니다. 영상 파일은 로컬에서 처리됩니다. 에이전트의 모델이 보는 건 전사본과 작은 컨택트 시트뿐이며, 영상 파일은 절대 보지 않습니다. 클라우드 서비스(Groq나 OpenAI 전사, YouTube API)는 선택 사항입니다.
 
 ## 📚 영상 스킬 21개 전체
 
@@ -134,19 +182,11 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for 
 
 </details>
 
-## 🧰 이 저장소의 다른 스킬
-
-| 스킬 | 하는 일 |
-| --- | --- |
-| [`buyback-analyzer`](https://github.com/nickhuangcyh/skills/tree/main/skills/finance/buyback-analyzer) | SEC EDGAR에서 새로 나온 미국 자사주 매입을 훑어보고 규모를 가늠합니다. 회사가 정말 살 것인지, 저평가로 보이는지 확인하고, 단기 이벤트와 장기 가치를 점수화합니다. *리서치 용도로만 쓰세요. 투자 조언이 아닙니다.* |
-| [`threads-post-coach`](https://github.com/nickhuangcyh/skills/tree/main/skills/social/threads-post-coach) | Meta가 직접 설명한 Threads 추천 방식을 바탕으로 Threads 게시물과 답글을 진단하고, 다시 쓰고, 초안을 씁니다. 당신의 경험을 지어내지 않습니다. |
-
-설치 방법은 같습니다: `npx skills add nickhuangcyh/skills --skill buyback-analyzer`, 또는 Claude Code 플러그인 `finance-skills` / `social-skills`로 설치하세요.
-
 ## 🛠️ 요구 사항
 
 | 필요한 경우 | 설치할 것 |
 | --- | --- |
+| 편집자와 대화하기 | 에이전트 하나: Claude Code, Codex 또는 Gemini CLI, 월 $20 이상의 요금제 |
 | 스크립트가 있는 모든 스킬 | [uv](https://docs.astral.sh/uv/) (스크립트는 PEP 723 형식이라 의존성을 스스로 가져옵니다) |
 | 영상 스킬 | [ffmpeg](https://ffmpeg.org/). macOS에서는 자막 입히기, 타임코드, HDR 필터를 위해 `brew install ffmpeg-full`을 사용하세요 |
 | 장소 카드 | Node.js ≥ 22.19 (HyperFrames는 `npx`로 실행됩니다) |
@@ -157,7 +197,13 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for 
 
 ## ❓ 자주 묻는 질문
 
-**어떤 에이전트에서 쓸 수 있나요?** Claude Code로 만들고 테스트했으며, 위의 영상도 Claude Code가 만들었습니다. 스킬은 공개 [Agent Skills](https://github.com/vercel-labs/skills) 형식을 따르므로, 이 형식을 지원하는 Cursor, Codex 등 다른 에이전트에서도 불러올 수 있습니다.
+**코딩을 할 줄 알아야 하나요?** 아니요. 설치할 때 명령어 두 줄을 한 번 붙여 넣으면 됩니다. 그다음에는 평소 말투로, 당신의 언어로 에이전트와 이야기하면 됩니다.
+
+**비용은 얼마인가요?** 사용하는 에이전트의 월 $20 요금제(Claude Pro, ChatGPT Plus 또는 Google AI Pro)뿐이며, 이미 쓰고 있을 수도 있습니다. 나머지는 모두 무료이고 내 컴퓨터에서 돌아갑니다.
+
+**시간은 얼마나 걸리나요?** 위의 영상은 M1 Pro MacBook Pro에서 약 한 시간이 걸렸습니다. 에이전트가 작업한 30분, 제가 검토하고 수정 의견을 준 30분입니다. 직접 편집했을 때는 2~4일에 걸쳐 6~18시간이 걸렸습니다.
+
+**어떤 에이전트에서 쓸 수 있나요?** Claude Code, Codex, Gemini CLI가 각각 이걸로 영상 한 편을 끝까지 만들어 냈습니다. 스킬은 공개 [Agent Skills](https://github.com/vercel-labs/skills) 형식을 따르므로, 이 형식을 지원하는 다른 에이전트에서도 동작할 수 있습니다.
 
 **등산 영상 전용인가요?** 아닙니다. 카메라를 보고 말하거나 장소를 보여 주는 영상이라면 무엇이든 됩니다. 여행, 브이로그, 둘러보기 영상 등. GPX 지도와 장소 카드는 선택 사항입니다.
 
@@ -175,12 +221,14 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g   # install globally for 
 
 기여는 언제나 환영합니다. 저장소 구조와 스킬 추가 방법은 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요.
 
+<sub>자사주 매입 분석기나 Threads 게시물 코치 같은 제 다른 스킬을 찾으시나요? [nickhuangcyh/skills](https://github.com/nickhuangcyh/skills)에 있습니다.</sub>
+
 ## 📄 라이선스
 
 [MIT](LICENSE) © 2026 Nick Huang. 서드파티 도구는 각자의 라이선스를 따릅니다: ffmpeg, Whisper, ACE-Step 1.5(MIT), HyperFrames(Apache-2.0) 등.
 
 <div align="center">
 
-이 스킬이 편집에 쓸 저녁 시간을 아껴 주었다면, ⭐를 눌러 주세요. 다른 크리에이터들이 찾는 데 도움이 됩니다.
+cutmatic이 편집에 쓸 저녁 하나를 아껴 주었다면, ⭐를 눌러 주세요. 다른 크리에이터들이 찾는 데 도움이 됩니다.
 
 </div>
