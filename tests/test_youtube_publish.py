@@ -264,3 +264,15 @@ def test_director_status_shows_the_video(ws, monkeypatch):
     line = next(ln for ln in r.stdout.splitlines() if ln.startswith("25."))
     assert "video abcdefghijk (private)" in line and "not sent yet: thumbnail, en captions" in line
     assert "last send failed at thumbnail" in line
+
+
+def test_config_dir_keeps_using_the_pre_rename_folder(monkeypatch, tmp_path):
+    """Signed in before the rename to cutmatic? Keep using that folder until the new one exists."""
+    monkeypatch.delenv("EDITKIT_YOUTUBE_DIR", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    new, legacy = tmp_path / ".config/cutmatic/youtube", tmp_path / ".config/nickhuangcyh-skills/youtube"
+    assert youtube_auth.config_dir() == new                                            # fresh install
+    legacy.mkdir(parents=True)
+    assert youtube_auth.config_dir() == legacy                                         # old sign-in still works
+    new.mkdir(parents=True)
+    assert youtube_auth.config_dir() == new                                            # the new folder wins

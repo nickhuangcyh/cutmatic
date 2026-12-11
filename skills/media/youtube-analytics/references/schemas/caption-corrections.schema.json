@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/caption-corrections.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/caption-corrections.schema.json",
   "title": "caption-corrections",
   "description": "Caption text fixes keyed by source word ids, so they survive re-cuts (`.edit/captions/corrections.json`). Written by video-captions.",
   "type": "object",

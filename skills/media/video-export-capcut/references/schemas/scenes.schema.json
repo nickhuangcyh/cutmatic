@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/scenes.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/scenes.schema.json",
   "title": "scenes",
   "description": "Shot boundaries and keyframes of one media file. Written by video-scenes.",
   "type": "object",

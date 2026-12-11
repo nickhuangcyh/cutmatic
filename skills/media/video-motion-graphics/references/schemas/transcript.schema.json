@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/transcript.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/transcript.schema.json",
   "title": "transcript",
   "description": "Word-timed transcript of one media file, in source seconds. Written by video-transcribe.",
   "type": "object",

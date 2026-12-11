@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/analytics.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/analytics.schema.json",
   "title": "analytics",
   "description": "One fetch of YouTube Analytics (youtube-analytics): `.edit/publish/analytics/<date>.json` for a video, or the channel folder's `analytics/channel-<date>.json` for the whole channel (video_id null). Shares are fractions (0.12 = 12%). video-localize reads `geography`.",
   "type": "object",

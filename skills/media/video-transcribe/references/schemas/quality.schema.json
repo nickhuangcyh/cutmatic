@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/quality.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/quality.schema.json",
   "title": "quality",
   "description": "Technical usability per shot. Written by video-quality.",
   "type": "object",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/thumbnails.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/thumbnails.schema.json",
   "title": "thumbnails",
   "description": "What video-thumbnail made (`.edit/publish/thumbnails/thumbnails.json`): candidate frames, rendered variants, the user's choice. Read by youtube-publish and vlog-director's status.",
   "type": "object",

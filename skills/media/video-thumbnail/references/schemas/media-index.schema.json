@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/media-index.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/media-index.schema.json",
   "title": "media-index",
   "description": "Every footage file and its technical facts. Written by video-ingest.",
   "type": "object",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/publish.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/publish.schema.json",
   "title": "publish",
   "description": "What youtube-publish sent to YouTube (`.edit/publish/publish.json`): the video, the fingerprints of what was sent (so only changes are sent again) and every call's outcome. Read by youtube-analytics and vlog-director's status.",
   "type": "object",

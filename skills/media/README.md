@@ -45,7 +45,7 @@
 ## 安裝
 
 ```bash
-npx skills add nickhuangcyh/skills --skill <skill-name>
+npx skills add nickhuangcyh/cutmatic --skill <skill-name>
 ```
 
 > 多數 media skills 需要本機安裝 [ffmpeg](https://ffmpeg.org/) 與 [uv](https://docs.astral.sh/uv/)。macOS 建議安裝 `brew install ffmpeg-full`（含字幕燒錄與 HDR 轉換所需的濾鏡）。個別依賴請見各 skill 的 `SKILL.md`，或執行該 skill 的 `scripts/check_setup.py`。

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/project.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/project.schema.json",
   "title": "project",
   "description": "Brief and settings for one edit. Written by vlog-director (gate 0), read by everyone.",
   "type": "object",

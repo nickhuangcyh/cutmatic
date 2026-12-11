@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/nickhuangcyh/skills/schemas/thumbnail-plan.schema.json",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/thumbnail-plan.schema.json",
   "title": "thumbnail-plan",
   "description": "The thumbnail variants the agent proposes (`.edit/plan/thumbnails.json`), drawn by video-thumbnail's render; video-localize adds `localized` texts.",
   "type": "object",

@@ -1,7 +1,7 @@
 # Dev tooling for this repo only (tests, lint). Skills themselves do not use this file:
 # each skill script declares its own dependencies inline (PEP 723) and runs with `uv run`.
 [project]
-name = "nickhuangcyh-skills-dev"
+name = "cutmatic-dev"
 version = "0"
 requires-python = ">=3.11"
 dependencies = []

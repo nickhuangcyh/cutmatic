@@ -79,7 +79,7 @@ agent 會讀過每一段素材，把你說的話轉成逐字稿，再看過每�
 
 ```text
 /plugin marketplace add nickhuangcyh/cutmatic
-/plugin install media-skills@nickhuangcyh-skills
+/plugin install media-skills@cutmatic
 ```
 
 **更多 `npx skills` 選項：**
