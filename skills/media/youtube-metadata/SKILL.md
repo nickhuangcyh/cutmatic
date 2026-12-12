@@ -2,14 +2,15 @@
 name: youtube-metadata
 description: >-
   Write what goes to YouTube with a finished vlog — title candidates built to be clicked and found, the description
-  (a two-line hook, the body, chapters with exact times from the cut, music credits, the channel's fixed footer,
-  hashtags), tags, category, languages, recording date and the AI-content disclosure — after asking the user what
-  only they know (who should find it, what they would search, links, sponsors). Checks YouTube's limits and writes
-  `.edit/publish/metadata.json`, a review page and a ready-to-paste description; keeps a channel profile shared by
-  every video. Use this whenever someone wants a title, description, tags, chapters or 資訊欄 for a video:
-  "幫我想標題", "寫影片說明", "下標籤", "YouTube 資訊", "章節時間軸", "SEO", "title ideas", "write the description",
-  "add chapters", or after the final render of the vlog pipeline. Not for the thumbnail (video-thumbnail), other
-  languages (video-localize) or uploading (youtube-publish).
+  (hook, body, chapters timed from the cut, music credits, the channel's footer, hashtags), tags, category, languages,
+  recording date and AI disclosure — after asking what only the user knows (who should find it, what they'd search,
+  links, sponsors). Checks YouTube's limits, writes `.edit/publish/metadata.json` and a ready-to-paste description;
+  keeps a channel profile (with editing preferences) shared by every video. Optional engagement texts: a pinned
+  comment ending in a question, a community quiz answered in the film (with timestamps), a poll. Use this whenever
+  someone wants a title, description, tags, chapters, 資訊欄 or viewer interaction: "幫我想標題", "寫影片說明",
+  "下標籤", "章節時間軸", "SEO", "置頂留言", "社群測驗", "title ideas", "write the description", "pinned comment",
+  or after the final render. Not for the thumbnail (video-thumbnail), other languages (video-localize) or uploading
+  (youtube-publish).
 compatibility: Needs uv. Reads the vlog pipeline's `.edit/` (timeline, outline, captions, describe, cards, music credits, GPX); works best after the final render. The channel profile lives in a folder the user chooses, shared by every video.
 ---
 
