@@ -37,14 +37,16 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[FPA]\\d+$"
+            "pattern": "^[FPAC]\\d+$"
           },
           "origin": {
             "enum": [
               "film",
               "image",
-              "ai"
-            ]
+              "ai",
+              "clip"
+            ],
+            "description": "film: from the render; image: a photo; ai: an AI version; clip: from an original clip (frame --clip, burst --pick)"
           },
           "at": {
             "type": [
@@ -52,6 +54,15 @@
               "null"
             ],
             "description": "output seconds (film frames)"
+          },
+          "clip": {
+            "type": "string",
+            "description": "clip frames: the media id in .edit/media/index.json (in the cut or not)"
+          },
+          "clip_at": {
+            "type": "number",
+            "minimum": 0,
+            "description": "clip frames: seconds in that clip"
           },
           "shot": {
             "type": [
@@ -190,7 +201,7 @@
       "additionalProperties": {
         "type": "integer"
       },
-      "description": "The highest candidate number used per prefix (F, P, A); ids are never reused."
+      "description": "The highest candidate number used per prefix (F, P, A, C); ids are never reused."
     }
   },
   "required": [

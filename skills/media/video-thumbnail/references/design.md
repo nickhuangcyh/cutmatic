@@ -34,10 +34,20 @@ stand in front of the text.
 ## Layout
 
 - Put text on the calm side of the picture, away from the face. `auto` picks the side with
-  less detail.
+  less detail. Never cover a face or a hand making a gesture: they are the picture.
 - Keep the bottom-right corner free, because YouTube draws the length there. The checks
   warn when text reaches it.
 - Avoid the very edges: some surfaces crop a little.
+
+## Other languages
+
+- **Gestures differ by culture.** Thumb and index finger out is 7 in Taiwan, but "L" or 2
+  in many other places. The localized text must carry the meaning: the English version of
+  a "7" gesture said "WHY 7 STARS?", not just "Mt. Qixing".
+- **Each language has its own font.** `render --lang` picks a heavy font for the language:
+  Japanese uses Hiragino Sans W9 or W8 on macOS, Korean uses Apple SD Gothic Neo Heavy,
+  and both fall back to Noto Sans CJK (or JP / KR). Never draw Japanese with a Chinese font:
+  the kanji shapes differ. `EDITKIT_THUMB_FONT` overrides the choice.
 
 ## Honest
 
