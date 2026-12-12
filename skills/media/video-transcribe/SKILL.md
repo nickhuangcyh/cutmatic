@@ -2,7 +2,7 @@
 name: video-transcribe
 description: >-
   Transcribe the speech in raw video clips into word-timed text (every word gets a start/end time and a stable id) using local Whisper (mlx-whisper on Apple Silicon, faster-whisper elsewhere) or the Groq API, with Traditional Chinese output, proper-noun hints from a glossary, removal of Whisper's invented phrases on silence, and flags for filler words, stutters and retakes. Writes `.edit/analysis/<clip>/transcript.json` + a readable `transcript.txt`. Use this whenever someone wants to know what was said in their footage, find the talking parts, prepare captions/subtitles, spot "um"s and repeated takes, or says "轉逐字稿", "語音轉文字", "幫我聽素材在講什麼", "transcribe my clips". Part of the vlog editing pipeline: it runs on raw clips *before* editing; captions for the final cut are produced later by mapping these words, never by re-transcribing.
-compatibility: Requires ffmpeg, uv and `.edit/media/index.json` from video-ingest. Local models download on first use (~1.6 GB). Groq needs GROQ_API_KEY and uploads audio.
+compatibility: Requires ffmpeg, uv and `.edit/media/index.json` from video-ingest. Local models download on first use (~1.6 GB, plus ~3 GB for the bigger model the first time a clip needs the coverage re-run). Groq needs GROQ_API_KEY and uploads audio.
 ---
 
 # video-transcribe
@@ -15,7 +15,8 @@ transcription happens **once, on the raw clips**, with full context.
 
 1. `.edit/media/index.json` must exist (run video-ingest first).
 2. First run on a machine: `uv run scripts/check_setup.py`. Tell the user the
-   first transcription downloads a ~1.6 GB model.
+   first transcription downloads a ~1.6 GB model (and a ~3 GB one if a clip needs
+   the coverage re-run).
 3. **Give the model hints — this is the cheapest accuracy win.** If `.edit/project.json`
    exists, its `brief`, `language` and `glossary` are used automatically. If it does
    not, and the user mentioned names, places or jargon ("台北大縱走", "Osmo Pocket",
@@ -35,10 +36,48 @@ transcription happens **once, on the raw clips**, with full context.
    - Backends: `auto` (default) = mlx-whisper on Apple Silicon, faster-whisper elsewhere.
      `--backend groq` only when the user asks for it — it uploads their audio to Groq.
    - Unchanged clips are skipped; changing the glossary, language or backend re-runs them.
-   - `--language zh`, `--media ID ...`, `--model ...`, `--force` as needed.
+   - `--language zh`, `--media ID ...`, `--model ...`, `--force`, `--no-fallback` as needed.
 5. Report briefly: how many clips contain speech, detected languages, flags found
-   (fillers, retakes), clips without audio, and anything dropped as a hallucination.
-   Point to `transcript.txt` files for reading; don't paste whole transcripts.
+   (fillers, retakes), clips without audio, anything dropped as a hallucination, and
+   clips the coverage check re-ran. Point to `transcript.txt` files for reading; don't
+   paste whole transcripts.
+
+## Coverage check
+
+The fast default models sometimes skip whole stretches of fast speech without any
+warning. After each clip, transcribe.py measures `coverage`: the seconds of detected
+voice (VAD) covered by words, with pauses under 0.3 s counted, ÷ all detected voice.
+A clip with at least 2 s of voice and coverage under 70 % is re-run once with the same
+backend's bigger model (mlx `mlx-community/whisper-large-v3-mlx`, faster-whisper
+`large-v3`, groq `whisper-large-v3`), and the run with the higher coverage is kept.
+The re-runs happen after all other clips, so the big model loads once. The first
+download of the big mlx model is ~3 GB.
+
+- The transcript records `model` (the one whose words were kept), `coverage` and, when a
+  re-run happened, `fallback` (both models, both coverages, which was kept).
+- The last summary line lists the re-run clips with coverage before → after.
+- Low coverage is also normal for wind, other people's voices or a guide's speaker that
+  VAD hears as voice; the re-run then just costs time and the first result stays.
+- It runs with `--model` too, unless the model already is the bigger one.
+  `--no-fallback` turns it off; low-coverage clips are then only listed.
+
+## Adding a line Whisper missed
+
+When the user says a line was said but it is not in the transcript (and coverage did
+not catch it, e.g. a short line under wind), add it — never hand-edit the JSON:
+
+```bash
+uv run scripts/patch.py add --media DJI_0113 --at 1.0-2.6 --text "在這邊躲雨"
+uv run scripts/patch.py remove --media DJI_0113 --segment s9000
+```
+
+`--media` takes a media id or the clip's file name; `--at` is source seconds of that
+clip (listen first, or use the surrounding segments' times). The line becomes a segment
+with `added_by: "user-confirmed"`, words split per CJK character (per space otherwise)
+spread evenly over the span, ids from `w90000` / `s9000` up, and `transcript.txt` is
+rewritten. `remove` removes only such added lines. Added lines are kept when the clip is
+re-transcribed (also with `--force`); if the new transcript then has the same words,
+transcribe.py prints a note — remove the added line.
 
 ## What the transcript contains
 
@@ -68,6 +107,8 @@ transcription happens **once, on the raw clips**, with full context.
   Whisper inventions ("字幕由Amara.org社區提供", "謝謝觀看"), stock phrases ("Thank you")
   with very low confidence, Latin gibberish in a Chinese clip, repetition loops. Check
   these if the user says words are missing.
+- `coverage`, `fallback` — see "Coverage check" above.
+- `added_by` on a segment — a line added with patch.py, not heard by Whisper.
 - Chinese is converted to Taiwan Traditional with OpenCC `s2twp` (vocabulary too:
   软件 → 軟體), using everyday 台 rather than formal 臺, never changing the spelling of a
   glossary term, and with full-width punctuation. `caption_script: "zh-Hans"` in

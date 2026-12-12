@@ -5,10 +5,12 @@ from __future__ import annotations
 import importlib.util
 
 DEFAULT_MODEL = "large-v3-turbo"
+FALLBACK_MODEL = "large-v3"  # slower but drops less fast speech; see transcribe.py
 
 
 class FasterWhisper:
     name = "faster-whisper"
+    fallback_model = FALLBACK_MODEL
 
     def __init__(self, model: str | None = None):
         self.model = model or DEFAULT_MODEL
