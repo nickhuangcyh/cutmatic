@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["jsonschema>=4.22"]
+# dependencies = ["jsonschema>=4.22", "opencc-python-reimplemented>=0.1.7"]
 # ///
 """Other-language versions of a finished vlog: captions, title / description / chapters / tags,
 and the thumbnail texts — translated by the agent, checked here.
@@ -15,6 +15,10 @@ All take `--root DIR` (the footage folder; default: here). Per language, in `.ed
 chapter titles, tags, hashtags, thumbnail texts). `apply` writes `captions.<lang>.srt` there,
 the language into `.edit/publish/metadata.json` → localizations (youtube-metadata composes it)
 and into `.edit/plan/thumbnails.json` → localized (video-thumbnail draws it).
+
+Simplified Chinese (zh-Hans, zh-CN, zh-SG) from a Traditional original: `prepare` fills the empty
+captions and texts with an OpenCC tw2sp conversion, marked `auto` in review.md and listed under
+`prefilled` in text.json until the agent has read them.
 """
 
 from __future__ import annotations
@@ -32,7 +36,7 @@ from editkit import channel, digest, publish, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
-LANG_NAMES = {"en": "English", "ja": "日本語", "ko": "한국어", "zh-Hans": "简体中文", "zh-CN": "简体中文",
+LANG_NAMES = {"en": "English", "ja": "日本語", "ko": "한국어", "zh-Hans": "简体中文", "zh-CN": "简体中文", "zh-SG": "简体中文",
               "es": "Español", "fr": "Français", "de": "Deutsch", "th": "ไทย", "vi": "Tiếng Việt", "id": "Bahasa Indonesia"}
 
 
@@ -148,6 +152,37 @@ def cmd_audience(ws: Workspace, a) -> int:
 
 # ------------------------------------------------------------------ prepare
 
+def from_traditional(ws: Workspace) -> bool:
+    lang = original_language(ws).lower()
+    return lang == "zh" or lang.startswith(("zh-tw", "zh-hk", "zh-mo", "zh-hant"))
+
+
+def prefill_text(text: dict, conv, ws: Workspace) -> list[str]:
+    """Fill the empty texts of a Simplified text.json with the converted original; the fields filled."""
+    src, done = text["source"], []
+
+    def fill(key: str, value: str) -> str:
+        if value.strip():
+            done.append(key)
+        return conv(value)
+    for k in ("title", "hook", "body"):
+        if not text[k] and src.get(k):
+            text[k] = fill(k, src[k])
+    for s, t in src["chapters"].items():
+        if not text["chapters"].get(s) and t:
+            text["chapters"][s] = fill(f"chapters.{s}", t)
+    m = read_json(ws.metadata) if ws.metadata.exists() else {}
+    for k in ("tags", "hashtags"):
+        if not text[k] and m.get(k):
+            text[k] = [conv(t) for t in m[k]]
+            done.append(k)
+    for v, fields in src["thumbnails"].items():
+        for k, t in fields.items():
+            if not text["thumbnails"].get(v, {}).get(k):
+                text["thumbnails"].setdefault(v, {})[k] = fill(f"thumbnails.{v}.{k}", t)
+    return done
+
+
 def cmd_prepare(ws: Workspace, a) -> int:
     data = load_cues(ws)
     cues = data["cues"]
@@ -166,16 +201,30 @@ def cmd_prepare(ws: Workspace, a) -> int:
             gl["terms"][term].setdefault(lang, "")
     write_json(glossary_path(ws), gl)
     msrc, tsrc = metadata_source(ws), thumbnail_source(ws)
+    conv = None
+    if any(L.is_simplified(lg) for lg in a.langs) and from_traditional(ws):
+        conv = L.simplifier()
+        if conv is None:
+            print("note: OpenCC is not installed, so Simplified Chinese is not prefilled — run this script with "
+                  "`uv run` (it installs opencc-python-reimplemented), or translate by hand")
     for lang in a.langs:
         d = ws.localize_dir / lang
         d.mkdir(parents=True, exist_ok=True)
         rv = d / "review.md"
-        done = {}
+        done, auto = {}, set()
         if rv.exists():
-            _, got = L.parse_review(rv.read_text(encoding="utf-8"))
+            old_review = rv.read_text(encoding="utf-8")
+            _, got = L.parse_review(old_review)
             by_id = {c["id"]: c["text"] for c in cues}
             done = {k: tr for k, (src, tr) in got.items() if by_id.get(k) == src and tr}
-        rv.write_text(L.review_text(lang, cues, done, scene_of, titles, stamp), encoding="utf-8")
+            auto = L.parse_auto(old_review) & done.keys()
+        kept = len(done)
+        if conv and L.is_simplified(lang):
+            for c in cues:
+                if c["id"] not in done:
+                    done[c["id"]] = conv(c["text"])
+                    auto.add(c["id"])
+        rv.write_text(L.review_text(lang, cues, done, scene_of, titles, stamp, auto), encoding="utf-8")
         tj = d / "text.json"
         old = json.loads(tj.read_text(encoding="utf-8")) if tj.exists() else {}
         text = {"version": 1, "lang": lang,
@@ -184,15 +233,21 @@ def cmd_prepare(ws: Workspace, a) -> int:
                 "chapters": {s: (old.get("chapters") or {}).get(s, "") for s in msrc["chapters"]},
                 "tags": old.get("tags", []), "hashtags": old.get("hashtags", []),
                 "thumbnails": {v: {k: ((old.get("thumbnails") or {}).get(v) or {}).get(k, "") for k in src}
-                               for v, src in tsrc.items()}}
+                               for v, src in tsrc.items()},
+                "notes": old.get("notes", ""), "prefilled": list(old.get("prefilled") or [])}
         if old.get("footer"):
             text["footer"] = old["footer"]
+        if conv and L.is_simplified(lang):
+            text["prefilled"] += [k for k in prefill_text(text, conv, ws) if k not in text["prefilled"]]
+        if not text["prefilled"]:
+            del text["prefilled"]
         tj.write_text(json.dumps(text, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        left = len(cues) - len(done)
+        left = len(cues) - kept
         rec["languages"].setdefault(lang, {})
         rec["languages"][lang].update({"prepared_at": now(), "cues_stamp": stamp})
         print(f"{lang}: {rv.relative_to(ws.root)} — {left} of {len(cues)} captions to translate"
-              + (f" ({len(done)} kept from before)" if done else "")
+              + (f" ({kept} kept from before)" if kept else "")
+              + (f" ({len(done) - kept} prefilled by OpenCC, marked `auto`: read every one)" if len(done) > kept else "")
               + f"; {tj.relative_to(ws.root)} — title, hook, body, {len(msrc['chapters'])} chapters, "
                 f"{len(tsrc)} thumbnail text(s)")
     write_json(record_path(ws), rec, "localize")
@@ -263,6 +318,13 @@ def cmd_apply(ws: Workspace, a) -> int:
     _, got = L.parse_review((d / "review.md").read_text(encoding="utf-8"))
     out, errors, warnings = L.build(lang, cues, got, gl.get("terms", {}))
     text = json.loads((d / "text.json").read_text(encoding="utf-8")) if (d / "text.json").exists() else {}
+    unread = L.parse_auto((d / "review.md").read_text(encoding="utf-8"))
+    if unread:
+        warnings.append(f"{len(unread)} caption(s) still marked `auto` (converted, not read yet) — read them, then "
+                        f"delete the mark: {', '.join(sorted(unread)[:10])}{' …' if len(unread) > 10 else ''}")
+    if text.get("prefilled"):
+        warnings.append(f"text.json: prefilled and not read yet: {', '.join(text['prefilled'])} — read them, then "
+                        "empty `prefilled`")
     msrc, tsrc = metadata_source(ws), thumbnail_source(ws)
     rec = load_record(ws)
     entry = rec["languages"].setdefault(lang, {})
@@ -297,6 +359,8 @@ def cmd_apply(ws: Workspace, a) -> int:
         print("next: youtube-metadata `metadata.py check` (composes and checks this language; the user approves again)")
     if entry["thumbnails"]:
         print(f"next: video-thumbnail `thumbnail.py render --lang {lang}`")
+    if text.get("notes"):
+        print(f"\nnotes (tell the user): {text['notes']}")
     print("\nspot checks — back-translate these for the user:")
     for c in L.spot_checks(out):
         print(f"  {c['id']} {L.tc(c['start'])}  {' / '.join(c['source'])}  →  {' / '.join(c['lines'])}")

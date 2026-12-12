@@ -10,7 +10,7 @@ description: >-
   video in another language: "翻成英文字幕", "做日文版標題", "多國語言", "給外國人看", "要翻成哪些語言",
   "translate the subtitles", "localize the title", "add English captions". Not for the original captions
   (video-captions), not for uploading (youtube-publish).
-compatibility: Needs uv. Reads the locked captions (`.edit/captions/cues.json`), `.edit/publish/metadata.json` (youtube-metadata) and `.edit/plan/thumbnails.json` (video-thumbnail). The agent translates; no translation service is used.
+compatibility: Needs uv. Reads the locked captions (`.edit/captions/cues.json`), `.edit/publish/metadata.json` (youtube-metadata) and `.edit/plan/thumbnails.json` (video-thumbnail). The agent translates; no translation service is used. OpenCC (installed on first run) prefills Simplified Chinese.
 ---
 
 # video-localize
@@ -50,6 +50,13 @@ each language (七星山 → Mt. Qixing / 七星山（チーシンシャン）).
 caption uses these names. `references/names.md` explains how Taiwanese place names are
 written in each language.
 
+**Simplified Chinese** (`zh-Hans`, or `zh-CN` / `zh-SG`) from a Traditional original:
+`prepare` fills the empty lines with OpenCC `tw2sp` (影片→视频, 計程車→出租车) plus a few
+fixes it misses (按讚→点赞, 販賣機→自动售货机, 紀錄→记录). Prefilled captions are marked
+`auto` after the time, and prefilled texts are listed in text.json `prefilled`. Read each
+one, fix the wording, then delete the mark (and empty `prefilled`). `prepare` never
+overwrites a line that already has text.
+
 ## 3. Translate
 
 - **Captions** (`review.md`): write the translation after the second `|` on each line.
@@ -73,6 +80,15 @@ written in each language.
   - **Thumbnail texts**: as short as the original, or shorter. Use the accent `[word]`
     marks again.
 - Never add facts the original doesn't contain.
+- **When the original is wrong or misspoken** (a route in the wrong order, a wrong name or
+  number), don't fix it or keep it silently. List each case with its cue ids and what is
+  right, and ask the user whether the translations should correct it. Viewers of another
+  language can't hear the slip, so they just get the wrong fact. The original-language
+  captions keep what was said. Write the user's decision in text.json `notes`; `apply`
+  prints it.
+- **Simplified Chinese** is mostly converting, but read it as a Mainland or Malaysian reader:
+  fix Taiwan-only words, add a line like "提供简体中文字幕" to the hook or body, and write
+  hashtags the way they search (#台湾徒步).
 
 ## 4. Apply and check
 

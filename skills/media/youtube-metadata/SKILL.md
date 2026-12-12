@@ -110,3 +110,29 @@ anything changed since the last check.
 
 If the cut or the music changes later, the chapter times or credits go out of date.
 vlog-director's status says so; run `check` again and get approval again.
+
+## Engagement (optional)
+
+When the user asks how to get viewers talking, or after publishing, offer texts that invite
+replies. YouTube's API can't create community posts, so the user pastes them by hand.
+
+1. `uv run scripts/metadata.py engage prepare` starts `.edit/publish/engage.json` and lists
+   the chapters and the captions that state facts, with their times.
+2. Write in the film's language:
+   - **`pinned_comment`**: a short comment the user pins under the video, ending in a
+     question viewers can answer ("你走過哪一段？").
+   - **`quiz`**: 2–3 questions whose answers are facts said in the film (why a place has
+     its name, a temperature, a bit of history). Each has exactly 3 `options`, the right one
+     in `answer`, the film time where it is said in `at` (m:ss) and the words said there
+     in `keywords`. Never ask about something the film doesn't say.
+   - **`poll`** (optional): 2–4 choices for the next video.
+3. `uv run scripts/metadata.py engage check` checks these rules and that each answer's time
+   is in the film, near a caption with its keywords. Fix the ERRORs, then show the user
+   `.edit/publish/engage.md`.
+
+Timing to tell the user:
+- Pin the comment as soon as the video is public.
+- Post the quiz 1–2 days after release, and the answers the next day with each answer's
+  time in the film, so people go back and watch.
+- A Thursday or Friday evening release catches people searching for a weekend hike. This
+  is a rule of thumb, not a measured fact; youtube-analytics shows when their viewers watch.
