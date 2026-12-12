@@ -136,3 +136,25 @@ def test_mix_preview_and_qc_end_to_end(tmp_path):
     report = json.loads((edit / "qc" / "preview.json").read_text())
     check = {c["id"]: c for c in report["checks"]}["mix_up_to_date"]
     assert not check["passed"] and "mixed again" in check["details"]
+
+
+def test_mix_settings_come_from_flag_then_this_video_then_channel_then_default():
+    mix = pytest.importorskip("mix")
+    chan = {"duck_db": 22, "music_up_db": 8}
+    v, s = mix.resolve_settings({}, {}, {})
+    assert v == mix.DEFAULTS and set(s.values()) == {"default"}
+    v, s = mix.resolve_settings({}, {}, chan)
+    assert (v["duck"], s["duck"], v["music_up"], s["music_up"]) == (22.0, "channel", 8.0, "channel")
+    assert s["ambience"] == "default"
+    prev = {"duck_db": 15.0, "music_up_db": 4.0, "ambience_db": 12.0, "voice": "light",
+            "source": {"duck_db": "flag", "music_up_db": "default", "ambience_db": "default", "voice": "default"}}
+    v, s = mix.resolve_settings({"voice": "strong"}, prev, chan)
+    assert (v["duck"], s["duck"]) == (15.0, "video")              # chosen on this video before
+    assert (v["music_up"], s["music_up"]) == (8.0, "channel")     # the earlier default doesn't hide the channel
+    assert (v["voice"], s["voice"]) == ("strong", "flag")
+    v, s = mix.resolve_settings({"duck": 10.0}, {**prev, "source": {"duck_db": "video"}}, chan)
+    assert (v["duck"], s["duck"]) == (10.0, "flag")
+    # an old mix.json without sources: values that differ from the default were the user's
+    v, s = mix.resolve_settings({}, {"duck_db": 20.0, "music_up_db": 4.0}, chan)
+    assert (s["duck"], s["music_up"]) == ("video", "channel")
+    assert "duck 22 (channel)" in mix.describe_settings(*mix.resolve_settings({}, {}, chan))

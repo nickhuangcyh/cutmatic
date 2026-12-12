@@ -172,6 +172,27 @@ def test_channel_link_and_footer(ws, tmp_path):
     assert channel.footer({"description_footer": {"zh-TW": "中"}, "language": "zh-TW"}, "ja") == "中"
 
 
+def test_channel_edit_sets_and_unsets_preferences(ws, tmp_path):
+    r = run(ws, "channel", "edit", "--set", "mix.duck_db=22")
+    assert r.returncode == 1 and "channel use" in r.stdout
+    assert channel.edit_prefs(ws) == {}
+    run(ws, "channel", "use", str(tmp_path / "ch"), "--name", "Nick")
+    r = run(ws, "channel", "edit", "--set", "mix.duck_db=22", "--set", "never_mute_clips=true",
+            "--set", 'music.genres=["country","acoustic"]', "--set", "music.notes=鄉村 吉他")
+    assert r.returncode == 0, r.stdout
+    assert channel.edit_prefs(ws) == {"mix": {"duck_db": 22}, "never_mute_clips": True,
+                                      "music": {"genres": ["country", "acoustic"], "notes": "鄉村 吉他"}}
+    r = run(ws, "channel", "edit", "--set", "mix.duck_db=loud")             # not a number: nothing saved
+    assert r.returncode == 1 and "duck_db" in r.stdout
+    r = run(ws, "channel", "edit", "--set", "cards.heights=sea")             # not in the enum
+    assert r.returncode == 1 and channel.edit_prefs(ws)["mix"]["duck_db"] == 22
+    r = run(ws, "channel", "edit", "--unset", "mix.duck_db", "--unset", "music.genres")
+    assert r.returncode == 0
+    assert channel.edit_prefs(ws) == {"never_mute_clips": True, "music": {"notes": "鄉村 吉他"}}
+    r = run(ws, "channel", "show")
+    assert "never_mute_clips = true" in r.stdout and "music.notes" in r.stdout
+
+
 def test_draft_check_approve(ws, tmp_path):
     run(ws, "channel", "use", str(tmp_path / "ch"), "--name", "Nick")
     chf = tmp_path / "ch" / "channel.json"

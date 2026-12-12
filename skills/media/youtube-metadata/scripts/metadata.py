@@ -6,7 +6,9 @@
 
     uv run scripts/metadata.py channel use DIR [--name N]  link this project to the channel folder
                                                            (creates DIR/channel.json to fill in)
-    uv run scripts/metadata.py channel show                the channel as saved
+    uv run scripts/metadata.py channel show                the channel as saved, with its edit preferences
+    uv run scripts/metadata.py channel edit --set mix.duck_db=22 [--set K=V …] [--unset K …]
+                                                           save editing preferences for the series
     uv run scripts/metadata.py digest                      the film in one page: .edit/publish/digest.md
     uv run scripts/metadata.py chapters                    chapters proposed from the scenes
     uv run scripts/metadata.py draft                       start .edit/publish/metadata.json from the channel
@@ -21,6 +23,7 @@ music credits, the channel's footer, hashtags) and checks YouTube's limits.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -28,7 +31,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
 import meta as M  # noqa: E402
-from editkit import channel, digest, publish, timemap  # noqa: E402
+from editkit import channel, digest, publish, schemas, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
@@ -44,7 +47,64 @@ def scenes_of(ws: Workspace) -> tuple[dict, list[dict]]:
 
 # ------------------------------------------------------------------ channel
 
+def flat(d: dict, prefix: str = "") -> list[tuple[str, object]]:
+    """Nested preferences as (dotted key, value) pairs."""
+    out = []
+    for k, v in d.items():
+        if isinstance(v, dict) and v:
+            out += flat(v, f"{prefix}{k}.")
+        else:
+            out.append((f"{prefix}{k}", v))
+    return out
+
+
+def parse_value(text: str):
+    """A --set value: JSON when it parses (22, true, ["country"]), else the plain text."""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return text
+
+
+def cmd_channel_edit(ws: Workspace, a) -> int:
+    d, ch = channel.require(ws)
+    if not a.set and not a.unset:
+        print("nothing to change — give --set KEY=VALUE or --unset KEY (keys under edit, e.g. mix.duck_db)")
+        return 1
+    for item in a.set or []:
+        key, eq, val = item.partition("=")
+        if not eq or not key:
+            print(f"--set {item}: expected KEY=VALUE")
+            return 1
+        channel.set_edit(ch, key.removeprefix("edit."), parse_value(val))
+    for key in a.unset or []:
+        if not channel.unset_edit(ch, key.removeprefix("edit.")):
+            print(f"  edit.{key.removeprefix('edit.')} was not set")
+    if "edit" in ch and not ch["edit"]:
+        del ch["edit"]
+    try:
+        write_json(d / channel.CHANNEL_FILE, ch, "channel")
+    except schemas.SchemaError as e:
+        print(f"not saved — {e}")
+        return 1
+    print(f"saved {d / channel.CHANNEL_FILE}")
+    show_edit(ch)
+    return 0
+
+
+def show_edit(ch: dict) -> None:
+    prefs = flat(ch.get("edit") or {})
+    if not prefs:
+        print("edit preferences: none saved (channel edit --set KEY=VALUE)")
+        return
+    print("edit preferences:")
+    for k, v in prefs:
+        print(f"  {k} = {json.dumps(v, ensure_ascii=False)}")
+
+
 def cmd_channel(ws: Workspace, a) -> int:
+    if a.action == "edit":
+        return cmd_channel_edit(ws, a)
     if a.action == "show":
         d, ch = channel.load(ws)
         if d is None:
@@ -55,8 +115,9 @@ def cmd_channel(ws: Workspace, a) -> int:
             print(f"{d / channel.CHANNEL_FILE} does not exist yet — run: channel use \"{d}\"")
             return 1
         for k, v in ch.items():
-            if k != "version":
+            if k not in ("version", "edit"):
                 print(f"  {k}: {v}")
+        show_edit(ch)
         ins = channel.insights(d)
         print(f"insights.md: {len(ins.splitlines())} lines" if ins else "insights.md: none yet")
         return 0
@@ -289,9 +350,12 @@ def main() -> int:
     ap.add_argument("--root")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("channel")
-    s.add_argument("action", choices=["use", "show"])
+    s.add_argument("action", choices=["use", "show", "edit"])
     s.add_argument("dir", nargs="?")
     s.add_argument("--name")
+    s.add_argument("--set", action="append", metavar="KEY=VALUE",
+                   help="an edit preference, dotted under edit (mix.duck_db=22); the value is JSON when it parses")
+    s.add_argument("--unset", action="append", metavar="KEY", help="remove an edit preference")
     sub.add_parser("digest")
     sub.add_parser("chapters")
     s = sub.add_parser("draft")
