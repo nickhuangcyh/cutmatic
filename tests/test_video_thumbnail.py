@@ -410,3 +410,79 @@ def test_choose_counts_distinct_ids(ws):
     r = run(ws, "choose", "T1", "T1", "T2", "T3")
     assert r.returncode == 0, r.stdout
     assert json.loads((out / "thumbnails.json").read_text())["chosen"] == ["T1", "T2", "T3"]
+
+
+# ------------------------------------------------------------------ any clip: frame --clip, burst
+
+def clip_with_a_blur(ws, name="K.mp4", blur=(1.0, 2.0)):
+    """A 3 s clip that is blurred between `blur` seconds, registered in the media index (no proxy)."""
+    ffmpeg.run(["-f", "lavfi", "-i", "testsrc2=size=480x270:rate=30:duration=3",
+                "-vf", f"boxblur=12:enable='between(t,{blur[0]},{blur[1]})'", "-pix_fmt", "yuv420p",
+                str(ws.root / name)])
+    W(ws.edit / "media" / "index.json", {"version": 1, "media": [
+        {"id": "K", "path": name, "kind": "video", "duration": 3.0, "width": 480, "height": 270, "rotation": 0,
+         "color": {"guess": "rec709", "confidence": 0.9}, "proxy": None}]})
+
+
+@needs_ffmpeg
+def test_burst_ranks_sharp_frames_first_and_picks_from_the_clip(ws):
+    clip_with_a_blur(ws)
+    r = run(ws, "burst", "--clip", "K", "--from", "0.5", "--to", "2.5", "--fps", "6", "--face")
+    assert r.returncode == 0, r.stdout + r.stderr
+    out = ws.publish_dir / "thumbnails"
+    grid = out / "burst-K-0.5-2.5.jpg"
+    assert grid.exists() and Image.open(grid).width > 1000
+    rows = [ln.split() for ln in r.stdout.splitlines() if ln.startswith("  ") and ln.split()[0].isdigit()]
+    times = [float(x[1]) for x in rows]
+    assert len(times) == 13 and sorted(times)[0] == 0.5                              # every 1/6 s, labelled
+    sharp, blurred = [t for t in times if t < 0.95 or t > 2.05], [t for t in times if 1.05 < t < 1.95]
+    assert max(map(times.index, sharp)) < min(map(times.index, blurred))              # sharp frames rank first
+    assert not (out / "candidates").exists()                                          # nothing added without --pick
+    r = run(ws, "burst", "--clip", "K.mp4", "--from", "0.5", "--to", "1", "--pick", "0.6", "--note", "gesture")
+    assert r.returncode == 0, r.stdout + r.stderr
+    rec = json.loads((out / "thumbnails.json").read_text())
+    c = rec["candidates"][0]
+    assert (c["id"], c["origin"], c["clip"], c["clip_at"], c["summary"]) == ("C01", "clip", "K", 0.6, "gesture")
+    assert (c["width"], c["height"]) == (480, 270)                                    # the original, full size
+    assert run(ws, "burst", "--clip", "nope", "--from", "0", "--to", "1").returncode != 0
+
+
+@needs_ffmpeg
+def test_clip_frames_survive_candidates_and_keep_fresh_ids(ws):
+    clip_with_a_blur(ws)
+    tl = json.loads(ws.timeline.read_text())
+    video = ws.render_dir / "final.mp4"
+    video.parent.mkdir(parents=True, exist_ok=True)
+    ffmpeg.run(["-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=20", "-pix_fmt", "yuv420p", str(video)])
+    W(ws.render_dir / "final.json", {"version": 1, "mode": "final", "file": ".edit/render/final.mp4",
+                                     "timeline_revision": tl["revision"]})
+    r = run(ws, "frame", "--clip", "K", "--at", "0.4")                               # K is not in the cut
+    assert r.returncode == 0 and "added C01" in r.stdout, r.stdout + r.stderr
+    assert run(ws, "candidates", "--count", "2").returncode == 0
+    assert run(ws, "frame", "--clip", "K.mp4", "--at", "2.5").returncode == 0
+    rec = json.loads((ws.publish_dir / "thumbnails" / "thumbnails.json").read_text())
+    ids = [c["id"] for c in rec["candidates"]]
+    assert {"C01", "C02", "F01", "F02"} <= set(ids)
+    assert run(ws, "candidates", "--count", "2").returncode == 0
+    rec = json.loads((ws.publish_dir / "thumbnails" / "thumbnails.json").read_text())
+    assert [c["id"] for c in rec["candidates"] if c["origin"] == "clip"] == ["C01", "C02"]
+    assert all((ws.root / c["file"]).exists() for c in rec["candidates"])
+    r = run(ws, "frame", "--clip", "K", "--at", "9")
+    assert r.returncode != 0 and "outside" in r.stdout + r.stderr
+
+
+def test_clip_colour_notes():
+    import thumbnail as TH
+    assert TH.color_notes({"id": "K", "color": {"guess": "rec709"}}) == []
+    assert "log" in TH.color_notes({"id": "K", "color": {"guess": "dlogm"}})[0]
+    assert "HDR" in TH.color_notes({"id": "K", "color": {"guess": "hlg"}})[0]
+
+
+def test_language_fonts_prefer_heavy_faces(monkeypatch):
+    import unicodedata
+    nfd = Path("/fonts") / unicodedata.normalize("NFD", "ヒラギノ角ゴシック W9.ttc")      # how macOS names it
+    monkeypatch.setattr(T, "_font_files", lambda: [Path("/fonts/NotoSansCJK-Regular.ttc"), nfd])
+    assert T.find_font(T.FALLBACK["ja"]) == nfd
+    sd = Path("/System/Library/Fonts/AppleSDGothicNeo.ttc")
+    if sd.exists():
+        assert T.load_font(sd, 20).getname()[1] == "Heavy"

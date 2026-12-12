@@ -1,12 +1,15 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["jsonschema>=4.22", "numpy>=1.26", "pillow>=10.1"]
+# dependencies = ["jsonschema>=4.22", "numpy>=1.26", "opencv-python-headless>=4.9", "pillow>=10.1"]
 # ///
 """Thumbnails from the finished film: candidate frames, then 1–3 designed variants.
 
     uv run scripts/thumbnail.py candidates [--count 12]     best frames of the film → contact sheet
     uv run scripts/thumbnail.py frame --at 41.2             add the frame at an output time
     uv run scripts/thumbnail.py frame --image photo.jpg     add a photo the user gives
+    uv run scripts/thumbnail.py frame --clip ID --at 2.9    add a frame of any clip (seconds in that clip)
+    uv run scripts/thumbnail.py burst --clip ID --from 9 --to 12.6 [--fps 6] [--face] [--pick 10.5]
+                                                            every frame of a moment, labelled and ranked
     uv run scripts/thumbnail.py render [--lang en] [--only T1,T2]
                                                             draw .edit/plan/thumbnails.json's variants
     uv run scripts/thumbnail.py choose T2 [T1 T3]           the user's pick, in order (≤ 3)
@@ -14,7 +17,8 @@
 All take `--root DIR` (the footage folder; default: here). Frames come from the final render
 (or the preview), so they have the film's colours; candidates are the strongest described
 shots (video-describe's highlight, faces from video-quality), each at its sharpest moment
-clear of place cards and transitions. Output: `.edit/publish/thumbnails/` — candidates/,
+clear of place cards and transitions. `frame --clip` and `burst` read any clip of
+.edit/media/index.json, in the cut or not: the grid from its proxy, picks from the original. Output: `.edit/publish/thumbnails/` — candidates/,
 T1.jpg … (1280×720, < 2 MB), preview.jpg (as YouTube shows them) and thumbnails.json.
 """
 
@@ -34,14 +38,18 @@ sys.path[:0] = [str(HERE), str(HERE / "_shared")]
 import thumbs as T  # noqa: E402
 from editkit import channel, digest, ffmpeg, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
-from editkit.paths import Workspace  # noqa: E402
+from editkit.paths import Workspace, short_id  # noqa: E402
 from PIL import Image  # noqa: E402
 
-THUMB_VERSION = 1                 # part of a variant's cache key; bump when drawing changes
+THUMB_VERSION = 2                 # part of a variant's cache key; bump when drawing changes
 SAMPLES = 6                       # frames tried per shot for the sharpest one
 EDGE = 0.2                        # s kept clear of a cut
 CARD_MARGIN = 0.3                 # s kept clear of a place card
 FACE_TYPES = {"selfie", "closeup", "medium", "talking"}
+FACE_MODEL = HERE.parent / "assets" / "models" / "face_detection_yunet_2023mar.onnx"
+BURST_W = 640                     # burst frames are read from the proxy at this width
+HDR_TO_709 = ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,"
+              "zscale=t=bt709:m=bt709:r=tv")   # as video-ingest tone-maps its proxies
 
 
 def now() -> str:
@@ -88,8 +96,10 @@ def source(ws: Workspace, tl: dict) -> tuple[Path, str]:
     return f, mode
 
 
-def grab(video: Path, t: float, width: int | None = None) -> Image.Image:
-    vf = ["-vf", f"scale={width}:-2"] if width else []
+def grab(video: Path, t: float, width: int | None = None, filters: list[str] | None = None) -> Image.Image:
+    """One frame at `t` s (ffmpeg turns rotated phone clips upright on its own)."""
+    chain = list(filters or []) + ([f"scale={width}:-2"] if width else [])
+    vf = ["-vf", ",".join(chain)] if chain else []
     cmd = [ffmpeg.require("ffmpeg"), "-hide_banner", "-loglevel", "error", "-nostdin", "-ss", f"{t:.3f}",
            "-i", str(video), "-frames:v", "1", *vf, "-f", "image2pipe", "-vcodec", "png", "-"]
     out = subprocess.run(cmd, capture_output=True, check=False)
@@ -198,7 +208,8 @@ def write_sheet(ws: Workspace, rec: dict) -> Path:
         at = f" {digest.fmt_time(c['at'])}" if c.get("at") is not None else ""
         tag = f" ★{c['highlight']:.2f}" if c.get("highlight") else ""
         face = " face" if c.get("faces") else ""
-        origin = {"image": " photo", "ai": f" AI←{c.get('from', '')}"}.get(c.get("origin", "film"), "")
+        origin = {"image": " photo", "ai": f" AI←{c.get('from', '')}",
+                  "clip": f" {short_id(c.get('clip', ''))} @{c.get('clip_at', 0):.2f}s"}.get(c.get("origin", "film"), "")
         items.append((img, f"{c['id']}{at}{tag}{face}{origin}"))
     p = tdir(ws) / "candidates.jpg"
     T.contact_sheet(items, font).save(p, "JPEG", quality=88)
@@ -213,8 +224,8 @@ def cmd_candidates(ws: Workspace, a) -> int:
         print("warn  no described shots (video-describe) — sampling every scene instead")
         items = fallback_pool(tl)
     rec = load_record(ws)
-    # automatic film frames are picked again; photos, AI versions and frames the user picked are kept
-    keep = [c for c in rec["candidates"] if (c.get("origin") in ("image", "ai") or c.get("picked"))
+    # automatic film frames are picked again; photos, AI versions, clip frames and frames the user picked are kept
+    keep = [c for c in rec["candidates"] if (c.get("origin") in ("image", "ai", "clip") or c.get("picked"))
             and (ws.root / c["file"]).exists()]
     gone = [c for c in rec["candidates"] if c not in keep]
     for c in gone:
@@ -261,6 +272,8 @@ def cmd_candidates(ws: Workspace, a) -> int:
     print(f"{picked} candidate frames from {video.relative_to(ws.root)} → {sheet.relative_to(ws.root)} (look at it)")
     for c in rec["candidates"]:
         at = digest.fmt_time(c["at"]) if c.get("at") is not None else "—"
+        if c.get("origin") == "clip":
+            at = f"{short_id(c.get('clip', ''))} {c.get('clip_at', 0):.2f}s"
         print(f"  {c['id']}  {at:>6}  {c.get('scene') or '':<4} ★{c.get('highlight', 0):.2f} faces {c.get('faces', 0)}  "
               f"{c.get('summary', '')}")
     return 0
@@ -268,7 +281,16 @@ def cmd_candidates(ws: Workspace, a) -> int:
 
 def cmd_frame(ws: Workspace, a) -> int:
     rec = load_record(ws)
-    if a.image:
+    if a.clip:
+        if a.at is None or a.image:
+            raise SystemExit("frame --clip needs --at (seconds in that clip), not --image")
+        m = media_entry(ws, a.clip)
+        for n in color_notes(m):
+            print(f"warn  {n}")
+        e = add_clip_frame(ws, rec, m, a.at, a.note)
+    elif a.at is None and not a.image:
+        raise SystemExit("frame needs --at, --image or --clip with --at")
+    elif a.image:
         src = Path(a.image).expanduser()
         if not src.exists():
             raise SystemExit(f"{src} not found")
@@ -288,6 +310,173 @@ def cmd_frame(ws: Workspace, a) -> int:
     save_record(ws, rec)
     write_sheet(ws, rec)
     print(f"added {e['id']} ({e['width']}×{e['height']}) → {e['file']}")
+    return 0
+
+
+# ------------------------------------------------------------------ any clip, frame by frame
+
+def media_entry(ws: Workspace, name: str) -> dict:
+    """The clip of .edit/media/index.json named by its id or file name (with or without extension)."""
+    if not ws.media_index.exists():
+        raise SystemExit("no .edit/media/index.json — run video-ingest first")
+    media = read_json(ws.media_index, "media-index")["media"]
+    key = Path(name).name.lower()
+    hits = [m for m in media if key in {m["id"].lower(), Path(m["path"]).name.lower(), Path(m["path"]).stem.lower()}
+            or Path(key).stem == Path(m["path"]).stem.lower()]
+    hits = hits or [m for m in media if short_id(m["id"]).lower() in (key, Path(key).stem)]    # DJI_0124
+    if len(hits) > 1:
+        raise SystemExit(f"'{name}' matches {', '.join(m['id'] for m in hits[:5])} — give the full media id")
+    if not hits:
+        raise SystemExit(f"no clip '{name}' in .edit/media/index.json")
+    if hits[0].get("kind", "video") != "video":
+        raise SystemExit(f"{hits[0]['id']} is {hits[0].get('kind')}, not a video clip")
+    return hits[0]
+
+
+def color_notes(m: dict) -> list[str]:
+    """What the clip's colour means for a frame taken straight from the original."""
+    guess = (m.get("color") or {}).get("guess", "rec709")
+    if guess in ("hlg", "pq"):
+        if ffmpeg.missing_filters(["zscale", "tonemap"]):
+            return [f"{m['id']} is HDR ({guess.upper()}) and this ffmpeg has no zscale — the frame will look washed out"]
+        return [f"{m['id']} is HDR ({guess.upper()}) — tone-mapped to Rec.709 like its proxy; compare with the film"]
+    if guess in ("dlogm", "log_other"):
+        return [f"{m['id']} looks like log footage ({guess}) — the frame is ungraded and flat; grade it before "
+                "using it, or take the frame from the render (frame --at) if it is in the cut"]
+    return []
+
+
+def clip_filters(m: dict) -> list[str]:
+    guess = (m.get("color") or {}).get("guess")
+    return [HDR_TO_709] if guess in ("hlg", "pq") and not ffmpeg.missing_filters(["zscale", "tonemap"]) else []
+
+
+def clip_time(m: dict, t: float) -> float:
+    dur = float(m.get("duration") or 0)
+    if t < 0 or (dur and t > dur):
+        raise SystemExit(f"{m['id']} is {dur:.2f} s long — {t:g} s is outside it")
+    return t
+
+
+def add_clip_frame(ws: Workspace, rec: dict, m: dict, t: float, note: str | None = None) -> dict:
+    """A full-size frame of the original clip at `t` s (in the clip) as candidate C01 …"""
+    t = clip_time(m, t)
+    img = grab(ws.root / m["path"], t, filters=clip_filters(m))
+    return save_candidate(ws, rec, img, {
+        "id": next_id(rec, "C"), "origin": "clip", "at": None, "clip": m["id"], "clip_at": round(t, 3),
+        "summary": note or f"{m['id']} at {t:.2f} s", "sharpness": round(T.sharpness(img), 1)})
+
+
+def burst_frames(video: Path, t0: float, t1: float, fps: float, filters: list[str]) -> list[tuple[float, Image.Image]]:
+    """Every 1/fps s from t0 to t1, BURST_W wide, in one ffmpeg pass."""
+    import tempfile
+    n = int((t1 - t0) * fps + 1e-6) + 1
+    with tempfile.TemporaryDirectory() as tmp:
+        vf = ",".join([*filters, f"fps={fps}", f"scale={BURST_W}:-2"])
+        ffmpeg.run(["-ss", f"{t0:.3f}", "-i", str(video), "-t", f"{t1 - t0 + 1 / fps:.3f}", "-vf", vf,
+                    "-frames:v", str(n), str(Path(tmp) / "f%04d.png")])
+        files = sorted(Path(tmp).glob("f*.png"))
+        return [(round(t0 + i / fps, 3), Image.open(f).convert("RGB")) for i, f in enumerate(files)]
+
+
+def face_detector():
+    """OpenCV's YuNet (the model video-quality uses), or None when OpenCV or the model is missing."""
+    import os
+    os.environ.setdefault("OPENCV_LOG_LEVEL", "ERROR")
+    try:
+        import cv2
+    except ImportError:
+        return None
+    if not FACE_MODEL.exists() or not hasattr(cv2, "FaceDetectorYN"):
+        return None
+    return cv2.FaceDetectorYN.create(str(FACE_MODEL), "", (320, 320), score_threshold=0.7)
+
+
+def largest_face(det, img: Image.Image) -> tuple[int, int, int, int] | None:
+    import cv2
+    import numpy as np
+    a = cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2BGR)
+    det.setInputSize((a.shape[1], a.shape[0]))
+    _, found = det.detect(a)
+    if found is None or not len(found):
+        return None
+    x, y, w, h = max(found, key=lambda f: f[2] * f[3])[:4]
+    return int(x), int(y), int(w), int(h)
+
+
+def face_window(box: tuple[int, int, int, int], size: tuple[int, int], grow: float = 1.8) -> tuple[int, int, int, int]:
+    """A square around the face, `grow` times its size, inside the picture."""
+    x, y, w, h = box
+    side = int(max(w, h) * grow)
+    cx, cy = x + w / 2, y + h / 2
+    left = int(min(max(cx - side / 2, 0), max(size[0] - side, 0)))
+    top = int(min(max(cy - side / 2, 0), max(size[1] - side, 0)))
+    return left, top, min(left + side, size[0]), min(top + side, size[1])
+
+
+def cmd_burst(ws: Workspace, a) -> int:
+    m = media_entry(ws, a.clip)
+    t0, t1 = clip_time(m, a.start), clip_time(m, min(a.end, float(m.get("duration") or a.end)))
+    if t1 <= t0 or a.fps <= 0:
+        raise SystemExit("burst needs --from before --to and a positive --fps")
+    if (t1 - t0) * a.fps > 120:
+        raise SystemExit(f"{(t1 - t0) * a.fps:.0f} frames — keep a burst to a few seconds (≤ 120 frames)")
+    for n in color_notes(m):
+        print(f"warn  {n}")
+    proxy = ws.root / m["proxy"] if m.get("proxy") and (ws.root / m["proxy"]).exists() else None
+    video = proxy or ws.root / m["path"]
+    frames = burst_frames(video, t0, t1, a.fps, [] if proxy else clip_filters(m))
+    if not frames:
+        raise SystemExit(f"ffmpeg read no frames of {m['id']} between {t0:g} and {t1:g} s")
+    rows = [{"t": t, "img": img, "sharp": T.sharpness(img), "face": None, "face_sharp": None} for t, img in frames]
+    det = face_detector() if a.face else None
+    if a.face and det is None:
+        print("warn  no face detector here (OpenCV with FaceDetectorYN) — no face crops")
+    if det is not None:
+        for r in rows:
+            box = largest_face(det, r["img"])
+            if box:
+                r["face"] = face_window(box, r["img"].size)                  # the crop shown
+                r["face_sharp"] = T.sharpness(r["img"].crop(face_window(box, r["img"].size, 1.0)))
+    faces = [r for r in rows if r["face"]]
+    # both count: the whole frame (a hand moving blurs it) and the face (eyes, mouth)
+    top = max(r["sharp"] for r in rows) or 1
+    top_face = max((r["face_sharp"] for r in faces), default=0) or 1
+    for r in rows:
+        r["score"] = r["sharp"] / top if not faces else (r["sharp"] / top + (r["face_sharp"] or 0) / top_face) / 2
+    ranked = sorted(rows, key=lambda r: -r["score"])
+    for i, r in enumerate(ranked, 1):
+        r["rank"] = i
+    font = T.font_for("zh")
+    stem = f"burst-{m['id']}-{t0:g}-{t1:g}"
+    out = tdir(ws)
+    out.mkdir(parents=True, exist_ok=True)
+    grid = out / f"{stem}.jpg"
+    T.grid([(r["img"], f"{r['t']:.2f}s #{r['rank']}") for r in rows], font).save(grid, "JPEG", quality=88)
+    src = "proxy" if proxy else "original"
+    print(f"{len(rows)} frames of {m['id']} from {t0:g} to {t1:g} s ({src}) → {grid.relative_to(ws.root)} (look at it)")
+    if faces:
+        fgrid = out / f"{stem}-faces.jpg"
+        tiles = [(r["img"].crop(r["face"]).resize((240, 240), Image.LANCZOS), f"{r['t']:.2f}s #{r['rank']}")
+                 for r in rows if r["face"]]
+        T.grid(tiles, font, cols=8, tile_w=240).save(fgrid, "JPEG", quality=88)
+        print(f"face in {len(faces)}/{len(rows)} frames → {fgrid.relative_to(ws.root)} (eyes open, mouth, expression)")
+    elif det is not None:
+        print("no face found in these frames")
+    print("  rank   time   frame" + ("    face" if faces else ""))
+    for r in ranked:
+        fs = f"  {r['face_sharp']:6.1f}" if r["face_sharp"] is not None else ("       —" if faces else "")
+        print(f"  {r['rank']:>4}  {r['t']:5.2f}  {r['sharp']:6.1f}{fs}")
+    if a.pick:
+        rec = load_record(ws)
+        for t in a.pick:
+            e = add_clip_frame(ws, rec, m, t, a.note)
+            print(f"added {e['id']} ({e['width']}×{e['height']}, {m['id']} at {t:g} s) → {e['file']}")
+        save_record(ws, rec)
+        write_sheet(ws, rec)
+    else:
+        print(f"sharpest first; pick by what reads best, then: thumbnail.py burst ... --pick SECONDS "
+              f"(or frame --clip {m['id']} --at SECONDS)")
     return 0
 
 
@@ -472,10 +661,19 @@ def main() -> int:
     s = sub.add_parser("candidates")
     s.add_argument("--count", type=int, default=12)
     s = sub.add_parser("frame")
-    g = s.add_mutually_exclusive_group(required=True)
-    g.add_argument("--at", type=float, help="output seconds")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--at", type=float, help="output seconds (or seconds in --clip)")
     g.add_argument("--image", help="a photo to use as a candidate")
+    s.add_argument("--clip", help="media id or file name of any clip: --at is then seconds in that clip")
     s.add_argument("--note", help="what the frame shows (for the sheet)")
+    s = sub.add_parser("burst")
+    s.add_argument("--clip", required=True, help="media id or file name")
+    s.add_argument("--from", dest="start", type=float, required=True, help="seconds in the clip")
+    s.add_argument("--to", dest="end", type=float, required=True)
+    s.add_argument("--fps", type=float, default=6)
+    s.add_argument("--face", action="store_true", help="also a grid of face crops, ranked by face sharpness")
+    s.add_argument("--pick", type=float, action="append", help="add the frame at these clip seconds as candidates")
+    s.add_argument("--note", help="what the picked frame shows (for the sheet)")
     s = sub.add_parser("render")
     s.add_argument("--lang", help="draw the localized texts of this language (video-localize)")
     s.add_argument("--only")
@@ -484,7 +682,8 @@ def main() -> int:
     a = ap.parse_args()
     ws = Workspace(a.root) if a.root else Workspace()
     try:
-        return {"candidates": cmd_candidates, "frame": cmd_frame, "render": cmd_render, "choose": cmd_choose}[a.cmd](ws, a)
+        return {"candidates": cmd_candidates, "frame": cmd_frame, "burst": cmd_burst, "render": cmd_render,
+                "choose": cmd_choose}[a.cmd](ws, a)
     except (FileNotFoundError, RuntimeError, ValueError) as e:      # ValueError: a file that fails its schema
         print(e)
         return 1

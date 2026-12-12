@@ -8,6 +8,7 @@ from __future__ import annotations
 import io
 import os
 import re
+import unicodedata
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -29,8 +30,10 @@ FONT_DIRS = ["~/Library/Fonts", "/Library/Fonts", "/System/Library/Fonts", "/Sys
 HEAVY = ("black", "heavy", "extrabold", "bold", "semibold", "medium")
 FALLBACK = {
     "zh": ["NotoSansTC", "NotoSansCJK", "PingFang", "STHeiti", "Hiragino Sans GB", "msjh"],
-    "ja": ["NotoSansJP", "NotoSansCJK", "Hiragino Sans", "Hiragino Kaku", "YuGothic", "PingFang", "Hiragino Sans GB"],
-    "ko": ["NotoSansKR", "NotoSansCJK", "AppleSDGothicNeo", "AppleGothic", "malgun"],
+    # macOS's heavy Japanese and Korean faces first: a Chinese font draws kanji the Chinese way
+    "ja": ["ヒラギノ角ゴシック W9", "ヒラギノ角ゴシック W8", "Hiragino Sans W9", "Hiragino Sans W8", "NotoSansJP",
+           "NotoSansCJK", "Hiragino Kaku", "YuGothic", "Hiragino Sans", "PingFang"],
+    "ko": ["AppleSDGothicNeo", "NotoSansKR", "NotoSansCJK", "AppleGothic", "malgun"],
     "th": ["NotoSansThai", "Thonburi", "Ayuthaya", "Sukhumvit", "Tahoma"],
     "hi": ["NotoSansDevanagari", "KohinoorDevanagari", "DevanagariMT", "Mangal"],
     "ar": ["NotoSansArabic", "NotoKufiArabic", "GeezaPro", "Tahoma", "Arial"],
@@ -57,15 +60,40 @@ def _weight_rank(p: Path) -> int:
     return next((i for i, w in enumerate(HEAVY) if w in low), len(HEAVY))
 
 
+def _key(name: str) -> str:
+    # macOS stores some font file names decomposed (NFD): ヒラギノ must match ヒラギノ
+    return unicodedata.normalize("NFC", name).lower().replace(" ", "").replace("-", "").replace("_", "")
+
+
 def find_font(names: list[str]) -> Path | None:
     """The heaviest installed font whose file name contains one of `names` (in order of preference)."""
     files = _font_files()
     for n in names:
-        key = n.lower().replace(" ", "").replace("-", "")
-        hits = [p for p in files if key in p.stem.lower().replace(" ", "").replace("-", "").replace("_", "")]
+        key = _key(n)
+        hits = [p for p in files if key in _key(p.stem)]
         if hits:
             return sorted(hits, key=lambda p: (_weight_rank(p), len(p.name)))[0]
     return None
+
+
+@cache
+def face_index(path: Path) -> int:
+    """The face to use in a font collection (.ttc): the heaviest of its family, e.g. Apple SD Gothic
+    Neo Heavy is face 16 of AppleSDGothicNeo.ttc. 0 for a single font."""
+    if path.suffix.lower() != ".ttc":
+        return 0
+    best, rank = 0, len(HEAVY) + 1
+    for i in range(64):
+        try:
+            family, style = ImageFont.truetype(str(path), 12, index=i).getname()
+        except OSError:
+            break
+        if (family or "").startswith("."):                # hidden system UI faces
+            continue
+        r = next((k for k, w in enumerate(HEAVY) if w in _key(style or "")), len(HEAVY))
+        if r < rank:
+            best, rank = i, r
+    return best
 
 
 # characters a font must have to write the language (others: Latin)
@@ -76,7 +104,7 @@ SAMPLE = {"zh": "國字", "ja": "あ字", "ko": "한글", "th": "ภาษา", 
 def covers(path: Path, text: str) -> bool:
     """Whether the font has real glyphs for `text` (not the empty box it draws for missing ones)."""
     try:
-        f = ImageFont.truetype(str(path), 40)
+        f = ImageFont.truetype(str(path), 40, index=face_index(path))
     except OSError:
         return False
     missing = f.getmask("\U0010FFFD")
@@ -114,10 +142,21 @@ def font_for(lang: str, brand_font: str = "") -> Path | None:
     return None
 
 
+def _bytes(name) -> bytes:
+    """An axis name as plain bytes (Pillow gives str, bytes or UTF-16 bytes, by version)."""
+    return (name.encode() if isinstance(name, str) else bytes(name or b"")).replace(b"\x00", b"")
+
+
 def load_font(path: Path | None, size: int) -> ImageFont.FreeTypeFont:
     if path is None:
         return ImageFont.load_default(size=size)
-    return ImageFont.truetype(str(path), size=size)
+    f = ImageFont.truetype(str(path), size=size, index=face_index(path))
+    try:                                                  # a variable font (NotoSansTC[wght]) starts Thin
+        axes = f.get_variation_axes()
+        f.set_variation_by_axes([a["maximum"] if b"eight" in _bytes(a.get("name")) else a["default"] for a in axes])
+    except (OSError, ValueError, AttributeError):         # not a variable font
+        pass
+    return f
 
 
 # ------------------------------------------------------------------ frames
@@ -486,6 +525,22 @@ def contact_sheet(items: list[tuple[Image.Image, str]], font_path: Path | None, 
         t = crop16x9(img).resize((tile_w, tile_h))
         label(t, text, font_path)
         sheet.paste(t, (8 + (i % cols) * (tile_w + 8), 8 + (i // cols) * (tile_h + 8)))
+    return sheet
+
+
+def grid(items: list[tuple[Image.Image, str]], font_path: Path | None, cols: int = 6,
+         tile_w: int = 320) -> Image.Image:
+    """Labelled tiles in order, each keeping its shape (a vertical clip stays vertical)."""
+    if not items:
+        return Image.new("RGB", (tile_w, tile_w), (24, 24, 24))
+    tile_h = round(tile_w * items[0][0].height / items[0][0].width)
+    cols = min(cols, len(items))
+    rows = -(-len(items) // cols)
+    sheet = Image.new("RGB", (cols * tile_w + (cols + 1) * 6, rows * tile_h + (rows + 1) * 6), (24, 24, 24))
+    for i, (img, text) in enumerate(items):
+        t = img.resize((tile_w, tile_h), Image.LANCZOS)
+        label(t, text, font_path, 18)
+        sheet.paste(t, (6 + (i % cols) * (tile_w + 6), 6 + (i // cols) * (tile_h + 6)))
     return sheet
 
 

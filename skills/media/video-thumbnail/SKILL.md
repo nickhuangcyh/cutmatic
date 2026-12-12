@@ -11,7 +11,7 @@ description: >-
   縮圖 / 封面: "幫我做縮圖", "設計封面", "哪個畫面適合當縮圖", "縮圖 A/B 測試", "thumbnail ideas", "make a
   thumbnail", or after the final render of the vlog pipeline. Not for the title (youtube-metadata) or uploading it
   (youtube-publish).
-compatibility: Needs uv and ffmpeg (frames from the final or preview render) and a CJK font (Noto Sans TC recommended). Python deps (Pillow, numpy) install on first run; cutout.py adds rembg (~170 MB model); ai.py needs OPENAI_API_KEY or GEMINI_API_KEY.
+compatibility: Needs uv and ffmpeg (frames from the final or preview render) and a CJK font (Noto Sans TC recommended). Python deps (Pillow, numpy, OpenCV for face crops) install on first run; cutout.py adds rembg (~170 MB model); ai.py needs OPENAI_API_KEY or GEMINI_API_KEY.
 ---
 
 # video-thumbnail
@@ -47,6 +47,15 @@ Pick frames that read at a small size: one clear subject, a face with an express
 contrast, room for text on one side.
 
 - The user names a moment ("0:41 那個畫面"): `thumbnail.py frame --at 41`.
+- The user names a clip, even one that is not in the cut (a summit photo someone else shot):
+  `thumbnail.py frame --clip DJI_0120 --at 2.9`, in seconds of that clip. It reads the
+  original at full size and adds candidate `C01`.
+- A moment in a talking shot (a gesture, an expression): run
+  `thumbnail.py burst --clip <clip> --from 9 --to 12.6 --face`. It writes
+  `burst-<clip>-9-12.6.jpg`, every 1/6 s with its time, and a grid of face crops, and prints
+  the frames sharpest first. **Look at both grids.** Pick the frame where the gesture is
+  complete, the eyes are open and the mouth is closed (or the expression is clear), and the
+  picture is sharp. Then add it: `burst ... --pick 10.5` (or `frame --clip … --at 10.5`).
 - The user has a photo: `thumbnail.py frame --image ~/Desktop/photo.jpg`.
 - No good frame at all: say so. A weak thumbnail costs more than the time to shoot one.
 
@@ -61,7 +70,8 @@ different idea, not a different colour. For example:
 Rules (`references/design.md`):
 - **2–6 words** (Chinese ≤ 8 characters), never the title again
 - one accent word in `[brackets]`
-- text on the calm side of the picture (`position: auto` finds it)
+- text on the calm side of the picture (`position: auto` finds it), never over a face or a
+  hand making a gesture: move it with `position` or `crop`
 - nothing in the bottom-right corner, where YouTube draws the length
 - each variant has a `why`
 
@@ -99,13 +109,16 @@ The first is the one youtube-publish sets. Others go into Studio → Test & Comp
 **video-localize** writes `localized.<lang>` texts into the plan. Then
 `uv run scripts/thumbnail.py render --lang en` draws `T1.en.jpg …` with a font for that
 language and a `preview.en.jpg` with the translated title. The same rules apply: short,
-and judged in the preview.
+and judged in the preview. A gesture can mean something else in another country, so the
+translated text must say what the gesture says (`references/design.md`).
 
 ## Files (`.edit/publish/thumbnails/`)
 
-- `candidates/F01.jpg …` (film), `P01` (photos), `A01` (AI versions), `candidates.jpg`. Running
-  `candidates` again replaces the automatic film frames with new ids (never reused) and their
-  masks; photos, AI versions and frames picked with `frame --at` are kept
+- `candidates/F01.jpg …` (film), `P01` (photos), `A01` (AI versions), `C01` (clips),
+  `candidates.jpg`. Running `candidates` again replaces the automatic film frames with new ids
+  (never reused) and their masks; photos, AI versions, clip frames and frames picked with
+  `frame --at` are kept
+- `burst-<clip>-<from>-<to>.jpg` and `…-faces.jpg`: the frames of a moment
 - `T1.jpg …`, `T1.en.jpg …`: 1280×720 JPEG, under 2 MB
 - `preview.jpg`
 - `masks/`
