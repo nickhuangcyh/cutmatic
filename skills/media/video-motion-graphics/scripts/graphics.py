@@ -6,6 +6,8 @@
 
     uv run scripts/graphics.py check  [--root DIR]            # the cards as they will read, numbers filled
     uv run scripts/graphics.py render [--root DIR]
+    uv run scripts/graphics.py asset title-01 --template title --text "能順利登上台北第一高峰嗎？" \
+        [--sub "..."] [--duration 3] [--background "#222222"] [--root DIR]
 
 Each card is an HTML template (assets/templates/<name>) rendered by HyperFrames to a
 ProRes 4444 .mov with alpha at the timeline's size and frame rate:
@@ -13,6 +15,11 @@ ProRes 4444 .mov with alpha at the timeline's size and frame rate:
 is not rendered again. `render` writes `timeline.overlays` (the timeline
 revision doesn't change) and `.edit/graphics/placement.json`; video-render draws the
 cards into the preview and final. Needs the captions lock (gate 3).
+
+`asset` makes a full-frame picture instead (the `title` template: a question or a chapter
+title on a dark card), an H.264 .mp4 at the timeline's size and frame rate in
+`.edit/assets/title/<id>.mp4`, registered in `.edit/assets/index.json` so the director cuts
+it in with an {"asset": "<id>"} item. Same text, same file: running it again does nothing.
 """
 
 from __future__ import annotations
@@ -22,6 +29,7 @@ import copy
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -31,10 +39,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
 import cards as C  # noqa: E402
-from editkit import assets, lock, overlays, probe, timemap  # noqa: E402
+from editkit import assets, ffmpeg, lock, overlays, probe, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
+GENERATOR = "video-motion-graphics"
+MIN_BG_LUMA = 0.125         # video-qc's blackdetect calls a picture darker than ~0.10 black
 HF_VERSION = "0.10.15"       # HyperFrames CLI, pinned so a card renders the same next year
 GRAPHICS_VERSION = 1         # part of a card's cache key; bump when the rendering changes
 QUIET = {"HYPERFRAMES_NO_TELEMETRY": "1", "DO_NOT_TRACK": "1", "HYPERFRAMES_NO_UPDATE_CHECK": "1",
@@ -92,8 +102,10 @@ def card_key(tmpl: dict, card: dict, w: int, h: int, fps: float, font: list) -> 
     return hashlib.sha1(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()[:10]
 
 
-def compose(tmpl: dict, card: dict, w: int, h: int, font: list, work: Path) -> None:
-    """Write the card's HyperFrames project: index.html from the template, the font, variables."""
+def compose(tmpl: dict, card: dict, w: int, h: int, font: list, work: Path,
+            extra: dict | None = None, variables: dict | None = None) -> None:
+    """Write the card's HyperFrames project: index.html from the template, the font, variables.
+    `extra` adds __NAME__ substitutions; `variables` replaces the title / subtitle ones."""
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
@@ -111,23 +123,28 @@ def compose(tmpl: dict, card: dict, w: int, h: int, font: list, work: Path) -> N
     subs = {"__FONT_FACE__": "\n  ".join(faces), "__FONT_FAMILY__": family, "__W__": str(w), "__H__": str(h),
             "__STAGE_H__": f"{1920 * h / w:.2f}", "__SCALE__": f"{w / 1920:.6f}",
             "__DURATION__": f"{card['duration']:g}", "__FADE__": f"{fade:g}",
-            "__OUT_AT__": f"{max(0.0, card['duration'] - fade):g}"}
+            "__OUT_AT__": f"{max(0.0, card['duration'] - fade):g}", **(extra or {})}
     html = (tmpl["dir"] / "index.html").read_text(encoding="utf-8")
     for k, v in subs.items():
         html = html.replace(k, v)
     (work / "index.html").write_text(html, encoding="utf-8")
-    (work / "variables.json").write_text(json.dumps({"title": card["title"], "subtitle": card["text_subtitle"]},
-                                                    ensure_ascii=False), encoding="utf-8")
+    if variables is None:
+        variables = {"title": card["title"], "subtitle": card["text_subtitle"]}
+    (work / "variables.json").write_text(json.dumps(variables, ensure_ascii=False), encoding="utf-8")
 
 
-def render_card(work: Path, fps: float, out: Path) -> None:
-    tmp = out.with_name(out.stem + ".part.mov")
-    cmd = [npx(), "--yes", f"hyperframes@{HF_VERSION}", "render", str(work), "--format", "mov",
+def hyperframes(work: Path, fps: float, fmt_: str, tmp: Path, name: str) -> None:
+    cmd = [npx(), "--yes", f"hyperframes@{HF_VERSION}", "render", str(work), "--format", fmt_,
            "--fps", fps_arg(fps), "--variables-file", str(work / "variables.json"), "--output", str(tmp)]
     r = subprocess.run(cmd, cwd=work, capture_output=True, text=True, env={**os.environ, **QUIET})
     if r.returncode != 0 or not tmp.exists():
         tail = "\n".join(ln for ln in (r.stdout + r.stderr).splitlines() if "hf-progress" not in ln)[-800:]
-        raise RuntimeError(f"HyperFrames could not render {out.name}:\n{tail}")
+        raise RuntimeError(f"HyperFrames could not render {name}:\n{tail}")
+
+
+def render_card(work: Path, fps: float, out: Path) -> None:
+    tmp = out.with_name(out.stem + ".part.mov")
+    hyperframes(work, fps, "mov", tmp, out.name)
     v = probe.first_stream(probe.ffprobe(tmp), "video") or {}
     if not str(v.get("pix_fmt", "")).startswith("yuva"):
         raise RuntimeError(f"{out.name}: rendered without an alpha channel ({v.get('pix_fmt')})")
@@ -142,7 +159,8 @@ def fmt(t: float) -> str:
 # ------------------------------------------------------------------ commands
 
 def prepare(ws: Workspace) -> tuple[dict, dict, list[dict], list[str], list[str]] | None:
-    """Timeline (raw, normalized), resolved cards, errors, warnings — or None (message printed)."""
+    """Timeline (raw, normalized), resolved cards, errors, warnings — or None (message printed).
+    Warnings starting with "hint:" are suggestions, not problems."""
     if not ws.timeline.exists():
         print("No .edit/timeline.json — the cards go on a locked edit (vlog-director).")
         return None
@@ -163,8 +181,13 @@ def prepare(ws: Workspace) -> tuple[dict, dict, list[dict], list[str], list[str]
     media = assets.load_media(ws)
     if (drawn := C.drawn_warning(cards, g)):
         warnings.append(drawn)
+    route = None
+    if g is not None and gpath is not None and any(re.search(r"\{(total_)?km\}", c["subtitle"]) for c in cards):
+        route, note = route_for(ws, gpath, g)
+        if note:
+            warnings.append(note)
     for c in cards:
-        values, source, errs, warns = C.numbers(c, tl, media, g)
+        values, source, errs, warns = C.numbers(c, tl, media, g, route)
         errors += errs
         warnings += warns
         c["text_subtitle"] = C.fill(c["subtitle"], values)
@@ -172,7 +195,32 @@ def prepare(ws: Workspace) -> tuple[dict, dict, list[dict], list[str], list[str]
         t = tmpls[c["template"]]
         if len(c["text_subtitle"]) > t["subtitle_max"]:
             warnings.append(f"{c['id']}: subtitle '{c['text_subtitle']}' is long (≤ {t['subtitle_max']} characters fits one line)")
+    warnings += [f"hint: {h}" for h in C.arrival_lines(cards, spoken(ws, timeline), timemap.scene_spans(tl))]
     return timeline, tl, cards, errors, warnings
+
+
+def route_for(ws: Workspace, gpath: Path, g: dict) -> tuple[dict | None, str]:
+    """video-route-map's distance scale for this GPX, or (None, why not)."""
+    plan_p = ws.assets_dir / "route" / "plan.json"
+    if not plan_p.exists():
+        return None, ""
+    plan = json.loads(plan_p.read_text(encoding="utf-8"))
+    if plan.get("gpx_sha") != C.gpx_sha(gpath):
+        return None, ("the route map was made from another GPX, so {km} is this track's own distance "
+                      "and may differ from the map's")
+    return C.route_scale(plan, g), ""
+
+
+def spoken(ws: Workspace, timeline: dict) -> list[dict]:
+    """The caption cues (output time, scene, text) when they belong to this cut, else []."""
+    p = ws.captions_dir / "cues.json"
+    if not p.exists():
+        return []
+    cues = read_json(p)
+    rev = cues.get("timeline_revision")
+    if rev is not None and timeline.get("revision") is not None and rev != timeline["revision"]:
+        return []
+    return cues.get("cues", [])
 
 
 def gpx_file(ws: Workspace, plan: dict) -> Path | None:
@@ -192,7 +240,7 @@ def show(cards: list[dict], errors: list[str], warnings: list[str]) -> None:
         sub = f" | {c['text_subtitle']}" if c["text_subtitle"] else ""
         print(f"  {c['id']:<5} {c['scene']:<5} {fmt(c['at'])}  {c['duration']:.1f}s  {c['title']}{sub}{src}")
     for w in warnings:
-        print(f"  warning: {w}")
+        print(f"  {w}" if w.startswith("hint: ") else f"  warning: {w}")
     for e in errors:
         print(f"  ERROR: {e}")
 
@@ -265,14 +313,143 @@ def cmd_render(ws: Workspace) -> int:
     return 0
 
 
+def output_settings(ws: Workspace) -> tuple[int, int, float]:
+    """The video's size and frame rate: the timeline's, else project.json's output (as video-route-map)."""
+    st = {}
+    if ws.timeline.exists():
+        st = read_json(ws.timeline).get("settings", {})
+    elif ws.project.exists():
+        st = read_json(ws.project).get("output") or {}
+    return int(st.get("width", 1920)), int(st.get("height", 1080)), float(st.get("fps") or 30.0)
+
+
+def luma(color: str) -> float:
+    r, g, b = (int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def title_params(tmpl: dict, text: str, sub: str, duration: float | None, background: str | None
+                 ) -> tuple[dict, list[str], list[str]]:
+    """A title asset's params from the command line: (params, errors, warnings)."""
+    text, sub = (text or "").strip(), (sub or "").strip()
+    bg = (background or tmpl["background"]).strip()
+    dur = float(duration or tmpl["duration"])
+    errors, warnings = [], []
+    if not text:
+        errors.append("no --text")
+    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", bg):
+        errors.append(f"--background {bg}: give a colour as #RRGGBB")
+    elif luma(bg) < MIN_BG_LUMA:
+        errors.append(f"--background {bg} is too dark: video-qc reads it as a black picture "
+                      f"(use {tmpl['background']} or lighter)")
+    if not (tmpl["min_duration"] <= dur <= tmpl["max_duration"]):
+        errors.append(f"--duration {dur:g}: {tmpl['min_duration']:g}–{tmpl['max_duration']:g} s")
+    if len(text) > tmpl["title_max"]:
+        warnings.append(f"'{text}' is long (≤ {tmpl['title_max']} characters reads at a glance; it shrinks to fit)")
+    if len(sub) > tmpl["subtitle_max"]:
+        warnings.append(f"--sub '{sub}' is long (≤ {tmpl['subtitle_max']} characters)")
+    return {"text": text, "sub": sub, "seconds": dur, "background": bg.lower()}, errors, warnings
+
+
+def text_size(text: str, width: float = 1600, largest: float = 120, smallest: float = 48) -> float:
+    """Font size (px on the 1920 stage) that fits the text on one line: CJK ~1 em, Latin ~0.6 em."""
+    ems = sum(1.0 if ord(ch) > 0x2E80 else 0.6 for ch in text) or 1
+    return round(max(smallest, min(largest, width / ems)), 1)
+
+
+def cmd_asset(args, ws: Workspace) -> int:
+    tmpls = C.templates("asset")
+    if args.template not in tmpls:
+        print(f"no full-frame template '{args.template}' (have: {', '.join(tmpls)})")
+        return 1
+    tmpl = tmpls[args.template]
+    if not re.fullmatch(r"[A-Za-z0-9_.:-]+", args.id):
+        print(f"asset id '{args.id}': letters, digits and _ . : - only")
+        return 1
+    params, errors, warnings = title_params(tmpl, args.text, args.sub, args.duration, args.background)
+    for w in warnings:
+        print(f"warning: {w}")
+    if errors:
+        for e in errors:
+            print(f"ERROR: {e}")
+        return 1
+    w, h, fps = output_settings(ws)
+    font = card_font()
+    card = {"title": params["text"], "text_subtitle": params["sub"], "duration": params["seconds"]}
+    key = card_key(tmpl, {**card, "text_subtitle": f"{params['sub']}|{params['background']}"}, w, h, fps, font)
+    out = ws.assets_dir / args.template / f"{args.id}.mp4"
+    every = assets.load_assets(ws)
+    mine = {a["id"]: a for a in every if a.get("generator") == GENERATOR}
+    rel = os.path.relpath(out, ws.root)
+    taken = [a for a in every if a.get("generator") != GENERATOR and (a["id"] == args.id or a["path"] == rel)]
+    if taken or args.id in assets.load_footage_ids(ws):
+        by = taken[0].get("generator", "?") if taken else "video-ingest"
+        print(f"asset id '{args.id}' is already used ({by}) — pick another, e.g. {args.id}-2")
+        return 1
+    old = mine.get(args.id)
+    if old and old.get("fingerprint") == key and (ws.root / old["path"]).exists():
+        print(f"{old['path']}: unchanged ({old['title']})")
+        return 0
+    if npx() is None:
+        print("npx (Node.js ≥ 22.19) not found — HyperFrames renders the card. Run scripts/check_setup.py.")
+        return 1
+    work = ws.edit / "cache" / "graphics" / f"asset-{key}"
+    fade_in, fade_in_at = float(tmpl.get("fade_in", 0.5)), float(tmpl.get("fade_in_at", 0.3))
+    light = luma(params["background"]) > 0.55
+    compose(tmpl, card, w, h, font, work,
+            extra={"__BG__": params["background"], "__INK__": "#111111" if light else "#ffffff",
+                   "__TEXT_PX__": f"{text_size(params['text']):g}", "__FADE_IN__": f"{fade_in:g}",
+                   "__FADE_IN_AT__": f"{fade_in_at:g}"},
+            variables={"text": params["text"], "sub": params["sub"]})
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(out.stem + ".part.mp4")
+    print(f"rendering {args.id} ({params['text']}) …", file=sys.stderr)
+    try:
+        hyperframes(work, fps, "mp4", work / "out.mp4", out.name)
+    except RuntimeError as ex:
+        print(str(ex))
+        return 1
+    # H.264 without sound, tagged Rec.709 like video-route-map's clips
+    r = subprocess.run([ffmpeg.require("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y",
+                        "-i", str(work / "out.mp4"), "-map", "0:v:0", "-an", "-c:v", "copy", "-bsf:v",
+                        "h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1",
+                        "-movflags", "+faststart", str(tmp)], capture_output=True, text=True)
+    if r.returncode != 0:
+        print(f"{out.name}: {r.stderr.strip()[-400:]}")
+        return 1
+    os.replace(tmp, out)
+    shutil.rmtree(work, ignore_errors=True)
+    v = probe.first_stream(probe.ffprobe(out), "video") or {}
+    frames = int(v.get("nb_frames") or round(params["seconds"] * fps))
+    entry = {"id": args.id, "path": rel, "title": f"字卡：{params['text']}",
+             "duration": round(frames / fps, 4), "fps": fps, "width": w, "height": h,
+             "display_width": w, "display_height": h, "audio": None, "fingerprint": key,
+             "params": {"template": args.template, **params}}
+    mine[args.id] = entry
+    assets.register(ws, GENERATOR, list(mine.values()))
+    print(f"{entry['path']}: {entry['duration']:.2f}s  {w}x{h} @ {fps:g} fps  {params['text']}")
+    print(f'registered in {os.path.relpath(ws.assets_index, ws.root)} — cut it in with {{"asset": "{args.id}"}} (vlog-director).')
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["check", "render"])
+    ap.add_argument("command", choices=["check", "render", "asset"])
+    ap.add_argument("id", nargs="?", help="asset: the asset id, e.g. title-01")
+    ap.add_argument("--template", default="title", help="asset: a full-frame template (title)")
+    ap.add_argument("--text", help="asset: the line in large type")
+    ap.add_argument("--sub", default="", help="asset: an optional smaller second line")
+    ap.add_argument("--duration", type=float, help="asset: seconds (default: the template's, 3)")
+    ap.add_argument("--background", help="asset: #RRGGBB (default #222222; never pure black)")
     ap.add_argument("--root")
     args = ap.parse_args()
     ws = Workspace(args.root)
     if args.command == "check":
         return cmd_check(ws)
+    if args.command == "asset":
+        if not args.id:
+            ap.error("asset needs an id, e.g. graphics.py asset title-01 --text ...")
+        return cmd_asset(args, ws)
     return cmd_render(ws)
 
 

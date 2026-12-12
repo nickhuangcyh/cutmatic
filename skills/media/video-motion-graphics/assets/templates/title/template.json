@@ -1,0 +1,16 @@
+{
+  "name": "title",
+  "kind": "asset",
+  "description": "Full-frame title card: one line of large white text (and an optional smaller second line) centred on an opaque dark background, fading in and out. A picture cut in like footage, not a card over it.",
+  "fields": ["text", "sub", "background"],
+  "duration": 3.0,
+  "min_duration": 1.5,
+  "max_duration": 8.0,
+  "fade_in_at": 0.3,
+  "fade_in": 0.5,
+  "fade_out": 0.4,
+  "title_max": 16,
+  "subtitle_max": 24,
+  "background": "#222222",
+  "notes": "Never pure black: video-qc's black-frame check (blackdetect, pixel threshold 0.10) flags a #000000 card as an unintended black picture. #222222 reads as black on screen and passes; graphics.py refuses anything darker than #202020. The text drifts slowly larger so a long card is not reported as a frozen picture."
+}
