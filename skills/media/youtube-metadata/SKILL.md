@@ -41,6 +41,18 @@ use, fill `channel.json` with the user. Ask what you can't see, in one message:
 Skip anything they don't care about. If `insights.md` exists in the folder (youtube-analytics
 writes it), read it. It holds what earlier videos taught about titles, hooks and length.
 
+`channel.json` → `edit` holds the series' editing preferences, which vlog-director and
+audio-master read for every video. Change them with `channel edit` and dotted keys under
+`edit`. Values are JSON when they parse, are checked against the schema, and `--unset`
+removes one:
+
+```bash
+uv run scripts/metadata.py channel edit --set mix.duck_db=22 --set mix.music_up_db=8 \
+  --set never_mute_clips=true --set 'music.genres=["country","acoustic"]' \
+  --set teaser_title_card.enabled=true --set cards.heights=official
+uv run scripts/metadata.py channel edit --unset mix.ambience_db
+```
+
 ## 2. Read the film
 
 `uv run scripts/metadata.py digest` and read `.edit/publish/digest.md`. It has the scenes

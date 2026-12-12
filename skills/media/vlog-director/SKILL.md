@@ -33,6 +33,17 @@ may disappear, ask the user where the project should live before starting.
 `uv run scripts/status.py` — shows which steps are done and what comes next. Use it when
 starting, and whenever you're unsure after a pause.
 
+Then read the channel's editing preferences: youtube-metadata's `metadata.py channel
+show` (the `edit preferences` lines; none when no channel is linked). They carry the
+user's choices from earlier episodes of the series, so apply them from the outline on
+unless the user says otherwise for this video:
+- `teaser_title_card` — a title card (the video's question or title, on its
+  `background`) right after the teaser.
+- `never_mute_clips` — never mute a whole clip's sound; pick a clean range of it instead.
+- `music.genres` — look for these first when picking a track per music block.
+- `cards.heights: official` — place cards give the summit's published height, not the GPX one.
+- `mix` — audio-master reads it itself; `notes` — follow them as written.
+
 ## 1. Perception (if status says something is missing)
 Run, in this order, the skills that haven't run: **video-ingest** → **video-scenes** →
 **video-quality** → **video-transcribe** → **video-describe**. Each skips work already
@@ -185,6 +196,9 @@ user's pick; line 24 the languages; line 25 the video on YouTube and what is not
   signs, descriptions or the user.
 - **Keep ids stable** across revisions — the user learns them from the screen.
 - **Say what you dropped** and why at gate 1, so nothing disappears silently.
+- **Save lasting preferences**: when the user states one that would hold for future
+  videos too ("音樂再小聲一點，以後都這樣", "山頂都用官方海拔"), ask whether to save it to
+  the channel, then `metadata.py channel edit --set …` (youtube-metadata).
 - Long trips: work group by group; for 30–60 min films, outline per day first, then
   scenes. Subagents can draft cut items for separate groups in parallel from
   `.edit/plan/catalog/Gxx.md`, but you assemble and check the whole.

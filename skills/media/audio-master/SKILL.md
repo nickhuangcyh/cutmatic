@@ -48,8 +48,14 @@ music block sits — and makes one finished soundtrack.
   the rendered file.
 - If the user wants it different ("音樂再小聲一點", "講話時音樂再大聲一點", "人聲處理強一點"),
   rerun with `--duck`, `--music-up`, `--ambience` or `--voice strong|none`. A setting
-  not given is taken from the previous mix of this video, so the user's choice stays
-  (the script says which it kept); give the option again to change it back.
+  not given is taken from the previous mix of this video, so the user's choice stays;
+  give the option again to change it back.
+- **Channel defaults**: where this video has no choice of its own, the levels come from
+  the linked channel's `edit.mix` (youtube-metadata `metadata.py channel edit --set
+  mix.duck_db=22`), else the table above. The script prints each level with its source
+  (flag, kept from the earlier mix, channel, default) and `mix.json` records it in
+  `settings.source`. If the user wants a level for every video of the series, save it to
+  the channel rather than passing the flag each time.
 - "Voice over music while talking" is measured where the voice actually sounds (pauses
   between sentences excluded), so it reads close to `--duck`.
 

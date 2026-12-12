@@ -3,7 +3,9 @@
 The folder holds `channel.json` (who the channel is for, its voice, brand, the fixed
 description footer, default tags and category — asked once, reused for every video) and
 `insights.md` (what earlier videos taught, appended by youtube-analytics and read before
-writing the next title, thumbnail or outline). A footage folder finds it through
+writing the next title, thumbnail or outline). `channel.json` → `edit` holds the editing
+preferences of the series (music levels, title card, card heights …) that carry to the
+next episode. A footage folder finds it through
 `.edit/project.json` → `channel`.
 
 OAuth tokens never go in this folder (it is often synced to a cloud drive); see
@@ -92,3 +94,39 @@ def footer(ch: dict, lang: str | None = None) -> str:
     if isinstance(f, dict):
         return f.get(lang or "", "") or f.get(ch.get("language", ""), "") or next(iter(f.values()), "")
     return f
+
+
+def edit_prefs(ws: Workspace) -> dict:
+    """The linked channel's `edit` preferences ({} when no channel is linked or none are saved)."""
+    _, ch = load(ws)
+    return dict((ch or {}).get("edit") or {})
+
+
+def set_edit(ch: dict, key: str, value) -> None:
+    """Set `edit.<key>` (dotted, e.g. "mix.duck_db"), creating the objects on the way."""
+    node = ch.setdefault("edit", {})
+    *parents, last = key.split(".")
+    for p in parents:
+        if not isinstance(node.get(p), dict):
+            node[p] = {}
+        node = node[p]
+    node[last] = value
+
+
+def unset_edit(ch: dict, key: str) -> bool:
+    """Remove `edit.<key>`; drops objects left empty. False when it was not set."""
+    path = ["edit", *key.split(".")]
+    trail = [ch]
+    for p in path[:-1]:
+        nxt = trail[-1].get(p)
+        if not isinstance(nxt, dict):
+            return False
+        trail.append(nxt)
+    if path[-1] not in trail[-1]:
+        return False
+    del trail[-1][path[-1]]
+    for parent, p in zip(reversed(trail[:-1]), reversed(path[:-1]), strict=True):
+        if parent[p]:
+            break
+        del parent[p]
+    return True

@@ -17,7 +17,9 @@ to remix.
 Levels are relative to the voice: music `--duck` dB below it while someone talks (from the
 transcript's words, so wind and footsteps never move the music), `--music-up` dB below it
 where nobody talks, natural sound `--ambience` dB below it. Then the whole mix is shifted
-to −14 LUFS in one linear step (two-pass loudnorm), so the balance stays as set.
+to −14 LUFS in one linear step (two-pass loudnorm), so the balance stays as set. A level
+not given keeps what the user chose on this video's earlier mix, else the channel's
+`edit.mix` (metadata.py channel edit), else the built-in default.
 """
 
 from __future__ import annotations
@@ -39,7 +41,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
 import duck  # noqa: E402
 import numpy as np  # noqa: E402
-from editkit import assets, ffmpeg, lock, timemap  # noqa: E402
+from editkit import assets, channel, ffmpeg, lock, timemap  # noqa: E402
 from editkit.audio import SR, audio_key, lanes_mix, loudness, render_window, role_of, sound_fades  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
@@ -59,6 +61,7 @@ BLOCK = SR * 10
 VOICED = 10 ** (-40 / 20)  # 10 ms RMS above −40 dBFS (voice set to −16 LUFS) counts as the voice sounding
 DEFAULTS = {"duck": 18.0, "music_up": 4.0, "ambience": 12.0, "voice": "light"}
 SETTING = {"duck": "duck_db", "music_up": "music_up_db", "ambience": "ambience_db", "voice": "voice"}
+CHOSEN = ("flag", "video")  # sources that mean the user asked for it on this video
 
 
 def ff(*args: str, what: str) -> subprocess.CompletedProcess:
@@ -233,15 +236,50 @@ def master(raw: Path, out: Path) -> None:
     os.replace(tmp, out)
 
 
+# ------------------------------------------------------------------ settings
+
+def resolve_settings(flags: dict, prev: dict, chan: dict) -> tuple[dict, dict]:
+    """Each level from: the command-line flag → this video's earlier mix → the channel's
+    `edit.mix` → the built-in default. Returns (values, where each came from) keyed like
+    DEFAULTS. An earlier mix only counts where the user chose the value for this video
+    (an old mix.json without sources: where it differs from the default)."""
+    src = prev.get("source") or {}
+    values, sources = {}, {}
+    for k, default in DEFAULTS.items():
+        name = SETTING[k]
+        earlier = name in prev and (src.get(name) in CHOSEN if src else prev[name] != default)
+        if flags.get(k) is not None:
+            values[k], sources[k] = flags[k], "flag"
+        elif earlier:
+            values[k], sources[k] = prev[name], "video"
+        elif chan.get(name) is not None:
+            values[k], sources[k] = chan[name], "channel"
+        else:
+            values[k], sources[k] = default, "default"
+        if not isinstance(default, str):
+            values[k] = float(values[k])
+    return values, sources
+
+
+FROM = {"flag": "flag", "video": "kept from the earlier mix", "channel": "channel", "default": "default"}
+
+
+def describe_settings(values: dict, sources: dict) -> str:
+    """One line: every level and where it came from."""
+    def show(v):
+        return v if isinstance(v, str) else f"{v:g}"
+    return "mix settings: " + ", ".join(f"{k.replace('_', '-')} {show(values[k])} ({FROM[sources[k]]})" for k in DEFAULTS)
+
+
 # ------------------------------------------------------------------ main
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root")
-    ap.add_argument("--duck", type=float, help="music below the voice while talking (dB; first mix 18)")
-    ap.add_argument("--music-up", type=float, help="music below the voice where nobody talks (dB; first mix 4)")
-    ap.add_argument("--ambience", type=float, help="natural sound below the voice (dB; first mix 12)")
-    ap.add_argument("--voice", choices=list(VOICE_CHAIN), help="voice cleanup (first mix: light)")
+    ap.add_argument("--duck", type=float, help="music below the voice while talking (dB; default: channel's, else 18)")
+    ap.add_argument("--music-up", type=float, help="music below the voice where nobody talks (dB; default: channel's, else 4)")
+    ap.add_argument("--ambience", type=float, help="natural sound below the voice (dB; default: channel's, else 12)")
+    ap.add_argument("--voice", choices=list(VOICE_CHAIN), help="voice cleanup (default: channel's, else light)")
     ap.add_argument("--jobs", type=int, default=4)
     args = ap.parse_args()
 
@@ -257,17 +295,15 @@ def main() -> int:
         return 1
     tl = timemap.normalize(copy.deepcopy(timeline))
     warnings: list[str] = []
-    # what the user asked for earlier stays until they ask for something else
+    # what the user asked for earlier on this video stays until they ask for something else;
+    # where they never did, the channel's preferences (metadata.py channel edit) apply
     adir = ws.edit / "audio"
     prev = (read_json(adir / "mix.json").get("settings") or {}) if (adir / "mix.json").exists() else {}
-    kept = []
-    for k, default in DEFAULTS.items():
-        if getattr(args, k) is None:
-            setattr(args, k, prev.get(SETTING[k], default))
-            if SETTING[k] in prev and prev[SETTING[k]] != default:
-                kept.append(f"{k.replace('_', '-')} {prev[SETTING[k]]}")
-    if kept:
-        print("keeping the earlier mix's settings: " + ", ".join(kept), file=sys.stderr)
+    chan = channel.edit_prefs(ws).get("mix") or {}
+    values, sources = resolve_settings({k: getattr(args, k) for k in DEFAULTS}, prev, chan)
+    for k, v in values.items():
+        setattr(args, k, v)
+    print(describe_settings(values, sources), file=sys.stderr)
     if not tl.get("music"):
         warnings.append("no music on the timeline (music-library place): mixed voice and natural sound only")
 
@@ -322,7 +358,8 @@ def main() -> int:
         "audio_key": audio_key(tl), "made_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "duration": round(seconds, 3),
         "settings": {"target_lufs": TARGET, "true_peak_max": TRUE_PEAK, "duck_db": args.duck,
-                     "music_up_db": args.music_up, "ambience_db": args.ambience, "voice": args.voice},
+                     "music_up_db": args.music_up, "ambience_db": args.ambience, "voice": args.voice,
+                     "source": {SETTING[k]: v for k, v in sources.items()}},
         "measured": measured,
         "stems": {k: str(p.relative_to(ws.root)) for k, p in (("voice", voice), ("ambience", ambience)) if p},
         "warnings": warnings,

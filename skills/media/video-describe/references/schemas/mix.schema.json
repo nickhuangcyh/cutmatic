@@ -20,7 +20,12 @@
         "duck_db": {"type": "number", "description": "Music under talking, dB below the voice."},
         "music_up_db": {"type": "number", "description": "Music where nobody talks, dB below the voice."},
         "ambience_db": {"type": "number", "description": "Natural sound under the music, dB below the voice."},
-        "voice": {"enum": ["light", "none", "strong"]}
+        "voice": {"enum": ["light", "none", "strong"]},
+        "source": {
+          "type": "object",
+          "description": "Where each level came from: flag (this run), video (kept from this video's earlier mix), channel (channel.json edit.mix) or default. Only flag and video carry to the next mix.",
+          "additionalProperties": {"enum": ["flag", "video", "channel", "default"]}
+        }
       }
     },
     "measured": {
