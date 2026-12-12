@@ -1,6 +1,6 @@
 ---
 name: video-motion-graphics
-description: Animated on-screen cards for a vlog — a place card in the lower left when the video arrives somewhere (the place name with one line of detail such as "海拔 1092 m · 第 3.5 km", numbers filled from the hike's GPX), rendered with a transparent background at the video's own size and frame rate and laid on the locked edit, so the preview and final show them. Use this whenever the user wants text cards over the footage — "加地點卡", "標一下這是哪裡", "山頂打上海拔", "地名字卡", "lower third", "location title", "put the place name on screen", or as the cards step of gate 4 in the vlog pipeline. Not for captions / subtitles (video-captions), not for animated route maps (video-route-map), not for cutting the edit (vlog-director).
+description: Animated on-screen cards for a vlog — a place card in the lower left when the video arrives somewhere (the place name with one line of detail such as "海拔 1092 m · 第 3.5 km", numbers filled from the hike's GPX), rendered with a transparent background at the video's own size and frame rate and laid on the locked edit, so the preview and final show them; also full-frame title cards (a big question on a dark card after the teaser) cut in like footage. Use this whenever the user wants text cards over the footage — "加地點卡", "標一下這是哪裡", "山頂打上海拔", "地名字卡", "lower third", "location title", "put the place name on screen", "做一張問句字卡", "title card", or as the cards step of gate 4 in the vlog pipeline. Not for captions / subtitles (video-captions), not for animated route maps (video-route-map), not for cutting the edit (vlog-director).
 compatibility: Needs uv, ffmpeg and Node.js ≥ 22.19 (npx fetches the pinned HyperFrames CLI, Apache-2.0, which renders HTML in headless Chrome). Noto Sans TC (OFL) recommended. Reads `.edit/timeline.json` (captions locked), `.edit/plan/graphics.json`, and a GPX if the cards show numbers.
 ---
 
@@ -10,11 +10,16 @@ Draws cards over the picture. It never moves a cut: the director proposes the ca
 the user approves them, this skill renders them and puts them on the timeline, and
 video-render draws them into the preview and final.
 
-Only the **place card** exists so far (`assets/templates/place`): a translucent dark box
-(the user's choice — it stays readable over bright, busy footage) rises in with a green
-bar, the place name and one line of detail, and fades out after 4 s. It sits in the
-lower left, clear of YouTube's captions in the middle. (A CSS backdrop blur is lost in an
-alpha video, so the box is a plain 55% dark fill.)
+Two templates:
+
+- **place card** (`assets/templates/place`), over the picture: a translucent dark box
+  (the user's choice — it stays readable over bright, busy footage) rises in with a green
+  bar, the place name and one line of detail, and fades out after 4 s. It sits in the
+  lower left, clear of YouTube's captions in the middle. (A CSS backdrop blur is lost in
+  an alpha video, so the box is a plain 55% dark fill.)
+- **title card** (`assets/templates/title`), a picture of its own: one line of large
+  white text (a question after the teaser, "能順利登上台北第一高峰嗎？", or a chapter
+  title) centred on an opaque #222222 card, 3 s, fading in and out. See "Title cards".
 
 ## Steps
 
@@ -29,6 +34,8 @@ alpha video, so the box is a plain 55% dark fill.)
    exact text, and where each number came from. Say plainly when a number is uncertain
    (a drawn GPX track makes distances approximate; a waypoint far from the track). The
    user corrects text or numbers, adds or drops cards; edit graphics.json and check again.
+   `check` also prints a `hint:` when the vlogger names the place with an arrival word
+   ("我人現在已經抵達了擎天崗") in the card's scene and the card is not on that line.
 5. When they agree: `uv run scripts/graphics.py render`. It refuses until the captions
    are locked. A card that didn't change is not rendered again (~10 s per 4K card).
 6. Next: video-render `--preview`. The user judges the cards in the preview.
@@ -51,9 +58,10 @@ alpha video, so the box is a plain 55% dark fill.)
 
 - `at` is seconds after the scene starts (so a card stays with its scene); `duration`
   defaults to the template's 4 s (2.5–8 reads well).
-- `subtitle` may hold `{ele}` (height above sea level, whole metres) and `{km}` (distance
-  along the track, one decimal). Text without braces is shown as written. A number the
-  user gives goes straight into the text.
+- `subtitle` may hold `{ele}` (height above sea level, whole metres), `{km}` (distance
+  along the track, one decimal) and `{total_km}` (the whole route, e.g. "終點 · 全程
+  {total_km} km"). Text without braces is shown as written. A number the user gives goes
+  straight into the text.
 - `gpx` is optional: by default the GPX of video-route-map's plan is used.
 
 ### Where the numbers come from
@@ -66,23 +74,51 @@ alpha video, so the box is a plain 55% dark fill.)
 3. Neither: `check` says so and lists the GPX's waypoints. Name one, ask the user for the
    number, or drop the field. Never guess a height or distance — these go on screen.
 
+When video-route-map has a plan for the same GPX (`.edit/assets/route/plan.json`, same
+`gpx_sha`), `{km}` and `{total_km}` are on the map's scale: the map measures a smoothed
+track, which is shorter than the raw GPS points (13.3 km vs 13.8 km), and viewers see
+both. A waypoint the map labels gets the map's number; anything else is scaled between
+the map's waypoints. `check` then says "km as on the route map".
+
 ## Choosing cards (for the director)
 
 - One card when the video **arrives at a named place** that matters to the story: a
   summit, the trailhead, a hut or a viewpoint. Not for every scene: 3–8 cards in a 10-min
   vlog. None in the teaser (S00).
-- Put it on the first shot that **shows** the place (the sign, the summit marker, the
-  view), 1–2 s after that cut, not in the first half second of a scene.
+- Put it on the line where the vlogger **says they arrived** ("我人現在已經抵達了擎天崗",
+  "we're at the summit") — that usually beats the first shot of the sign. With no such
+  line, use the first shot that shows the place (the sign, the summit marker, the view),
+  1–2 s after that cut, not in the first half second of a scene.
+- Summits: ask the user for the official height (or read it off the summit marker) and
+  write the number as text ("海拔 1108 m"). GPS heights are often off by 5–10 m.
 - Keep a card within its scene and away from other text on screen (a route-map clip
   already shows names).
 - Title ≤ 10 characters — the name people know (二子坪, not 陽明山國家公園二子坪遊憩區);
   subtitle one short line (≤ 20 characters).
 - Each card's `why` says what shot it sits on; it helps the user agree quickly.
 
+## Title cards
+
+A dark full-frame card with one line of large text, cut in like footage (it is not an
+overlay). Make one when the user asks for a question or chapter card:
+
+```bash
+uv run scripts/graphics.py asset title-01 --template title --text "能順利登上台北第一高峰嗎？" \
+    [--sub "第三段 · 風櫃嘴 → 苗圃登山口"] [--duration 3] [--background "#222222"]
+```
+
+It renders at the timeline's size and frame rate to `.edit/assets/title/title-01.mp4`
+(H.264, no sound) and registers it in `.edit/assets/index.json`; the director cuts it in
+with `{"asset": "title-01"}`. Long text shrinks to fit one line. The background is never
+pure black: video-qc would report a #000000 card as an unintended black picture. Running
+it again with the same text does nothing; new text re-renders the same id.
+
 ## Files
 
 - `.edit/plan/graphics.json` — the cards (schema `references/schemas/graphics-plan.schema.json`).
 - `.edit/graphics/<card>-<key>.mov` — ProRes 4444 with alpha, the timeline's size and fps.
+- `.edit/assets/title/<id>.mp4` — title cards, in `.edit/assets/index.json` (generator
+  `video-motion-graphics`).
 - `.edit/graphics/placement.json` — which plan the cards were made from; video-render and
   video-qc use it to tell when the cards are out of date.
 - `timeline.json` `overlays[]` — `id`, `scene`, `template`, `params` (the final text),
@@ -95,4 +131,4 @@ alpha video, so the box is a plain 55% dark fill.)
   HyperFrames' own agent skills into the user's skills folders.
 - A new template is a folder in `assets/templates/` with `index.html` (CSS animations on
   a 1920-wide stage; HyperFrames seeks them frame by frame) and `template.json` (fields,
-  default duration, text limits).
+  default duration, text limits; `"kind": "asset"` for a full-frame picture).

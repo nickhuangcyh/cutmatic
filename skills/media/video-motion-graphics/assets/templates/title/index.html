@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- title card: one line of large text (an optional smaller second line) centred on an opaque
+     background. graphics.py fills the __NAME__ fields (the size is chosen so the line fits;
+     the script below shrinks it further if it still overflows); text / sub come in as
+     HyperFrames variables. Designed on a 1920-wide stage that is scaled to the output size. -->
+<html lang="zh-Hant" data-composition-variables='[
+  {"id":"text","type":"string","label":"Text","default":""},
+  {"id":"sub","type":"string","label":"Second line","default":""}
+]'>
+<head>
+<meta charset="UTF-8" />
+<style>
+  __FONT_FACE__
+  html, body { margin: 0; width: __W__px; height: __H__px; overflow: hidden; background: __BG__; }
+  #root { position: relative; width: __W__px; height: __H__px; background: __BG__; }
+  .stage { position: absolute; left: 0; top: 0; width: 1920px; height: __STAGE_H__px;
+           transform: scale(__SCALE__); transform-origin: 0 0; font-family: __FONT_FAMILY__;
+           display: flex; align-items: center; justify-content: center; }
+  .lines { display: flex; flex-direction: column; align-items: center; gap: 28px; max-width: 1600px;
+           animation: drift __DURATION__s linear 0s both; }
+  .text { color: __INK__; font-size: __TEXT_PX__px; font-weight: 700; letter-spacing: .04em; line-height: 1.2;
+          white-space: nowrap; text-align: center;
+          animation: show __FADE_IN__s ease-out __FADE_IN_AT__s both, fade __FADE__s ease-in __OUT_AT__s forwards; }
+  .sub { color: __INK__; opacity: .8; font-size: 44px; font-weight: 500; letter-spacing: .08em; line-height: 1.4;
+         white-space: nowrap; text-align: center;
+         animation: show __FADE_IN__s ease-out __FADE_IN_AT__s both, fade __FADE__s ease-in __OUT_AT__s forwards; }
+  .sub:empty { display: none; }
+  @keyframes show { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fade { to { opacity: 0; } }
+  @keyframes drift { from { transform: scale(1); } to { transform: scale(1.04); } }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="__W__" data-height="__H__">
+  <div id="card" class="stage clip" data-start="0" data-duration="__DURATION__">
+    <div class="lines"><div class="text" id="text"></div><div class="sub" id="sub"></div></div>
+  </div>
+</div>
+<script>
+  const v = window.__hyperframes.getVariables();
+  const text = document.getElementById("text"), sub = document.getElementById("sub");
+  text.textContent = v.text || "";
+  sub.textContent = v.sub || "";
+  for (const [el, min] of [[text, 48], [sub, 28]]) {       // still too wide: shrink until it fits
+    let px = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > 1600 && px > min) { px -= 2; el.style.fontSize = px + "px"; }
+  }
+</script>
+</body>
+</html>

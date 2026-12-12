@@ -64,6 +64,8 @@ the rough cut shows on screen and what the user refers to. New items get new ids
 - Plays whole by default; `len` or `in`/`out` to shorten. Always silent (`mute`).
 - Put a leg's route clip right after the line where the vlogger sets off ("我們走吧",
   "往南峰前進") or announces the next stop, before the walking starts.
+- A title card (`title-01` from video-motion-graphics `graphics.py asset`: a question
+  or chapter title on a dark full-frame card) is cut in the same way, e.g. after the teaser.
 
 **Both:** `why` (one line, shown at gate 2 and in the review file); `transition` on
 an item = how it begins: `xfade`, `dip_black`, `dip_white`, `wipe` (`transition_len`,

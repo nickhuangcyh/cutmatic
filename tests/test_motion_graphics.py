@@ -3,6 +3,7 @@ into the preview (with a synthetic alpha card, so no Node.js is needed) checked 
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -102,6 +103,153 @@ def test_a_drawn_track_makes_distances_approximate(tmp_path):
     msg = cards.drawn_warning(two, g)                                        # GPX above: ~140 m between points
     assert msg.startswith("P1, P3:") and "approximate" in msg               # one line for every {km}
     assert cards.drawn_warning(two[1:2], g) is None
+
+
+def _line_gpx(n: int = 21) -> str:
+    """A straight track north from 25.0 N, a point every ~111 m, waypoints at both ends and the middle."""
+    pts = "".join(f'<trkpt lat="{25.0 + i * 0.001:.3f}" lon="121.5"><ele>{100 + i}</ele></trkpt>' for i in range(n))
+    return ('<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1">'
+            '<wpt lat="25.000" lon="121.5"><ele>100</ele><name>起點</name></wpt>'
+            f'<wpt lat="{25.0 + (n // 2) * 0.001:.3f}" lon="121.5"><ele>110</ele><name>中點</name></wpt>'
+            f'<wpt lat="{25.0 + (n - 1) * 0.001:.3f}" lon="121.5"><ele>120</ele><name>終點</name></wpt>'
+            f"<trk><trkseg>{pts}</trkseg></trk></gpx>")
+
+
+def test_km_follows_the_route_map_scale(tmp_path):
+    (tmp_path / "t.gpx").write_text(_line_gpx())
+    g = cards.load_track(tmp_path / "t.gpx")
+    raw = g["dists"][-1]                                                     # ~2224 m
+    half = g["dists"][10]
+    # the map's smoothed track is shorter, and not evenly: 1000 m to the middle, 1900 m in all
+    plan = {"version": 1, "gpx": "t.gpx", "gpx_sha": cards.gpx_sha(tmp_path / "t.gpx"), "distance": 1900.0,
+            "legs": [{"i0": 0, "i1": 50, "distance": 1000.0}, {"i0": 50, "i1": 99, "distance": 900.0}],
+            "waypoints": [{"name": "起點", "lat": 25.0, "lon": 121.5, "dist": 0.0},
+                          {"name": "中點", "lat": 25.01, "lon": 121.5, "dist": 1000.0},
+                          {"name": "終點", "lat": 25.02, "lon": 121.5, "dist": 1900.0}]}
+    route = cards.route_scale(plan, g)
+    assert cards.to_route(route, 0) == 0 and cards.to_route(route, raw) == pytest.approx(1900)
+    assert cards.to_route(route, half) == pytest.approx(1000)
+    assert cards.to_route(route, half / 2) == pytest.approx(500)             # linear inside a leg
+    assert cards.to_route(route, half + (raw - half) / 2) == pytest.approx(1450)
+    # a waypoint the map labels gets the map's number; {total_km} is the map's total
+    card = {"id": "P1", "title": "終點", "subtitle": "第 {km} km · 全程 {total_km} km", "at": 1.0, "duration": 4.0}
+    values, source, errors, _ = cards.numbers(card, _tl(), {}, g, route)
+    assert not errors and values == {"km": "1.9", "total_km": "1.9"} and "as on the route map" in source
+    # without a plan: the raw track, as before
+    values, source, _, _ = cards.numbers(card, _tl(), {}, g)
+    assert values == {"km": f"{raw / 1000:.1f}", "total_km": f"{raw / 1000:.1f}"} and "route map" not in source
+    # {total_km} alone needs no waypoint
+    only = {**card, "title": "某處", "subtitle": "全程 {total_km} km"}
+    assert cards.numbers(only, _tl(), {}, g, route)[:3] == ({"total_km": "1.9"}, "total as on the route map", [])
+    assert cards.numbers(only, _tl(), {}, g)[:3] == ({"total_km": f"{raw / 1000:.1f}"}, "GPX track length", [])
+
+
+def test_route_map_scale_needs_the_same_gpx(tmp_path):
+    import graphics
+    from editkit.paths import Workspace
+    (tmp_path / "t.gpx").write_text(_line_gpx())
+    g = cards.load_track(tmp_path / "t.gpx")
+    ws = Workspace(tmp_path)
+    assert graphics.route_for(ws, tmp_path / "t.gpx", g) == (None, "")     # no route map: raw distances
+    plan = {"gpx_sha": cards.gpx_sha(tmp_path / "t.gpx"), "distance": 2000.0,
+            "waypoints": [{"name": "終點", "lat": 25.02, "lon": 121.5, "dist": 2000.0}]}
+    (tmp_path / ".edit" / "assets" / "route").mkdir(parents=True)
+    (tmp_path / ".edit" / "assets" / "route" / "plan.json").write_text(json.dumps(plan))
+    route, note = graphics.route_for(ws, tmp_path / "t.gpx", g)
+    assert note == "" and route["total"] == 2000.0
+    (tmp_path / ".edit" / "assets" / "route" / "plan.json").write_text(json.dumps({**plan, "gpx_sha": "other"}))
+    route, note = graphics.route_for(ws, tmp_path / "t.gpx", g)
+    assert route is None and "another GPX" in note
+
+
+def test_the_spoken_arrival_line_is_offered_as_the_card_time():
+    spans = {"S06": (266.9, 340.0), "S08": (400.0, 460.0)}
+    cues = [{"start": 266.9, "end": 270.1, "text": "前面那邊應該就是擎天崗了", "scene": "S06"},
+            {"start": 299.0, "end": 301.5, "text": "水牛在吃草", "scene": "S06"},
+            {"start": 301.6, "end": 304.6, "text": "我人現在已經抵達了擎天崗", "scene": "S06"},
+            {"start": 304.62, "end": 306.0, "text": "這裡的舊稱是叫嶺頭喦", "scene": "S06"},
+            {"start": 417.4, "end": 418.6, "text": "我們現在已經抵達", "scene": "S08"},
+            {"start": 418.7, "end": 419.1, "text": "冷水坑了", "scene": "S08"}]
+    first_shot = {"id": "P3", "scene": "S06", "at": 294.9, "title": "擎天崗", "waypoint": None}
+    hints = cards.arrival_lines([first_shot], cues, spans)
+    assert hints == ['P3: the vlogger says "…抵達了擎天崗" at 05:01.6 — at: 34.7 puts the card on that line']
+    assert cards.arrival_lines([{**first_shot, "at": 302.2}], cues, spans) == []      # already on the line
+    split = {"id": "P4", "scene": "S08", "at": 405.0, "title": "冷水坑"}               # name in the next caption
+    assert "at 06:57.4" in cards.arrival_lines([split], cues, spans)[0]
+    assert cards.arrival_lines([{**split, "scene": "S06"}], cues, spans) == []        # other scene: nothing
+    en = [{"start": 10.0, "end": 12.0, "text": "And we're at Hut Two", "scene": "S06"}]
+    hint = cards.arrival_lines([{"id": "P9", "scene": "S06", "at": 280.0, "title": "Hut two"}], en, {"S06": (0.0, 60.0)})
+    assert hint and '"…we\'re at Hut Two"' in hint[0]
+
+
+def test_title_is_a_picture_template_not_a_card():
+    assert "title" not in cards.templates() and "title" in cards.templates("asset")
+    tmpl = cards.templates("asset")["title"]
+    assert tmpl["background"] == "#222222" and tmpl["duration"] == 3.0 and "black" in tmpl["notes"]
+    plan = {"version": 1, "cards": [{"id": "T1", "template": "title", "scene": "S01", "at": 1, "title": "問句"}]}
+    _, errors, _ = cards.plan_cards(plan, _tl(), cards.templates())
+    assert "full-frame picture" in errors[0] and "asset" in errors[0]
+    import graphics
+    params, errors, _ = graphics.title_params(tmpl, " 能順利登上台北第一高峰嗎？ ", "", None, None)
+    assert not errors and params == {"text": "能順利登上台北第一高峰嗎？", "sub": "", "seconds": 3.0,
+                                     "background": "#222222"}
+    for bg in ("#000000", "#111111"):
+        assert "too dark" in graphics.title_params(tmpl, "x", "", None, bg)[1][0]
+    assert "#RRGGBB" in graphics.title_params(tmpl, "x", "", None, "black")[1][0]
+    assert "--duration" in graphics.title_params(tmpl, "x", "", 20, None)[1][0]
+    assert "no --text" in graphics.title_params(tmpl, "  ", "", None, None)[1][0]
+    assert graphics.title_params(tmpl, "一" * 30, "", None, None)[2]           # long: warned, shrinks
+    assert graphics.text_size("一" * 30) < graphics.text_size("能順利登上台北第一高峰嗎？") == 120
+
+
+@needs_ffmpeg
+def test_title_asset_is_rendered_once_and_registered(tmp_path, monkeypatch):
+    import argparse
+
+    import graphics
+    from editkit.paths import Workspace
+    edit = tmp_path / ".edit"
+    edit.mkdir()
+    (edit / "timeline.json").write_text(json.dumps({"version": 1, "settings": {"width": 640, "height": 360,
+                                                                              "fps": 30000 / 1001}, "clips": []}))
+    (edit / "assets").mkdir()
+    (edit / "assets" / "index.json").write_text(json.dumps({"version": 1, "assets": [
+        {"id": "route-01", "path": ".edit/assets/route/route-01.mp4", "generator": "video-route-map",
+         "duration": 5, "fps": 29.97, "width": 640, "height": 360}]}))
+    calls = []
+
+    def fake_render(work, fps, fmt_, out, name):                             # stand-in for HyperFrames
+        calls.append((work, fmt_))
+        html = (work / "index.html").read_text()
+        assert "background: #222222" in html and not re.search(r"__[A-Z_]+__", html.split("-->", 1)[1])  # all filled
+        assert json.loads((work / "variables.json").read_text())["text"] == "能順利登上台北第一高峰嗎？"
+        subprocess.run([ffmpeg.require("ffmpeg"), "-loglevel", "error", "-y", "-f", "lavfi",
+                        "-i", f"color=c=0x222222:s=640x360:r={graphics.fps_arg(fps)}", "-f", "lavfi", "-t", "3",
+                        "-i", "anullsrc", "-frames:v", "90", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                        str(out)], check=True)                                   # with sound: dropped
+
+    monkeypatch.setattr(graphics, "hyperframes", fake_render)
+    monkeypatch.setattr(graphics, "npx", lambda: "npx")
+    args = argparse.Namespace(id="title-01", template="title", text="能順利登上台北第一高峰嗎？", sub="",
+                              duration=None, background=None)
+    ws = Workspace(tmp_path)
+    assert graphics.cmd_asset(args, ws) == 0 and len(calls) == 1 and calls[0][1] == "mp4"
+    index = json.loads((edit / "assets" / "index.json").read_text())["assets"]
+    a = next(x for x in index if x["id"] == "title-01")
+    assert a["generator"] == "video-motion-graphics" and a["path"] == ".edit/assets/title/title-01.mp4"
+    assert (a["width"], a["height"], a["fps"]) == (640, 360, pytest.approx(29.97, abs=0.01)) and a["audio"] is None
+    assert a["duration"] == pytest.approx(3.003, abs=0.01) and a["params"]["background"] == "#222222"
+    assert any(x["id"] == "route-01" for x in index)                         # others' assets kept
+    streams = json.loads(subprocess.run([ffmpeg.require("ffprobe"), "-v", "error", "-show_streams", "-of", "json",
+                                         str(tmp_path / a["path"])], capture_output=True, text=True).stdout)["streams"]
+    assert [s["codec_type"] for s in streams] == ["video"] and streams[0]["codec_name"] == "h264"
+    assert graphics.cmd_asset(args, ws) == 0 and len(calls) == 1             # same text: nothing to do
+    args2 = argparse.Namespace(**{**vars(args), "id": "title-02", "sub": "第三段"})
+    assert graphics.cmd_asset(args2, ws) == 0 and len(calls) == 2
+    ids = [x["id"] for x in json.loads((edit / "assets" / "index.json").read_text())["assets"]]
+    assert ids.count("title-01") == 1 and "title-02" in ids                  # both titles kept
+    clash = argparse.Namespace(**{**vars(args), "id": "route-01"})
+    assert graphics.cmd_asset(clash, ws) == 1 and len(calls) == 2           # refused before rendering
 
 
 def test_cards_land_on_whole_frames_across_span_edges():
