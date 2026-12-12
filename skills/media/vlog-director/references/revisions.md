@@ -25,12 +25,28 @@ instead of guessing.
 | too slow overall | shorten breathers, drop repeated points, tighten B-roll lengths |
 | "it cuts before the camera shows X" | `hold` on the speech item (seconds after the last word) |
 | add something | new item without `id` (build.py assigns the next free one) |
+| "too quiet, I can't judge it" | raise the item's `gain_db` (see below) |
+| a stranger's voice is too loud | in/out where they are silent (see below) — never `mute` |
 
 Keep each item's `id`: it is how the next rough cut stays recognisable to the user.
 
 - A line the user says was said but is missing from the transcript: add it with
   video-transcribe `scripts/patch.py add --media <clip> --at START-END --text "…"`, then
   use the new segment id in `say`. Don't hand-edit transcript.json.
+
+## Voices and levels
+- **A passer-by's voice.** When a stranger films the vlogger (a summit photo, a group
+  shot), their voice is next to the mic and much louder than the vlogger's. Never hide it
+  by muting the whole clip: a silent clip in a talking film feels broken. Run
+  `uv run scripts/levels.py <clip>`: it marks the near-mic runs `LOUD` and prints clean
+  ranges of ≥ 1 s. Its times are seconds into the clip; cut.json `in`/`out` count from the
+  shot's start, so subtract the shot's start. If no clean range is long enough, drop the
+  clip. Tell the user which clips you trimmed or dropped, and why.
+- **A clip too quiet to judge.** Raise `gain_db` on the item in cut.json (a speech item,
+  or a picture item with `audio: "voice"`): about the gap to the rest of the talking, e.g.
+  +14 dB for a −46 dBFS voice, so the user can judge it in the rough cut. The gain
+  carries into audio-master's mix (its compression evens out what is left); check that
+  clip again in the preview.
 
 ## Each round
 1. Edit cut.json, `uv run scripts/build.py` (read its warnings).

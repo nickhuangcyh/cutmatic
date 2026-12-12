@@ -17,18 +17,29 @@ user wants the explanations): the spoken track is the spine; pictures serve it.
    across stops keep chronological order (a hike is a journey).
 
 ## Pictures
-- **Cover long talking shots with B-roll** — after 6–8 s of a static selfie, lay 2–4 s
-  of what they talk about (`broll` on the speech item). Talking about the sign → show
-  the sign. Talking about the trail being wet → show the wet steps. Search the catalog
-  descriptions for the subject.
+- **Lay B-roll over talking as much as the footage allows** — viewers want to see the
+  place, not only the face. After 6–8 s of a static selfie, lay 2–4 s of what they talk
+  about (`broll` on the speech item), and keep doing it through long explanations.
+  Match the words: talking about the sign → show the sign; the trail being wet → the wet
+  steps. Search the catalog descriptions for the subject. With nothing that matches, a
+  shot from the same stretch of trail beats a long selfie.
 - **Breathers between stops:** 2–4 picture items (highlight ≥ 0.5, steady, varied shot
   types: establishing → medium → detail) with ambience, to mark the move to a new place.
   A transition (`xfade`) fits the start of a new day or big place change; elsewhere cut.
 - **Show what the line points at.** When a sentence points at something ("大家有看到嗎",
   "就是這個", "看到公路了") and the shot's description says the camera pans or turns
   to it, add `hold` (2–4 s) so the cut doesn't fall before the payoff.
+- **Let a camera move finish.** A tilt up, a pan, the path coming into view: hold the
+  shot until the move comes to rest (longer `len`, or `out` after it), never cut in the
+  middle of it.
+- **Small everyday moments** (eating a salt candy, drinking, tying a shoe): keep the
+  start and the finished moment (the candy goes in, the smile after), not the chewing
+  or sucking in between — two short pieces, or one with a jump cut.
 - **Arrival moments** (summit marker, a view opening up) deserve a beat of their own
   before the talking resumes.
+- **A stranger's voice next to the mic** (someone filming the vlogger at a summit):
+  don't mute the clip; use the part where they are silent (revisions.md, "Voices and
+  levels").
 - Avoid two near-identical shots back to back; avoid repeating a shot (the teaser is
   the exception).
 
@@ -37,4 +48,9 @@ user wants the explanations): the spoken track is the spine; pictures serve it.
 - Picture breathers: 2–4 s per shot, a stop's breather ≤ 15 s.
 - Open with a ~10 s teaser of the best moments (see cut-format.md, "Teaser"), then the
   first scene, ≤ 1 min. Teaser bites: short reactions and one-liners, not explanations.
+- **Teaser bites end on a complete phrase.** Read build.py's `max_len` warning: if it
+  ends mid-phrase ("好大的牛糞，還有人…"), pick another line that finishes within the
+  limit. Avoid bites and shots with a cough, a bump or wind noise in them.
+- **The ending:** after the goodbye ("下次見") keep 0.5–1 s more (`hold`): a wave or a
+  hand over the lens is a natural last frame.
 - A 10–15 min episode is typically 60–70% talking, the rest pictures.
