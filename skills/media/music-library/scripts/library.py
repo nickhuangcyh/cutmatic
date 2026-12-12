@@ -5,7 +5,7 @@
 """The user's music library: analyse it once, then find and fit tracks for a video.
 
     uv run scripts/library.py scan [DIR]            analyse new/changed files, report gaps
-    uv run scripts/library.py list [--mood calm] [--min-len 120] [--bed] [--json]
+    uv run scripts/library.py list [--mood calm] [--genre country] [--min-len 120] [--bed] [--json]
     uv run scripts/library.py fit TRACK SECONDS [--render out.wav] [--json]
     uv run scripts/library.py place [--dry-run]     (in a footage folder) fit .edit/plan/music.json's blocks
     uv run scripts/library.py credits TRACK …       attribution lines for a video description
@@ -13,7 +13,8 @@
     uv run scripts/library.py use DIR               (in a footage folder) link this project to DIR
 
 The library is any folder of audio files; sub-folder names are the user's mood labels
-(YouTube Audio Library moods, in Chinese or English). Results live in `DIR/.library/`
+(YouTube Audio Library moods, in Chinese or English) or, for any other name, genres
+(`Country/`, `鄉村/`, `Lo-Fi/`); nested folders give both. Results live in `DIR/.library/`
 (`index.json` + one `tracks/<id>.json` per track), shared by every project. A project
 finds its library through `.edit/project.json` → `music.library`.
 """
@@ -51,6 +52,14 @@ MOODS = {
     "angry": ("angry", "憤怒"),
 }
 SFX_DIRS = {"音效", "sfx", "sound effects", "soundeffects", "effects"}
+# Folder names that are neither a mood nor a genre (music-generate's output folder).
+NOT_GENRES = SFX_DIRS | {"ai 生成", "ai generated", "generated"}
+# Any other folder name is a genre, lowercase; a few common names map to one spelling.
+GENRES = {
+    "鄉村": "country", "鄉村音樂": "country",
+    "lofi": "lo-fi", "lo fi": "lo-fi", "lo-fi": "lo-fi",
+    "民謠": "folk", "爵士": "jazz", "原聲": "acoustic", "木吉他": "acoustic",
+}
 # What a vlog usually needs (vlog-director's music blocks): the scan reports shortfalls.
 WANTED = {"calm": 8, "inspirational": 4, "bright": 3, "happy": 5, "dramatic": 3, "funky": 2}
 # Artists whose YouTube Audio Library tracks are Creative Commons Attribution.
@@ -164,6 +173,13 @@ def mood_of(folder: str) -> str | None:
     return None
 
 
+def genre_of(folder: str) -> str | None:
+    f = re.sub(r"\s+", " ", folder.strip().lower())
+    if not f or mood_of(f) or f in NOT_GENRES:
+        return None
+    return GENRES.get(f, f)
+
+
 def attribution_for(path: Path, artist: str, title: str) -> dict:
     side = path.with_suffix(".txt")
     if side.exists():
@@ -207,7 +223,7 @@ def scan(lib: Path, quiet: bool = False) -> dict:
         rel = f.relative_to(lib)
         folders = list(rel.parts[:-1])
         h = sha1(f)
-        if h in by_hash:                    # the same file in two mood folders: one track, both moods
+        if h in by_hash:                    # the same file in two folders: one track, both labels
             t = by_hash[h]
             t["files"].append(str(rel))
             t["folders"] = sorted(set(t["folders"]) | set(folders))
@@ -250,6 +266,7 @@ def scan(lib: Path, quiet: bool = False) -> dict:
             t["id"] = tid
             taken.add(tid)
         t["moods"] = sorted({m for x in t["folders"] for m in [mood_of(x)] if m})
+        t["genres"] = sorted({g for x in t["folders"] for g in [genre_of(x)] if g})
     tracks = sorted(by_hash.values(), key=lambda t: t["id"])
     for t in tracks:
         detail = t.pop("_detail", None)
@@ -273,8 +290,14 @@ def gaps(tracks: list[dict]) -> list[str]:
     short = [t for t in music if t["duration"] < 120]
     stretchy = [t for t in short if t.get("loops")]
     dup = [t for t in tracks if len(t["files"]) > 1]
-    unl = [t for t in music if not t["moods"]]
+    unl = [t for t in music if not t["moods"] and not t.get("genres")]
+    genres: dict[str, int] = {}
+    for t in music:
+        for g in t.get("genres", []):
+            genres[g] = genres.get(g, 0) + 1
     out.append("  moods: " + ", ".join(f"{m} {counts[m]}" for m in MOODS if counts[m]))
+    if genres:
+        out.append("  genres: " + ", ".join(f"{g} {n}" for g, n in sorted(genres.items())))
     for m, want in WANTED.items():
         if counts[m] < want:
             out.append(f"  fewer {m} tracks than a vlog usually needs: {counts[m]} of {want}")
@@ -299,28 +322,41 @@ def fmt_len(s: float) -> str:
     return f"{int(s // 60)}:{int(round(s % 60)):02d}"
 
 
-def listing(lib: Path, mood: str | None, min_len: float, bed: bool, as_json: bool) -> int:
+def labels(t: dict) -> str:
+    """The moods/genres column: moods, then genres after a slash; `mood ?` when no mood folder."""
+    moods = ",".join(t["moods"]) or "mood ?"
+    return moods + ("/" + ",".join(t["genres"]) if t.get("genres") else "")
+
+
+def listing(lib: Path, mood: str | None, min_len: float, bed: bool, as_json: bool,
+            genre: str | None = None) -> int:
     idx = load_index(lib)
     if not idx["tracks"]:
         raise SystemExit("The library has not been scanned yet — run: library.py scan")
-    rows = [t for t in idx["tracks"] if t.get("kind") == "music"]
+    rows = [dict(t, genres=t.get("genres", [])) for t in idx["tracks"] if t.get("kind") == "music"]
+    if genre:
+        g = genre_of(genre) or genre.strip().lower()
+        rows = [t for t in rows if g in t["genres"]]
     if mood:
         key = mood_of(mood) or mood.lower()
-        rows = [t for t in rows if key in t["moods"]]
+        # tracks with no mood folder may fit too: listed after the real matches
+        rows = [t for t in rows if key in t["moods"]] + [t for t in rows if not t["moods"]]
     rows = [t for t in rows if t["duration"] >= min_len]
     if bed:
-        rows.sort(key=lambda t: -(t.get("talk_bed") or 0))
+        rows.sort(key=lambda t: (mood is not None and not t["moods"], -(t.get("talk_bed") or 0)))
     if as_json:
         print(json.dumps(rows, ensure_ascii=False, indent=1))
         return 0
-    print(f"{'id':38} {'moods':22} {'len':>5} {'bpm':>5} {'LUFS':>6} {'dyn':>5} {'bed':>4} {'end':6} "
+    print(f"{'id':38} {'moods/genres':24} {'len':>5} {'bpm':>5} {'LUFS':>6} {'dyn':>5} {'bed':>4} {'end':6} "
           f"{'loops':>5}  credit")
     for t in rows:
-        print(f"{t['id'][:38]:38} {','.join(t['moods'])[:22]:22} {fmt_len(t['duration']):>5} "
+        print(f"{t['id'][:38]:38} {labels(t)[:24]:24} {fmt_len(t['duration']):>5} "
               f"{t.get('bpm') or 0:5.0f} {t.get('loudness_lufs') or 0:6.1f} {t.get('dynamics_db') or 0:5.1f} "
               f"{t.get('talk_bed') or 0:4.2f} {(t.get('ending') or {}).get('kind', ''):6} {t.get('loops') or 0:5}  "
               f"{'yes' if t['attribution']['required'] else ''}")
     print("bed: 0–1, how well it sits under talking · dyn: loudness range in dB · end: ending/fade/cut")
+    if any(not t["moods"] for t in rows):
+        print("mood ? = no mood folder: listen before picking")
     return 0
 
 
@@ -529,7 +565,8 @@ def main() -> int:
     s.add_argument("dir", nargs="?")
     s = sub.add_parser("list")
     s.add_argument("--library")
-    s.add_argument("--mood")
+    s.add_argument("--mood", help="also lists tracks with no mood folder (mood ?), after the real matches")
+    s.add_argument("--genre", help="a genre folder, e.g. country")
     s.add_argument("--min-len", type=float, default=0)
     s.add_argument("--bed", action="store_true", help="sort by how well a track sits under talking")
     s.add_argument("--json", action="store_true")
@@ -563,7 +600,7 @@ def main() -> int:
         return use(library_dir(a.dir))
     lib = library_dir(a.library)
     if a.cmd == "list":
-        return listing(lib, a.mood, a.min_len, a.bed, a.json)
+        return listing(lib, a.mood, a.min_len, a.bed, a.json, a.genre)
     if a.cmd == "fit":
         return fit_track(lib, a.track, a.seconds, a.render, a.json, a.last)
     if a.cmd == "place":

@@ -34,7 +34,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Every copy of this exact file (one per mood folder)."
+            "description": "Every copy of this exact file (one per folder)."
           },
           "sha1": {
             "type": "string"
@@ -74,6 +74,13 @@
               ]
             },
             "description": "The user's labels, from the mood folders."
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Genres from the other folder names, lowercase (e.g. country, lo-fi, folk)."
           },
           "duration": {
             "type": "number"

@@ -176,6 +176,63 @@ def test_scan_moods_duplicates_attribution_and_reuse(tmp_path):
     assert p["length"] == 70 and p["clean"] and (tmp_path / "f.wav").exists()
 
 
+def test_folder_names_give_moods_and_genres():
+    assert library.genre_of("Country") == "country" and library.genre_of("鄉村") == "country"
+    assert library.genre_of("LoFi") == "lo-fi" and library.genre_of("lo fi") == "lo-fi"
+    assert library.genre_of("民謠") == "folk" and library.genre_of("爵士") == "jazz"
+    assert library.genre_of("Acoustic") == "acoustic"
+    for not_genre in ("Calm", "放鬆", "音效", "AI 生成"):
+        assert library.genre_of(not_genre) is None
+
+
+def test_genres_are_valid_in_the_schema():
+    from editkit.schemas import SchemaError, validate
+    track = {"id": "a", "file": "Country/a.wav", "sha1": "x", "kind": "music", "duration": 60.0,
+             "moods": [], "genres": ["country"], "attribution": {"required": False}}
+    validate({"version": 1, "tracks": [track]}, "music-library")
+    with pytest.raises(SchemaError):
+        validate({"version": 1, "tracks": [dict(track, genres="country")]}, "music-library")
+
+
+@needs_ffmpeg
+def test_scan_and_list_genre_folders(tmp_path):
+    lib = tmp_path / "music library"
+    y = song()[: SR * 20]
+    _write_wav(lib / "Calm" / "A - Still Lake.wav", y)
+    _write_wav(lib / "Country" / "B - Dirt Road.wav", np.roll(y, 100))
+    _write_wav(lib / "鄉村" / "Calm" / "C - Porch.wav", np.roll(y, 200))          # genre/mood
+    _write_wav(lib / "Happy" / "Lo-Fi" / "D - Beats.wav", np.roll(y, 300))        # mood/genre
+    _write_wav(lib / "Country" / "E - Twice.wav", np.roll(y, 400))
+    _write_wav(lib / "Happy" / "E - Twice.wav", np.roll(y, 400))                  # same file: merged
+    _write_wav(lib / "F - Loose.wav", np.roll(y, 500))                            # no folder at all
+    r = _cli("scan", str(lib), cwd=tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    by = {t["id"]: t for t in json.loads((lib / ".library" / "index.json").read_text("utf-8"))["tracks"]}
+    assert by["b-dirt-road"]["genres"] == ["country"] and by["b-dirt-road"]["moods"] == []
+    assert by["c-porch"]["genres"] == ["country"] and by["c-porch"]["moods"] == ["calm"]
+    assert by["d-beats"]["genres"] == ["lo-fi"] and by["d-beats"]["moods"] == ["happy"]
+    assert by["e-twice"]["genres"] == ["country"] and by["e-twice"]["moods"] == ["happy"]
+    assert by["a-still-lake"]["genres"] == []
+    assert "genres: country 3, lo-fi 1" in r.stdout
+    warn = next(x for x in r.stdout.splitlines() if "no mood folder" in x)
+    assert "f-loose" in warn and "b-dirt-road" not in warn
+
+    r = _cli("list", "--genre", "鄉村", "--library", str(lib), cwd=tmp_path)
+    ids = [x.split()[0] for x in r.stdout.splitlines()[1:] if x.startswith(("a-", "b-", "c-", "d-", "e-", "f-"))]
+    assert sorted(ids) == ["b-dirt-road", "c-porch", "e-twice"]
+    r = _cli("list", "--mood", "calm", "--library", str(lib), cwd=tmp_path)
+    rows = [x for x in r.stdout.splitlines() if x[:2] in ("a-", "b-", "c-", "d-", "e-", "f-")]
+    assert [x.split()[0] for x in rows] == ["a-still-lake", "c-porch", "b-dirt-road", "f-loose"]
+    assert "mood ?/country" in rows[2] and "calm/country" in rows[1]
+    assert "mood ? = no mood folder: listen before picking" in r.stdout
+    r = _cli("list", "--mood", "calm", "--bed", "--json", "--library", str(lib), cwd=tmp_path)
+    got = json.loads(r.stdout)
+    assert [t["moods"] != [] for t in got] == [True, True, False, False]
+    assert all("genres" in t for t in got)
+    r = _cli("list", "--mood", "happy", "--genre", "country", "--library", str(lib), cwd=tmp_path)
+    assert "e-twice" in r.stdout and "b-dirt-road" in r.stdout and "a-still-lake" not in r.stdout
+
+
 # ------------------------------------------------------------------ place: a video's music blocks
 
 place = pytest.importorskip("place")

@@ -7,7 +7,9 @@ compatibility: Needs uv and ffmpeg. Python deps (librosa, numpy) install on firs
 # music-library
 
 The user's music folder is the library; its sub-folders are their mood labels (YouTube
-Audio Library moods — 放鬆 振奮 輕快 歡樂 戲劇性 放克 …, or the English names). Nothing is
+Audio Library moods — 放鬆 振奮 輕快 歡樂 戲劇性 放克 …, or the English names). Any other
+folder name is a **genre** (`Country/` or `鄉村/` → `country`, `Lo-Fi/` → `lo-fi`, 民謠 →
+`folk`, 爵士 → `jazz`); nested folders (`Country/Calm/` or `Calm/Country/`) give both. Nothing is
 moved or renamed. Analysis results go to `<library>/.library/` and are reused until a file
 changes. A footage folder points to its library with `.edit/project.json` → `music.library`.
 
@@ -17,15 +19,17 @@ changes. A footage folder points to its library with `.edit/project.json` → `m
    `uv run scripts/library.py scan "<music folder>"` — about 5 s per new track, instant for
    known ones. It prints the mood counts and what's missing against what a vlog usually
    needs (calm 8, inspirational 4, bright 3, happy 5, dramatic 3, funky 2), duplicates (the
-   same file in two mood folders is one track with both moods), tracks without a mood
-   folder, and tracks that need attribution. Tell the user the gaps in plain words; they
+   same file in two folders is one track with both labels), genre counts (`genres: country 6`),
+   tracks with neither a mood nor a genre folder, and tracks that need attribution. Tell the user the gaps in plain words; they
    decide whether to download more.
 
 2. **Link a project**: in the footage folder, `uv run scripts/library.py use "<music folder>"`.
    After that the other commands find the library without `--library`.
 
-3. **Find tracks**: `uv run scripts/library.py list [--mood 放鬆] [--min-len 120] [--bed]`.
-   Columns: length, bpm, loudness (LUFS), `dyn` (loudness range in dB — low is steady),
+3. **Find tracks**: `uv run scripts/library.py list [--mood 放鬆] [--genre country] [--min-len 120] [--bed]`.
+   `--mood` also lists tracks with no mood folder (a genre folder only), marked `mood ?`
+   after the real matches: their mood is unknown, so listen before picking one.
+   Columns: moods/genres, length, bpm, loudness (LUFS), `dyn` (loudness range in dB — low is steady),
    `bed` (0–1: how well it sits under talking — steady, little energy in the voice band, not
    busy), ending kind, number of clean loop points, whether it needs a credit. `--json`
    gives everything. For a block with talking prefer `bed` ≥ 0.6; montages and the teaser
@@ -75,7 +79,7 @@ bars and still ends on its own ending.
 
 - `<library>/.library/index.json` — one entry per track (schema
   `references/schemas/music-library.schema.json`): id (slug of artist + title, stable),
-  file(s), moods, duration, bpm, steady_tempo, loudness, dynamics, talk_bed, ending, section
+  file(s), moods, genres, duration, bpm, steady_tempo, loudness, dynamics, talk_bed, ending, section
   letters (`ABAB…`, repeats share a letter), loop count, attribution.
 - `.edit/music/` (in a footage folder) — the fitted block files, `placement.json` (what
   was fitted from what, for reuse) and `credits.txt`.

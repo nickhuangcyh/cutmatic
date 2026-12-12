@@ -109,11 +109,17 @@ Only after the captions are locked: block lengths are final then, and the fit is
    block> [--bed]` and add `"track": "<id>"` (and a short `why`). Blocks with talking need
    a track that sits under a voice (`bed` ≥ 0.6); the teaser and montages can be punchy.
    Never the same track twice. A track much shorter than its block is looped many times —
-   prefer one that is at least ~60% of the block.
-   **Nothing fits a block** (wrong mood, too short, too busy under talking)? Propose
-   **music-generate** for it: say which block, what the library offered, and the prompt
-   you would use; generate only with the user's OK, then pick the best take as its
-   SKILL.md says.
+   prefer one that is at least ~60% of the block. If the user or channel prefers a genre
+   (country for a hike), also `list --genre <genre>`; `--mood` lists genre-only tracks as
+   `mood ?` after the real matches.
+   You pick from analysis numbers, not by ear: say so, and let the user's ears decide.
+   **Nothing fits a block** (wrong mood, too short, too busy under talking)? First give the
+   user a concrete download list — the user can find better tracks than generation makes:
+   per block, the mood or genre, minimum length, tempo range, whether it sits under a
+   voice, and the instruments (e.g. "M3: calm or country, ≥ 2:30, 80–100 bpm, under
+   talking, acoustic guitar, no vocals"). Rescan when they add tracks. Only then propose
+   **music-generate**: say which block, what the library offered, and the prompt you would
+   use; generate only with the user's OK, then pick the best take as its SKILL.md says.
 4. `library.py place` — fits each track to its block (whole bars, its own ending on the
    block's last frame), renders `.edit/music/<block>-<track>.wav`, writes `timeline.music`
    and `.edit/music/credits.txt`. Blocks reported **NOT clean** get another track or the
