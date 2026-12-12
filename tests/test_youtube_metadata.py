@@ -266,3 +266,58 @@ def test_director_status_shows_the_metadata(ws, tmp_path):
     assert "approved" in line22()
     W(ws.music_dir / "credits.txt", "Another Song\n")
     assert "stale" in line22()
+
+
+def test_engage_rules():
+    import engage
+    cues = [{"id": "k0001", "start": 50.0, "end": 52.0, "text": "七星山是火山 所以叫七星山"}]
+    q = {"question": "為什麼叫七星山？", "options": ["七個山頭", "七顆星", "七條路"], "answer": "七個山頭",
+         "at": "0:51", "keywords": ["七星山"]}
+    good = {"pinned_comment": "你爬過七星山嗎？🤔", "poll": {},
+            "quiz": [q, {**q, "at": 50, "options": ["七顆星", "七個山頭", "七條路"]}]}
+    assert engage.check(good, 75.0, cues) == ([], [])
+    assert engage.parse_at("1:02:03") == 3723 and engage.parse_at("9:56") == 596 and engage.parse_at("x") is None
+
+    def errs(**kw):
+        return " | ".join(engage.check({**good, **kw}, 75.0, cues)[0])
+    assert "end it with a question" in errs(pinned_comment="記得訂閱")
+    assert "empty" in errs(pinned_comment="")
+    assert "1 question(s)" in errs(quiz=[q])
+    assert "4 question(s)" in errs(quiz=[q] * 4)
+    assert "exactly 3 options" in errs(quiz=[q, {**q, "options": ["a", "b"]}])
+    assert "the same" in errs(quiz=[q, {**q, "options": ["a", "a", "b"], "answer": "b"}])
+    assert "exactly one of the options" in errs(quiz=[q, {**q, "answer": "八個山頭"}])
+    assert "outside the film" in errs(quiz=[q, {**q, "at": "1:30"}])
+    assert "missing or unreadable" in errs(quiz=[q, {**q, "at": ""}])
+    assert "poll: 1 option(s)" in errs(poll={"question": "下次去哪？", "options": ["大屯山"]})
+    assert "poll: 5 option(s)" in errs(poll={"question": "下次去哪？", "options": list("abcde")})
+    assert errs(poll={"question": "下次去哪？", "options": ["大屯山", "觀音山"]}) == ""
+    _, warns = engage.check({**good, "quiz": [q, {**q, "at": "0:20"}]}, 75.0, cues)
+    assert "said at 0:50" in warns[0]
+    _, warns = engage.check({**good, "quiz": [q, {**q, "keywords": []}]}, 75.0, cues)
+    assert "no keywords" in warns[0] and "every answer is option A" in warns[1]
+
+
+def test_engage_prepare_and_check(ws):
+    r = run(ws, "engage", "check")
+    assert r.returncode == 1 and "engage prepare" in r.stdout
+    r = run(ws, "engage", "prepare")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "1:15" in r.stdout and "出發：小油坑" in r.stdout
+    p = ws.publish_dir / "engage.json"
+    e = json.loads(p.read_text())
+    assert len(e["quiz"]) == 3 and e["quiz"][0]["options"] == ["", "", ""]
+    r = run(ws, "engage", "check")
+    assert r.returncode == 1 and "pinned_comment" in r.stdout and "0 question(s)" in r.stdout
+    q = {"question": "從哪裡出發？", "options": ["小油坑", "冷水坑", "擎天崗"], "answer": "小油坑", "at": "0:08",
+         "keywords": ["小油坑"], "explain": "從小油坑出發"}
+    e.update({"pinned_comment": "你最喜歡哪一段？", "quiz": [q, {**q, "question": "爬哪座山？", "options": ["七星山", "大屯山", "觀音山"],
+                                                           "answer": "七星山", "at": "0:02", "keywords": ["七星山"]}],
+              "poll": {"question": "下一集想看？", "options": ["大屯山", "觀音山"]}})
+    W(p, e)
+    r = run(ws, "engage", "check")
+    assert r.returncode == 0, r.stdout
+    md = (ws.publish_dir / "engage.md").read_text()
+    assert "Q1. 從哪裡出發？" in md and "  B. 冷水坑" in md and "Q1: A. 小油坑 — 從小油坑出發 (0:08)" in md
+    assert "Thursday or Friday" in md and "paste these" in md and "- 觀音山" in md
+    assert json.loads(p.read_text())["checked"]["errors"] == 0

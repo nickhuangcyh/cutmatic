@@ -174,3 +174,62 @@ def test_director_status_shows_the_languages(ws):
     W(ws.localize_dir / "localize.json", rec)
     r = subprocess.run([sys.executable, str(status), "--root", str(ws.root)], capture_output=True, text=True)
     assert "24. other languages (video-localize, optional): en done, ja being translated" in r.stdout, r.stdout
+
+
+def test_simplified_fixes():
+    assert L.is_simplified("zh-Hans") and L.is_simplified("zh-CN") and L.is_simplified("zh-SG")
+    assert not L.is_simplified("zh-TW") and not L.is_simplified("en")
+    assert L.hans_fix("记得按赞订阅") == "记得点赞订阅" and L.hans_fix("帮我按个赞") == "帮我点个赞"
+    assert L.hans_fix("路边有自动贩卖机") == "路边有自动售货机" and L.hans_fix("有贩卖机") == "有自动售货机"
+    assert L.hans_fix("纪录一下") == "记录一下"
+    assert L.hans_fix("这部纪录片打破纪录") == "这部纪录片打破纪录"                    # documentary, a record: right as is
+    assert L.hans_fix("看影片") == "看视频"
+    assert L.count("往冷水坑1.6K的方向走", "zh-Hans") == 10                       # like video-captions: ASCII ½
+
+
+def test_simplified_prefill_keeps_edits(ws):
+    pytest.importorskip("opencc")
+    cues = json.loads((ws.captions_dir / "cues.json").read_text())
+    cues["cues"].append({"id": "k0006", "start": 40.0, "end": 42.0, "text": "這邊有販賣機 記得按讚", "words": ["w6"]})
+    W(ws.captions_dir / "cues.json", cues)
+    m = json.loads(ws.metadata.read_text())
+    m.update({"tags": ["台灣登山"], "hashtags": ["#台灣登山"]})
+    W(ws.metadata, m)
+    r = run(ws, "prepare", "zh-Hans")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "6 prefilled by OpenCC" in r.stdout
+    p = ws.localize_dir / "zh-Hans" / "review.md"
+    review = p.read_text()
+    assert re.search(r"^k0001 00:01\.0 auto \| 今天我們要去爬七星山 \| 今天我们要去爬七星山$", review, re.M)
+    assert "| 这边有自动售货机 记得点赞" in review
+    text = json.loads((ws.localize_dir / "zh-Hans" / "text.json").read_text())
+    assert text["title"] == "七星山小油坑登山" and text["hook"] == "台北最高峰其实很好爬"
+    assert text["chapters"] == {"S01": "出发", "S02": "登顶"} and text["tags"] == ["台湾登山"]
+    assert text["thumbnails"]["T1"] == {"text": "一小时[登顶]", "subtext": "台北最高峰"}
+    assert "title" in text["prefilled"] and "chapters.S02" in text["prefilled"]
+    # the agent reads and edits some lines; prepare again keeps them and their marks
+    p.write_text(review.replace("k0001 00:01.0 auto | 今天我們要去爬七星山 | 今天我们要去爬七星山",
+                                "k0001 00:01.0 | 今天我們要去爬七星山 | 今天我们去爬七星山"))
+    text.update({"title": "台北最高峰七星山", "prefilled": []})
+    (ws.localize_dir / "zh-Hans" / "text.json").write_text(json.dumps(text, ensure_ascii=False))
+    r = run(ws, "prepare", "zh-Hans")
+    assert "0 of 6 captions to translate (6 kept from before)" in r.stdout and "prefilled" not in r.stdout
+    review = p.read_text()
+    assert "k0001 00:01.0 | 今天我們要去爬七星山 | 今天我们去爬七星山" in review
+    assert L.parse_auto(review) == {"k0002", "k0003", "k0004", "k0005", "k0006"}
+    text = json.loads((ws.localize_dir / "zh-Hans" / "text.json").read_text())
+    assert text["title"] == "台北最高峰七星山" and "prefilled" not in text
+    # apply runs every check and reminds of the unread lines
+    r = run(ws, "apply", "zh-Hans")
+    assert "5 caption(s) still marked `auto`" in r.stdout
+
+
+def test_notes_are_kept_and_printed(ws):
+    run(ws, "prepare", "en")
+    tj = ws.localize_dir / "en" / "text.json"
+    text = json.loads(tj.read_text())
+    assert text["notes"] == ""
+    text["notes"] = "k0002: the user said to keep the spoken order"
+    tj.write_text(json.dumps(text, ensure_ascii=False))
+    run(ws, "prepare", "en")
+    assert json.loads(tj.read_text())["notes"].startswith("k0002")

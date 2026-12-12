@@ -21,9 +21,10 @@ be recommended this video. Recommend from evidence, best first, 1–3 languages.
 | Practical how-to (transport, route, cost) | English | Japanese |
 | Story or personal vlog with lots of talk | English only, if any: it is the most work per viewer | — |
 
-- **Simplified Chinese (zh-Hans)** reaches readers in Malaysia and Singapore, and viewers
-  in mainland China via VPN. It is cheap to make: convert the text, then adapt the vocabulary
-  (影片→视频, 捷運→地铁, 計程車→出租车). It is not a new audience for search in Taiwan.
+- **Simplified Chinese (zh-Hans)** reaches Chinese readers in Malaysia and Singapore, and
+  viewers in mainland China via VPN. It is cheap to make: `prepare` converts the text with
+  OpenCC, then you adapt the vocabulary (捷運→地铁 where it isn't a name). It is not a new
+  audience for search in Taiwan.
 - English captions also help viewers watching with the sound off. Auto-translated
   captions build on them, so other languages improve too.
 

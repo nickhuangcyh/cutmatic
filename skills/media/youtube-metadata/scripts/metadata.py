@@ -14,6 +14,8 @@
     uv run scripts/metadata.py draft                       start .edit/publish/metadata.json from the channel
     uv run scripts/metadata.py check                       compose + check; writes metadata.md, description.txt
     uv run scripts/metadata.py approve                     record the user's OK (youtube-publish needs it)
+    uv run scripts/metadata.py engage prepare|check        pinned comment, quiz and poll (optional):
+                                                           .edit/publish/engage.json → engage.md
 
 All take `--root DIR` (the footage folder; default: here). The agent writes the words in
 metadata.json; `check` composes the description (hook, body, chapters with exact times,
@@ -30,6 +32,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
+import engage  # noqa: E402
 import meta as M  # noqa: E402
 from editkit import channel, digest, publish, schemas, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
@@ -362,13 +365,16 @@ def main() -> int:
     s.add_argument("--force", action="store_true")
     sub.add_parser("check")
     sub.add_parser("approve")
+    s = sub.add_parser("engage")
+    s.add_argument("action", choices=["prepare", "check"])
     a = ap.parse_args()
     ws = Workspace(a.root) if a.root else Workspace()
     if a.cmd == "channel" and a.action == "use" and not a.dir:
         ap.error("channel use needs the folder")
     try:
         return {"channel": cmd_channel, "digest": cmd_digest, "chapters": cmd_chapters, "draft": cmd_draft,
-                "check": cmd_check, "approve": cmd_approve}[a.cmd](ws, a)
+                "check": cmd_check, "approve": cmd_approve,
+                "engage": lambda ws, a: engage.cmd(ws, a.action)}[a.cmd](ws, a)
     except (channel.ChannelError, FileNotFoundError) as e:
         print(e)
         return 1
