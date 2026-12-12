@@ -10,14 +10,19 @@ punctuation. Music comes later (Phase 2) — cut with a steady rhythm in mind no
    the standout shot.
 2. Pick by highlight first, then variety of shot type and subject. Prefer steady shots;
    use video-quality's best range (build.py does by default).
-3. Shot lengths 2–4 s (establishing up to 5 s, details 1.5–2.5 s). Pans and walks need
-   their movement to finish — give them 3–5 s.
+3. Shot lengths 2–4 s (establishing up to 5 s, details 1.5–2.5 s). Pans, tilts and walks
+   need their movement to finish — give them 3–5 s and cut when the camera comes to rest
+   (the view opened, the path in sight), not in the middle of the move.
 4. Speech: only the lines that carry meaning or emotion (an arrival, a reaction, a short
-   explanation of a place) as speech items; 2–4 per scene at most.
+   explanation of a place) as speech items; 2–4 per scene at most. Lay matching B-roll
+   over them too, as much as the footage allows.
+5. Small everyday moments (a snack, a drink): the start and the finished moment only.
 
 ## Teaser
 Open with ~10 s of the strongest images (and one or two short reactions with `max_len`),
 cut fast — 1–2 s each — before the first establishing shot. See cut-format.md, "Teaser".
+A reaction must end on a complete phrase (read build's `max_len` warning) and be free of
+coughs and bumps. After the goodbye at the end, keep 0.5–1 s more (`hold`).
 
 ## Rhythm and transitions
 - Cut on movement or at the end of a gesture; vary lengths so it doesn't feel mechanical.

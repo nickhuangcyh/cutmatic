@@ -13,7 +13,9 @@ usable footage is talking); scenery is laid over your talking and used between s
 **Feel:** <one line: pace, mood, who it's for>
 
 ## Story
-1. **S01 開場：選舉日的大縱走 (0:00–0:50)** — hook: <the line or moment that opens>;
+0. **S00 精彩預告 (0:00–0:12)** — <the moments>; ends on the title card
+   「能順利登上台北第一高峰嗎？」.
+1. **S01 開場：選舉日的大縱走 (0:12–0:50)** — hook: <the line or moment that opens>;
    then where we are going. Uses: G01 opening selfie, best take of the route line.
 2. **S02 二子坪 (0:50–2:10)** — <what happens, which highlight carries it>.
 ...
@@ -42,6 +44,12 @@ Guidelines:
   the most striking view), so viewers know why to watch to the end. Then the real
   opening. List it as scene S00 with the moments you chose; the user can ask for a
   plain opening instead (project.json `teaser: false`).
+- **Question title card:** after the teaser, a dark card with the film's central
+  question, ≤ 14 CJK characters ("能順利登上台北第一高峰嗎？"). Write it into S00 as the
+  last moment, so the user can change the words; leave it out if they don't want it
+  (on by default when the channel pref `edit.teaser_title_card.enabled` is true).
+- **End info card (optional):** offer a 10–12 s still with the trip's facts (distance,
+  climb, time) after the goodbye, on an upbeat track — a music block of its own.
 - **Every scene has a job** (purpose). A scene without a job is a candidate to cut.
 - **Name the material** by group and moment, not by ids — ids go in cut.json.
 - **Strategy:** state the choice and the number behind it, so the user can overrule it.

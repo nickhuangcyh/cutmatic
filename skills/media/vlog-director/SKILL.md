@@ -64,6 +64,13 @@ Don't read the raw analysis JSON.
 - **Length:** use the user's target (project.json `target_duration`) or propose one.
 - **Teaser:** open with ~10 s of the best moments (scene S00) unless project.json says
   `teaser: false` — viewers stay when they know what's coming.
+- **Question title card:** right after the teaser, propose a dark title card with the
+  film's central question, ≤ 14 CJK characters ("能順利登上台北第一高峰嗎？"). On by
+  default when the channel pref `edit.teaser_title_card.enabled` is true. It is rendered
+  with video-motion-graphics `graphics.py asset title-01 --template title --text "…"` and
+  cut in as `{"asset": "title-01"}` (cut-format.md, "Asset item").
+- **End info card (optional):** a 10–12 s still with the hike's facts (distance, climb,
+  time) after the goodbye, on an upbeat track of its own — its own music block.
 - **Music blocks:** neighbouring scenes grouped into blocks of 2–3 min, each with a mood;
   the teaser is its own block (outline-template.md, "Music blocks").
 - Write `.edit/plan/outline.md` following `references/outline-template.md` and show it.
@@ -166,7 +173,11 @@ Only after the captions are locked. Read video-motion-graphics' SKILL.md ("Choos
    "音樂再小聲" or "M3 換一首" go to audio-master options or music.json (then place → mix →
    preview again); "P2 改成…" / "卡片晚一秒出來" go to graphics.json (then
    `graphics.py render` → preview again).
-4. When they approve: **video-render** `--final`, **video-qc** on it, and give them the
+4. **End info card (optional).** If the film has none yet, offer one: a 10–12 s still
+   with the hike's facts after the goodbye, with an upbeat track whose own ending is
+   fitted to whole bars (music-library `fit`; `place` does it for a block). Adding it
+   reopens the picture (an asset item at the end, its own music block), so ask first.
+5. When they approve: **video-render** `--final`, **video-qc** on it, and give them the
    file, `.edit/captions/captions.srt` to upload with it, and `.edit/music/credits.txt`
    for the description.
 
