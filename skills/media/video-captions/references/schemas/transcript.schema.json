@@ -19,7 +19,8 @@
       "type": "string"
     },
     "model": {
-      "type": "string"
+      "type": "string",
+      "description": "Model that produced the kept words (the fallback model if the coverage check re-ran the clip)."
     },
     "prompt": {
       "type": "string",
@@ -30,6 +31,60 @@
       "minimum": 0,
       "maximum": 1,
       "description": "Fraction of the clip that contains speech (from VAD)."
+    },
+    "coverage": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Seconds of detected speech covered by transcribed words ÷ seconds of detected speech (VAD). Null when the clip has no speech."
+    },
+    "fallback": {
+      "type": "object",
+      "description": "Present when low coverage made video-transcribe re-run the clip once with the backend's bigger model.",
+      "properties": {
+        "first_model": {
+          "type": "string"
+        },
+        "first_coverage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "retry_model": {
+          "type": "string"
+        },
+        "retry_coverage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "kept": {
+          "enum": [
+            "first",
+            "retry"
+          ],
+          "description": "Which run's words are in segments (the higher coverage)."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why the retry failed, if it did."
+        }
+      },
+      "required": [
+        "first_model",
+        "first_coverage",
+        "retry_model",
+        "kept"
+      ]
     },
     "segments": {
       "type": "array",
@@ -99,6 +154,10 @@
                 "low_confidence"
               ]
             }
+          },
+          "added_by": {
+            "type": "string",
+            "description": "Set on a line Whisper missed that was added by hand (video-transcribe patch.py, normally \"user-confirmed\"). Kept when the clip is re-transcribed."
           }
         },
         "required": [

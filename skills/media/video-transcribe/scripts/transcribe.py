@@ -13,7 +13,7 @@
 """Transcribe every clip's speech into word-timed text, before any editing happens.
 
     uv run scripts/transcribe.py [--root DIR] [--backend auto|mlx|faster|groq] [--language zh]
-                                 [--media ID ...] [--force]
+                                 [--media ID ...] [--force] [--model NAME] [--no-fallback]
 
 Reads `.edit/media/index.json` (video-ingest) and, if present, `.edit/project.json`
 (brief, language, glossary). Writes `.edit/analysis/<id>/transcript.json` (schema
@@ -23,6 +23,14 @@ Transcribing the *raw* clips is deliberate: the director needs the words to deci
 what to keep, the full context gives better recognition than cut fragments, and the
 word timings are later mapped onto the final cut (editkit.timemap) — so the cut is
 never re-transcribed.
+
+Coverage check: fast models sometimes skip whole stretches of fast speech without a
+trace. After each clip, the seconds of detected voice (VAD) covered by words are
+compared with all detected voice; a clip under COVERAGE_MIN is re-run once with the
+backend's bigger model and the run with the higher coverage is kept.
+
+Lines added by hand with patch.py (`added_by`) are carried over when a clip is
+re-transcribed.
 """
 
 from __future__ import annotations
@@ -48,6 +56,9 @@ LANG_NAMES = {"chinese": "zh", "mandarin": "zh", "english": "en", "japanese": "j
               "cantonese": "yue", "taiwanese": "zh"}
 TEXTPROC_VERSION = 5  # bump when post-processing changes so cached transcripts are rebuilt
 MIN_VOICED = 0.3   # a segment needs at least this share of detected voice to be kept
+COVERAGE_MIN = 0.70        # below this share of detected voice covered by words, re-run with the bigger model
+FALLBACK_MIN_SPEECH = 2.0  # seconds of voice a clip needs before its coverage is judged
+WORD_GAP = 0.3             # a pause shorter than this between two words still counts as covered
 PROMPT_LEAD = {
     # A punctuated example sentence is the most reliable way to make Whisper punctuate.
     "zh": "大家好，歡迎收看這支影片。今天天氣很好，我們出發吧！",
@@ -119,6 +130,71 @@ def normalise(media_id: str, raw: list[dict], language: str, caption_script: str
     return segs, dropped
 
 
+def word_spans(segs: list[dict], gap: float = WORD_GAP) -> list[list[float]]:
+    """Time covered by words, with pauses shorter than `gap` bridged."""
+    merged: list[list[float]] = []
+    for a, b in sorted([w["start"], w["end"]] for s in segs for w in s["words"]):
+        if merged and a - merged[-1][1] < gap:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    return merged
+
+
+def coverage(segs: list[dict], speech: list[list[float]]) -> float | None:
+    """Seconds of detected voice covered by words ÷ seconds of detected voice (None if no voice)."""
+    total = sum(e - s for s, e in speech)
+    if total <= 0:
+        return None
+    covered = sum(max(0.0, min(b, e) - max(a, s)) for a, b in word_spans(segs) for s, e in speech)
+    return round(min(1.0, covered / total), 3)
+
+
+def needs_fallback(cov: float | None, speech: list[list[float]]) -> bool:
+    """Enough voice to judge, and too little of it turned into words."""
+    return cov is not None and sum(e - s for s, e in speech) >= FALLBACK_MIN_SPEECH and cov < COVERAGE_MIN
+
+
+def bigger_backend(backend):
+    """The same backend with its fallback model, or None if it already runs that model."""
+    big = getattr(backend, "fallback_model", None)
+    if not big or big == backend.model:
+        return None
+    return type(backend)(model=big)
+
+
+def pick(first: dict, retry: dict | None, retry_model: str, error: str | None = None) -> tuple[dict, dict]:
+    """Keep the run with the higher coverage; describe what happened for the transcript JSON."""
+    use_retry = retry is not None and (retry["coverage"] or 0) > (first["coverage"] or 0)
+    info = {"first_model": first["model"], "first_coverage": first["coverage"], "retry_model": retry_model,
+            "retry_coverage": retry["coverage"] if retry else None, "kept": "retry" if use_retry else "first"}
+    if error:
+        info["error"] = error
+    return (retry if use_retry else first), info
+
+
+def run_clip(backend, m: dict, wav: Path, speech: list[list[float]], language: str | None, prompt: str,
+             caption_script: str, terms: list[str]) -> dict:
+    """Transcribe one clip with one backend and measure its coverage."""
+    raw, lang = backend.transcribe(str(wav), language, prompt) if speech else ([], language or "unknown")
+    lang = LANG_NAMES.get(str(lang).lower(), str(lang).lower())
+    segs, dropped = normalise(m["id"], raw, lang, caption_script, speech, terms)
+    return {"model": backend.model, "lang": lang, "segs": segs, "dropped": dropped,
+            "coverage": coverage(segs, speech)}
+
+
+def added_segments(path: Path) -> list[dict]:
+    """Hand-added lines (patch.py) of an existing transcript, to carry over a re-transcription."""
+    if not path.exists():
+        return []
+    return [s for s in read_json(path).get("segments", []) if s.get("added_by")]
+
+
+def merge_added(segs: list[dict], added: list[dict]) -> list[dict]:
+    """Whisper's segments plus the hand-added ones, in time order."""
+    return sorted(segs + added, key=lambda s: (s["start"], s["end"]))
+
+
 def fmt(t: float) -> str:
     m, s = divmod(t, 60)
     return f"{int(m):02d}:{s:04.1f}"
@@ -140,6 +216,8 @@ def main() -> int:
     ap.add_argument("--language", help="spoken language code (zh, en, ja …); default: project.json, else auto-detect")
     ap.add_argument("--media", nargs="*")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--no-fallback", action="store_true",
+                    help="don't re-run low-coverage clips with the backend's bigger model")
     args = ap.parse_args()
 
     ws = Workspace(args.root)
@@ -177,33 +255,90 @@ def main() -> int:
 
     t0, langs = time.time(), {}
     cache = ws.edit / "cache" / "audio"
+    can_retry = not args.no_fallback and bigger_backend(backend) is not None
+    retry = []  # (media, wav, speech, first result): re-run after the first pass, so the big model loads once
     for i, m in enumerate(todo, 1):
         wav = cache / f"{m['id']}.wav"
         try:
             if not wav.exists():
                 extract_audio(ws.root / m["path"], wav)
             speech = vad.speech_intervals(str(wav))
-            raw, lang = backend.transcribe(str(wav), language, prompt) if speech else ([], language or "unknown")
+            res = run_clip(backend, m, wav, speech, language, prompt, caption_script, terms)
         except Exception as e:  # noqa: BLE001 — one bad clip must not stop a 200-clip folder
             print(f"  [{i}/{len(todo)}] {m['id']}: FAILED {e}", file=sys.stderr)
             continue
-        lang = LANG_NAMES.get(str(lang).lower(), str(lang).lower())
-        segs, dropped = normalise(m["id"], raw, lang, caption_script, speech, terms)
-        voiced = sum(e - s for s, e in speech)
-        doc = {"version": 1, "media": m["id"], "language": lang, "backend": backend.name, "model": backend.model,
-               "prompt": prompt, "signature": sig, "source_fingerprint": m.get("fingerprint"),
-               "speech_ratio": round(min(1.0, voiced / m["duration"]) if m["duration"] else 0.0, 3),
-               "speech": speech, "segments": segs, "dropped": dropped}
-        out_dir = ws.analysis(m["id"])
-        write_json(out_dir / "transcript.json", doc, schema="transcript")
-        write_txt(out_dir / "transcript.txt", m["id"], segs)
-        langs[lang] = langs.get(lang, 0) + 1
-        print(f"  [{i}/{len(todo)}] {m['id']}: {len(segs)} segments, lang {lang}"
-              + (f", dropped {len(dropped)} suspected hallucination(s)" if dropped else ""), file=sys.stderr)
+        write_doc(ws, m, res, speech, backend.name, prompt, sig)
+        langs[res["lang"]] = langs.get(res["lang"], 0) + 1
+        low = needs_fallback(res["coverage"], speech)
+        if low:
+            retry.append((m, wav, speech, res))
+        print(f"  [{i}/{len(todo)}] {m['id']}: {len(res['segs'])} segments, lang {res['lang']}"
+              + (f", coverage {res['coverage']:.0%}" if res["coverage"] is not None else "")
+              + ((" (low: will re-run)" if can_retry else " (low)") if low else "")
+              + (f", dropped {len(res['dropped'])} suspected hallucination(s)" if res["dropped"] else ""), file=sys.stderr)
 
+    reran = rerun_low_coverage(ws, retry if can_retry else [], backend, language, prompt, caption_script, terms, sig)
     retakes = flag_retakes_across(ws, media)
     summarise(ws, media, no_audio, time.time() - t0, langs, retakes)
+    if reran:
+        print(f"  coverage check: re-ran {len(reran)} clip(s) with {reran[0][1]['retry_model']}: "
+              + "; ".join(f"{mid} {_pct(f['first_coverage'])} → {_pct(f['retry_coverage'])}"
+                          f" (kept {f['first_model'] if f['kept'] == 'first' else f['retry_model']})"
+                          for mid, f in reran))
+    elif retry:
+        print(f"  low coverage, not re-run ({len(retry)}; words may be missing, listen): "
+              + ", ".join(f"{m['id']} {_pct(r['coverage'])}" for m, _, _, r in retry))
     return 0
+
+
+def _pct(v: float | None) -> str:
+    return "–" if v is None else f"{v:.0%}"
+
+
+def rerun_low_coverage(ws: Workspace, retry: list, backend, language: str | None, prompt: str,
+                       caption_script: str, terms: list[str], sig: str) -> list[tuple[str, dict]]:
+    """Second pass: low-coverage clips once more with the bigger model; keep the better run."""
+    big = bigger_backend(backend) if retry else None
+    if big is None:
+        return []
+    ok, why = big.available()
+    print(f"coverage check: {len(retry)} clip(s) under {COVERAGE_MIN:.0%}, re-running with {big.model}",
+          file=sys.stderr)
+    out = []
+    for m, wav, speech, first in retry:
+        second, error = None, (None if ok else why)
+        if ok:
+            try:
+                second = run_clip(big, m, wav, speech, language, prompt, caption_script, terms)
+            except Exception as e:  # noqa: BLE001 — keep the first run
+                error = str(e)
+        res, info = pick(first, second, big.model, error)
+        write_doc(ws, m, res, speech, backend.name, prompt, sig, fallback=info)
+        print(f"  {m['id']}: coverage {_pct(info['first_coverage'])} → {_pct(info['retry_coverage'])}"
+              + (f" ({error})" if error else ""), file=sys.stderr)
+        out.append((m["id"], info))
+    return out
+
+
+def write_doc(ws: Workspace, m: dict, res: dict, speech: list[list[float]], backend_name: str, prompt: str,
+              sig: str, fallback: dict | None = None) -> None:
+    """Write transcript.json + .txt for one clip, carrying over hand-added lines."""
+    out_dir = ws.analysis(m["id"])
+    added = added_segments(out_dir / "transcript.json")
+    spans = word_spans(res["segs"])
+    for a in added:
+        if vad.overlap(a["start"], a["end"], spans) > 0.5:
+            print(f"  note: added line {a['id']} 「{a['text']}」 now overlaps transcribed words — "
+                  "if it is said twice, remove it with patch.py remove", file=sys.stderr)
+    segs = merge_added(res["segs"], added)
+    voiced = sum(e - s for s, e in speech)
+    doc = {"version": 1, "media": m["id"], "language": res["lang"], "backend": backend_name, "model": res["model"],
+           "prompt": prompt, "signature": sig, "source_fingerprint": m.get("fingerprint"),
+           "speech_ratio": round(min(1.0, voiced / m["duration"]) if m["duration"] else 0.0, 3),
+           "coverage": res["coverage"], **({"fallback": fallback} if fallback else {}),
+           "speech": speech, "segments": segs, "dropped": res["dropped"]}
+    write_json(out_dir / "transcript.json", doc, schema="transcript")
+    write_txt(out_dir / "transcript.txt", m["id"], segs)
 
 
 def flag_retakes_across(ws: Workspace, media: list[dict]) -> int:

@@ -28,6 +28,10 @@ instead of guessing.
 
 Keep each item's `id`: it is how the next rough cut stays recognisable to the user.
 
+- A line the user says was said but is missing from the transcript: add it with
+  video-transcribe `scripts/patch.py add --media <clip> --at START-END --text "…"`, then
+  use the new segment id in `say`. Don't hand-edit transcript.json.
+
 ## Each round
 1. Edit cut.json, `uv run scripts/build.py` (read its warnings).
 2. Render (video-render `--roughcut`) — only changed parts re-render — then video-qc.

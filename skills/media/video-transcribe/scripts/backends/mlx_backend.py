@@ -5,10 +5,12 @@ from __future__ import annotations
 import importlib.util
 
 DEFAULT_MODEL = "mlx-community/whisper-large-v3-turbo"
+FALLBACK_MODEL = "mlx-community/whisper-large-v3-mlx"  # slower but drops less fast speech; see transcribe.py
 
 
 class MlxWhisper:
     name = "mlx-whisper"
+    fallback_model = FALLBACK_MODEL
 
     def __init__(self, model: str | None = None):
         self.model = model or DEFAULT_MODEL

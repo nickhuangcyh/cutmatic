@@ -13,11 +13,13 @@ from pathlib import Path
 
 URL = "https://api.groq.com/openai/v1/audio/transcriptions"
 DEFAULT_MODEL = "whisper-large-v3-turbo"
+FALLBACK_MODEL = "whisper-large-v3"  # slower but drops less fast speech; see transcribe.py
 MAX_BYTES = 24 * 1024 * 1024
 
 
 class GroqWhisper:
     name = "groq"
+    fallback_model = FALLBACK_MODEL
 
     def __init__(self, model: str | None = None):
         self.model = model or DEFAULT_MODEL
