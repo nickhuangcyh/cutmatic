@@ -10,7 +10,7 @@ Transforme uma pasta de material bruto em um vlog pronto.<br>
 Seu agente de IA escolhe as cenas, monta a história, coloca a trilha e faz a mixagem.<br>
 Você aprova cada etapa só conversando, como faria com um assistente de edição.
 
-<img src="assets/demo/making-of.gif" alt="Os bastidores de um vlog de verdade: 187 clipes brutos, um pedido ao agente, uma nota sobre o corte bruto e depois o vídeo pronto, com mapas de rota em 3D e cartões de lugar" width="100%">
+<img src="assets/demo/making-of.gif" alt="Os bastidores de um vlog de verdade: à esquerda, as notas digitadas para o agente num terminal; à direita, o que cada uma produziu: 187 clipes assistidos, um mapa de rota em 3D a partir do GPX, um ajuste no corte bruto, um cartão de título, cartões de lugar, legendas, o vídeo final em 4K e miniaturas em 9 idiomas" width="100%">
 
 **187 clipes → um vídeo de 12 minutos em 4K em cerca de uma hora.**<br>
 30 minutos do agente trabalhando, 30 minutos meus dando notas.<br>

@@ -10,7 +10,7 @@ Convierte una carpeta de material en bruto en un vlog terminado.<br>
 Tu agente de IA elige los planos, monta la historia, le pone música y hace la mezcla.<br>
 Tú apruebas cada paso hablando, como lo harías con un asistente de montaje.
 
-<img src="assets/demo/making-of.gif" alt="Así se hizo un vlog real: 187 clips en bruto, una petición al agente, una nota sobre el primer montaje y luego el vídeo terminado con mapas de ruta en 3D y tarjetas de lugar" width="100%">
+<img src="assets/demo/making-of.gif" alt="Así se hizo un vlog real: a la izquierda, las notas escritas al agente en una terminal; a la derecha, lo que produjo cada una: 187 clips revisados, un mapa de ruta en 3D a partir del GPX, un arreglo del primer montaje, un cartón de título, tarjetas de lugar, subtítulos, el vídeo final en 4K y miniaturas en 9 idiomas" width="100%">
 
 **187 clips → un vídeo de 12 minutos en 4K en una hora, más o menos.**<br>
 30 minutos de trabajo del agente y 30 minutos dándole notas yo.<br>
