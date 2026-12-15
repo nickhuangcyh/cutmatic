@@ -10,7 +10,7 @@ Mach aus einem Ordner voller Rohmaterial einen fertigen Vlog.<br>
 Dein KI-Agent wählt die Shots aus, schneidet die Story, legt Musik darunter und mischt den Ton.<br>
 Du gibst jeden Schritt im Gespräch frei, so wie bei einem Schnittassistenten.
 
-<img src="assets/demo/making-of.gif" alt="Making-of eines echten Vlogs: 187 Rohclips, eine Anfrage an den Agenten, eine Notiz zum Rohschnitt, dann der fertige Film mit 3D-Routenkarten und Ortskarten" width="100%">
+<img src="assets/demo/making-of.gif" alt="Making-of eines echten Vlogs: links die Notizen an den Agenten im Terminal, rechts, was jede davon ergab: 187 gesichtete Clips, eine 3D-Routenkarte aus dem GPX, eine Korrektur am Rohschnitt, eine Titelkarte, Ortskarten, Untertitel, der fertige 4K-Film und Thumbnails in 9 Sprachen" width="100%">
 
 **187 Clips → ein 12-minütiger 4K-Film in etwa einer Stunde.**<br>
 30 Minuten arbeitet der Agent, 30 Minuten gebe ich Notizen.<br>

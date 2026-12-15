@@ -10,7 +10,7 @@ Transformez un dossier de rushes en vlog terminé.<br>
 Votre agent IA choisit les plans, construit l'histoire, pose la musique et fait le mixage.<br>
 Vous validez chaque étape en parlant, comme avec un assistant monteur.
 
-<img src="assets/demo/making-of.gif" alt="Les coulisses d'un vrai vlog : 187 rushes, une demande à l'agent, une remarque sur le premier montage, puis le film terminé avec des cartes d'itinéraire en 3D et des cartons de lieu" width="100%">
+<img src="assets/demo/making-of.gif" alt="Les coulisses d'un vrai vlog : à gauche, les remarques tapées à l'agent dans un terminal ; à droite, ce que chacune a produit : 187 rushes visionnés, une carte d'itinéraire en 3D tirée du GPX, une correction du premier montage, un carton titre, des cartons de lieu, des sous-titres, le film final en 4K et des miniatures en 9 langues" width="100%">
 
 **187 clips → un film 4K de 12 minutes en une heure environ.**<br>
 30 minutes de travail pour l'agent, 30 minutes de remarques pour moi.<br>

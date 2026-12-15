@@ -10,7 +10,7 @@ Turn a folder of raw footage into a finished vlog.<br>
 Your AI agent picks the shots, cuts the story, scores and mixes it.<br>
 You approve every step by talking, like you would with an assistant editor.
 
-<img src="assets/demo/making-of.gif" alt="Making of a real vlog: 187 raw clips, a request to the agent, a note on the rough cut, then the finished film with 3D route maps and place cards" width="100%">
+<img src="assets/demo/making-of.gif" alt="Making of a real vlog: notes typed to the agent in a terminal on the left, and what each one produced on the right: 187 clips watched, a 3D route map from the GPX, a rough-cut fix, a title card, place cards, captions, the 4K final and thumbnails in 9 languages" width="100%">
 
 **187 clips → a 12-minute 4K film in about an hour.**<br>
 30 minutes of the agent working, 30 minutes of me giving notes.<br>
