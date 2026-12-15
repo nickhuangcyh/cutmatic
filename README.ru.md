@@ -135,6 +135,17 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | <img src="assets/demo/route-map.jpg" alt="3D-анимация маршрута на рельефе, построенная по треку GPX" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Карточка места с названием вершины и высотой" width="100%"> |
 | 3D-карта маршрута по вашему GPX | Карточка места с реальной высотой |
 
+**Одно видео — обложка на каждом языке.** `video-localize` переводит текст обложки, а `video-thumbnail` наносит его, и каждый зритель видит название на своём языке.
+
+| | | |
+| :---: | :---: | :---: |
+| <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
+| 繁體中文 | English | 日本語 |
+| <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
+| 한국어 | 简体中文 | Español |
+| <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
+| Bahasa Indonesia | ไทย | Tiếng Việt |
+
 ## 🆚 Чем это отличается
 
 | | Приложения с автомонтажом в один клик | Редакторы на основе транскрипта | cutmatic |

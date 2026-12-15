@@ -16,7 +16,7 @@ AI エージェントがショットを選び、ストーリーを組み、音�
 エージェントの作業が 30 分、私の修正指示が 30 分。<br>
 同じ作品を手作業で編集したときは、2〜4 日かけて 6〜18 時間かかりました。
 
-<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="作品を見る：台北大縦走 第三段" width="480"></a><br>
+<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film-ja.jpg" alt="作品を見る：台北大縦走 第三段" width="480"></a><br>
 <sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">できあがった作品を見る</a>（12:08、4K）</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
@@ -134,6 +134,17 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | エージェントがすべてのショットを見る | ラフカット：番号でどのショットでも指せる |
 | <img src="assets/demo/route-map.jpg" alt="GPX トラックから作った 3D 地形ルートアニメーション" width="100%"> | <img src="assets/demo/place-card.jpg" alt="山頂の名前と標高を表示する場所カード" width="100%"> |
 | GPX から作る 3D ルートマップ | 実際の標高入りの場所カード |
+
+**1本の動画に、言語ごとのサムネイル。** `video-localize` がサムネイルの文字を翻訳し、`video-thumbnail` が描き込むので、視聴者は自分の言語でタイトルを読めます。
+
+| | | |
+| :---: | :---: | :---: |
+| <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
+| 繁體中文 | English | 日本語 |
+| <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
+| 한국어 | 简体中文 | Español |
+| <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
+| Bahasa Indonesia | ไทย | Tiếng Việt |
 
 ## 🆚 ほかとの違い
 

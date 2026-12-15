@@ -16,7 +16,7 @@ AI 에이전트가 샷을 고르고, 스토리를 편집하고, 음악을 입히
 에이전트가 작업한 30분, 제가 수정 의견을 준 30분.<br>
 같은 영상을 직접 편집했을 때는 2~4일에 걸쳐 6~18시간이 걸렸습니다.
 
-<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="영상 보기: 타이베이 그랜드 트레일 3구간" width="480"></a><br>
+<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film-ko.jpg" alt="영상 보기: 타이베이 그랜드 트레일 3구간" width="480"></a><br>
 <sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">이렇게 만든 영상 보기</a> (12:08, 4K)</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
@@ -134,6 +134,17 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | 에이전트가 모든 샷을 살펴봅니다 | 러프 컷: 번호로 어떤 샷이든 짚어서 말하기 |
 | <img src="assets/demo/route-map.jpg" alt="GPX 트랙으로 만든 3D 지형 경로 애니메이션" width="100%"> | <img src="assets/demo/place-card.jpg" alt="정상 이름과 고도를 보여 주는 장소 카드" width="100%"> |
 | GPX로 만든 3D 경로 지도 | 실제 고도가 표시된 장소 카드 |
+
+**영상 하나, 언어마다 썸네일 하나.** `video-localize`가 썸네일 문구를 번역하고 `video-thumbnail`이 그려 넣어서, 시청자는 자기 언어로 된 제목을 봅니다.
+
+| | | |
+| :---: | :---: | :---: |
+| <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
+| 繁體中文 | English | 日本語 |
+| <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
+| 한국어 | 简体中文 | Español |
+| <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
+| Bahasa Indonesia | ไทย | Tiếng Việt |
 
 ## 🆚 무엇이 다른가
 

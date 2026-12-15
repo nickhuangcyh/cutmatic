@@ -16,7 +16,7 @@ Tú apruebas cada paso hablando, como lo harías con un asistente de montaje.
 30 minutos de trabajo del agente y 30 minutos dándole notas yo.<br>
 A mano, el mismo vídeo me llevó de 6 a 18 horas repartidas en 2 a 4 días.
 
-<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="Mira el vídeo: Taipei Grand Trail, sección 3" width="480"></a><br>
+<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film-es.jpg" alt="Mira el vídeo: Taipei Grand Trail, sección 3" width="480"></a><br>
 <sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">Mira el vídeo que montó</a> (12:08, 4K)</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
@@ -134,6 +134,17 @@ Las notas de arriba son reales, traducidas de la sesión en la que se hizo el v�
 | El agente mira cada plano | Primer montaje: señala cualquier plano por su número |
 | <img src="assets/demo/route-map.jpg" alt="Animación de ruta sobre terreno 3D creada a partir de un track GPX" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Tarjeta de lugar con el nombre de la cima y la altitud" width="100%"> |
 | Mapa de ruta en 3D a partir de tu GPX | Tarjeta de lugar con la altitud real |
+
+**Un vídeo, una miniatura en cada idioma.** `video-localize` traduce el texto de la miniatura y `video-thumbnail` lo dibuja, así cada espectador ve el título en su idioma.
+
+| | | |
+| :---: | :---: | :---: |
+| <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
+| 繁體中文 | English | 日本語 |
+| <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
+| 한국어 | 简体中文 | Español |
+| <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
+| Bahasa Indonesia | ไทย | Tiếng Việt |
 
 ## 🆚 En qué se diferencia
 

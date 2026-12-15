@@ -16,7 +16,7 @@
 Agent 自己干 30 分钟，我提意见 30 分钟。<br>
 同一部片以前手动剪，要花 6 到 18 小时，分 2 到 4 天才剪完。
 
-<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="观看成片：台北大纵走第三段" width="480"></a><br>
+<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film-zh-CN.jpg" alt="观看成片：台北大纵走第三段" width="480"></a><br>
 <sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">看看它剪出来的成片</a>（12:08，4K）</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
@@ -134,6 +134,17 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | Agent 会看过每一个镜头 | 粗剪：按编号指出任何镜头 |
 | <img src="assets/demo/route-map.jpg" alt="根据 GPX 轨迹生成的 3D 地形路线动画" width="100%"> | <img src="assets/demo/place-card.jpg" alt="显示山顶名称和海拔的地点卡" width="100%"> |
 | 用你的 GPX 生成的 3D 路线图 | 带真实海拔的地点卡 |
+
+**一个视频，每种语言一张缩略图。** `video-localize` 翻译缩略图文字，`video-thumbnail` 把字画上去，观众看到的是自己语言的标题。
+
+| | | |
+| :---: | :---: | :---: |
+| <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
+| 繁體中文 | English | 日本語 |
+| <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
+| 한국어 | 简体中文 | Español |
+| <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
+| Bahasa Indonesia | ไทย | Tiếng Việt |
 
 ## 🆚 有什么不同
 
