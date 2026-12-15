@@ -135,6 +135,17 @@ Die Notizen oben sind echt, übersetzt aus der Session, in der der Film entstand
 | <img src="assets/demo/route-map.jpg" alt="3D-Geländeanimation der Route aus einem GPX-Track" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Ortskarte mit Gipfelname und Höhe" width="100%"> |
 | 3D-Routenkarte aus deinem GPX | Ortskarte mit der echten Höhe |
 
+**Ein Video, ein Thumbnail in jeder Sprache.** `video-localize` übersetzt den Thumbnail-Text und `video-thumbnail` zeichnet ihn ein, so sehen Zuschauer den Titel in ihrer eigenen Sprache.
+
+| | | |
+| :---: | :---: | :---: |
+| <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
+| 繁體中文 | English | 日本語 |
+| <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
+| 한국어 | 简体中文 | Español |
+| <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
+| Bahasa Indonesia | ไทย | Tiếng Việt |
+
 ## 🆚 Was anders ist
 
 | | Ein-Klick-Auto-Edit-Apps | Transkriptbasierte Editoren | cutmatic |

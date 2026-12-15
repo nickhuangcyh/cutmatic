@@ -135,6 +135,17 @@ As notas acima são reais, traduzidas da sessão em que o vídeo foi feito.
 | <img src="assets/demo/route-map.jpg" alt="Animação de rota em terreno 3D feita a partir de uma trilha GPX" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Cartão de lugar com o nome do cume e a altitude" width="100%"> |
 | Mapa de rota em 3D a partir do seu GPX | Cartão de lugar com a altitude real |
 
+**Um vídeo, uma miniatura em cada idioma.** `video-localize` traduz o texto da miniatura e `video-thumbnail` o desenha, então cada espectador vê o título no próprio idioma.
+
+| | | |
+| :---: | :---: | :---: |
+| <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
+| 繁體中文 | English | 日本語 |
+| <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
+| 한국어 | 简体中文 | Español |
+| <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
+| Bahasa Indonesia | ไทย | Tiếng Việt |
+
 ## 🆚 O que ele tem de diferente
 
 | | Apps de edição automática com um clique | Editores baseados em transcrição | cutmatic |
