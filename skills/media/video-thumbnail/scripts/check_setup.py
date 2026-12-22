@@ -18,10 +18,11 @@ r.add(True, "machine", doctor.machine())
 r.add(bool(shutil.which("uv")), "uv", "runs the scripts", "https://docs.astral.sh/uv/")
 doctor.check_ffmpeg(r)  # frames from the final render
 doctor.check_module(r, "PIL", "drawing the thumbnails")
-for lang in ("zh", "ja", "ko", "en"):
-    f = thumbs.font_for(lang)
-    r.add(f is not None, f"font ({lang})", str(f) if f else "none found",
-          "install Noto Sans TC / JP / KR (OFL, fonts.google.com) or set EDITKIT_THUMB_FONT", required=lang == "zh")
+for lang, sample in (("zh", ""), ("zh-Hans", "赏枫变雪坐车"), ("ja", ""), ("ko", ""), ("en", "")):
+    f = thumbs.font_for(lang, text=sample)
+    ok = f is not None and not thumbs.missing_glyphs(f, sample)
+    r.add(ok, f"font ({lang})", str(f) if f else "none found",
+          "install Noto Sans TC / SC / JP / KR (OFL, fonts.google.com) or set EDITKIT_THUMB_FONT", required=lang == "zh")
 doctor.check_env(r, "OPENAI_API_KEY", "AI-touched frames with OpenAI (scripts/ai.py)")
 doctor.check_env(r, "GEMINI_API_KEY", "AI-touched frames with Gemini (scripts/ai.py)")
 r.add(True, "cutout", "scripts/cutout.py installs rembg on first use and downloads its model (~170 MB)")

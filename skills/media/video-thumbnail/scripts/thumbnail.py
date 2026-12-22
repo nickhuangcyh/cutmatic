@@ -36,7 +36,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
 import thumbs as T  # noqa: E402
-from editkit import channel, digest, ffmpeg, timemap  # noqa: E402
+from editkit import avoid, channel, digest, ffmpeg, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace, short_id  # noqa: E402
 from PIL import Image  # noqa: E402
@@ -404,6 +404,17 @@ def largest_face(det, img: Image.Image) -> tuple[int, int, int, int] | None:
     return int(x), int(y), int(w), int(h)
 
 
+def faces_in(det, img: Image.Image, min_h: int = 48) -> list[tuple[int, int, int, int]]:
+    """Every face in the picture at least `min_h` px tall (x, y, w, h): people far away don't count."""
+    import cv2
+    import numpy as np
+    a = cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2BGR)
+    det.setInputSize((a.shape[1], a.shape[0]))
+    _, found = det.detect(a)
+    boxes = [tuple(int(v) for v in f[:4]) for f in (found if found is not None else [])]
+    return [b for b in boxes if b[3] >= min_h]
+
+
 def face_window(box: tuple[int, int, int, int], size: tuple[int, int], grow: float = 1.8) -> tuple[int, int, int, int]:
     """A square around the face, `grow` times its size, inside the picture."""
     x, y, w, h = box
@@ -578,13 +589,23 @@ def cmd_render(ws: Workspace, a) -> int:
         except ValueError as e:
             errors.append(f"channel.json brand.colors: {e}")
     lang = a.lang or (ch or {}).get("language") or "zh-TW"
-    font = T.font_for(lang, brand.get("font", ""))
+    texts = {v["id"]: " ".join(T.has_text(v.get(k)) for k in TEXT_KEYS) for v in variants}
+    # one font for every variant of this language, chosen for the characters they really use
+    # (Simplified Chinese in a Traditional-only font loses characters)
+    font = T.font_for(lang, brand.get("font", ""), " ".join(texts.values()))
     for v in variants:
-        gone = T.missing_glyphs(font, " ".join(T.has_text(v.get(k)) for k in TEXT_KEYS))
+        gone = T.missing_glyphs(font, texts[v["id"]])
         if gone:
             errors.append(f"{v['id']}: {'no font found' if font is None else font.name + ' has no glyphs'} for "
-                          f"'{gone[:12]}' — install a Noto Sans font for {lang} (fonts.google.com) or set "
-                          "EDITKIT_THUMB_FONT")
+                          f"'{gone[:12]}' — install a Noto Sans font for {lang} (Noto Sans SC for Simplified "
+                          "Chinese, fonts.google.com) or set EDITKIT_THUMB_FONT")
+    # project.json avoid_terms: never on a thumbnail, in any language (the plan's translations too)
+    shown = {f"{v['id']}{'.' + a.lang if a.lang else ''} {k}": T.plain(T.has_text(v.get(k)))
+             for v in variants for k in TEXT_KEYS}
+    shown |= {f"localized.{code}.{vid} {k}": T.plain(T.has_text(t))
+              for code, vs in (plan.get("localized") or {}).items() for vid, texts in (vs or {}).items()
+              for k, t in (texts or {}).items() if k in TEXT_KEYS}
+    errors += avoid.describe(avoid.find(shown, avoid.load(ws.root)))
     for e in errors:
         print(f"ERROR {e}")
     if errors:
@@ -595,6 +616,7 @@ def cmd_render(ws: Workspace, a) -> int:
     suffix = f".{a.lang}" if a.lang else ""
     tl = digest.timeline(ws)
     made, total_warn = [], 0
+    det = None
     for v in variants:
         c = cands[v["frame"]]
         frame_file = ws.root / c["file"]
@@ -612,6 +634,11 @@ def cmd_render(ws: Workspace, a) -> int:
         else:
             img, layout = T.render(Image.open(frame_file), v, font, brand, Image.open(mask) if mask else None)
             warns = T.checks(layout, " ".join(filter(None, [v.get("text"), v.get("badge")])), lang)
+            if v.get("template", "bold") != "clean":
+                det = det if det is not None else (face_detector() or False)
+                if det:
+                    warns += T.face_overlaps(layout, faces_in(det, T.crop16x9(Image.open(frame_file).convert("RGB"),
+                                                                                v.get("crop"))))
             out.write_bytes(T.jpeg_under(img))
             entry = {"id": v["id"], "lang": a.lang, "file": str(out.relative_to(ws.root)), "frame": v["frame"],
                      "template": v.get("template", "bold"), "text": v.get("text", ""), "subtext": v.get("subtext", ""),

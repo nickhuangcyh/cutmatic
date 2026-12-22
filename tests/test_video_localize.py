@@ -233,3 +233,34 @@ def test_notes_are_kept_and_printed(ws):
     tj.write_text(json.dumps(text, ensure_ascii=False))
     run(ws, "prepare", "en")
     assert json.loads(tj.read_text())["notes"].startswith("k0002")
+
+
+def test_avoid_terms_stop_a_translation(ws):
+    proj = json.loads(ws.project.read_text())
+    proj["avoid_terms"] = [{"term": "某某旅行社", "aliases": ["ACME Travel"], "why": "不提公司名"}]
+    W(ws.project, proj)
+    assert run(ws, "prepare", "en").returncode == 0
+    fill(ws, "en", {"k0001": "Climbing Mt. Qixing with ACME travel", "k0002": "From Xiaoyoukeng", "k0003": "^",
+                    "k0004": "-", "k0005": "At the top"})
+    p = ws.localize_dir / "en" / "text.json"
+    text = json.loads(p.read_text())
+    text.update({"title": "Mt. Qixing", "hook": "Easy peak", "body": "Thanks to Acme  Travel",
+                 "chapters": {"S01": "Start", "S02": "Summit"},
+                 "thumbnails": {"T1": {"text": "Summit in [1 hour]", "subtext": "with ACME TRAVEL"}}})
+    p.write_text(json.dumps(text, ensure_ascii=False))
+    r = run(ws, "apply", "en")
+    assert r.returncode == 1 and "not written" in r.stdout
+    for where in ("k0001: contains 「某某旅行社」", "text.json body", "text.json thumbnails.T1.subtext"):
+        assert where in r.stdout, r.stdout
+    assert not (ws.localize_dir / "en" / "captions.en.srt").exists()
+    assert "localizations" not in json.loads(ws.metadata.read_text())
+
+
+def test_avoid_terms_catch_the_simplified_spelling(ws):
+    pytest.importorskip("opencc")
+    import localize
+    proj = json.loads(ws.project.read_text())
+    proj["avoid_terms"] = ["某某旅遊"]
+    W(ws.project, proj)
+    errs = localize.avoid_errors(ws, [{"id": "k0001", "text": "跟某某旅游去北陆"}], {"title": "京都五日"})
+    assert errs and errs[0].startswith("k0001: contains 「某某旅遊」")

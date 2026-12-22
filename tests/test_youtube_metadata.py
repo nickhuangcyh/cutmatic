@@ -273,7 +273,7 @@ def test_engage_rules():
     cues = [{"id": "k0001", "start": 50.0, "end": 52.0, "text": "七星山是火山 所以叫七星山"}]
     q = {"question": "為什麼叫七星山？", "options": ["七個山頭", "七顆星", "七條路"], "answer": "七個山頭",
          "at": "0:51", "keywords": ["七星山"]}
-    good = {"pinned_comment": "你爬過七星山嗎？🤔", "poll": {},
+    good = {"pinned_comment": "差點在山頂被吹走 😂\n👉 0:51 直接看山頂\n你爬過七星山嗎？🤔", "poll": {},
             "quiz": [q, {**q, "at": 50, "options": ["七顆星", "七個山頭", "七條路"]}]}
     assert engage.check(good, 75.0, cues) == ([], [])
     assert engage.parse_at("1:02:03") == 3723 and engage.parse_at("9:56") == 596 and engage.parse_at("x") is None
@@ -283,6 +283,7 @@ def test_engage_rules():
     assert "end it with a question" in errs(pinned_comment="記得訂閱")
     assert "empty" in errs(pinned_comment="")
     assert "1 question(s)" in errs(quiz=[q])
+    assert errs(quiz=[]) == ""                                                       # the quiz is optional
     assert "4 question(s)" in errs(quiz=[q] * 4)
     assert "exactly 3 options" in errs(quiz=[q, {**q, "options": ["a", "b"]}])
     assert "the same" in errs(quiz=[q, {**q, "options": ["a", "a", "b"], "answer": "b"}])
@@ -308,10 +309,10 @@ def test_engage_prepare_and_check(ws):
     e = json.loads(p.read_text())
     assert len(e["quiz"]) == 3 and e["quiz"][0]["options"] == ["", "", ""]
     r = run(ws, "engage", "check")
-    assert r.returncode == 1 and "pinned_comment" in r.stdout and "0 question(s)" in r.stdout
+    assert r.returncode == 1 and "pinned_comment" in r.stdout and "question(s)" not in r.stdout
     q = {"question": "從哪裡出發？", "options": ["小油坑", "冷水坑", "擎天崗"], "answer": "小油坑", "at": "0:08",
          "keywords": ["小油坑"], "explain": "從小油坑出發"}
-    e.update({"pinned_comment": "你最喜歡哪一段？", "quiz": [q, {**q, "question": "爬哪座山？", "options": ["七星山", "大屯山", "觀音山"],
+    e.update({"pinned_comment": "👉 0:50 山頂到了！你最喜歡哪一段？", "quiz": [q, {**q, "question": "爬哪座山？", "options": ["七星山", "大屯山", "觀音山"],
                                                            "answer": "七星山", "at": "0:02", "keywords": ["七星山"]}],
               "poll": {"question": "下一集想看？", "options": ["大屯山", "觀音山"]}})
     W(p, e)
@@ -321,3 +322,38 @@ def test_engage_prepare_and_check(ws):
     assert "Q1. 從哪裡出發？" in md and "  B. 冷水坑" in md and "Q1: A. 小油坑 — 從小油坑出發 (0:08)" in md
     assert "Thursday or Friday" in md and "paste these" in md and "- 觀音山" in md
     assert json.loads(p.read_text())["checked"]["errors"] == 0
+
+
+def test_pinned_comment_is_short_casual_with_one_question_and_a_time():
+    import engage
+    long_ = "這次" + "真的很好玩" * 40 + "你去過嗎？"
+    _, w = engage.check({"pinned_comment": long_}, 75.0, [])
+    assert any("characters" in x for x in w) and any("no time" in x for x in w)
+    _, w = engage.check({"pinned_comment": "好冷！👉 1:02 看雪景。你怕冷嗎？還是怕熱？"}, 75.0, [])
+    assert w == ["pinned_comment: more than one question — ask one that viewers can answer"]
+    assert engage.TIME.search("👉 1:02:03 起") and not engage.TIME.search("比數 2026:1")
+
+
+def test_avoid_terms_are_refused_everywhere_text_goes_to_youtube(ws, tmp_path):
+    import engage
+    proj = json.loads(ws.project.read_text())
+    proj["avoid_terms"] = [{"term": "某某旅行社", "aliases": ["某某", "ACME"], "why": "不提公司名"}]
+    W(ws.project, proj)
+    assert run(ws, "channel", "use", str(tmp_path / "channel"), "--name", "山系").returncode == 0
+    assert run(ws, "draft").returncode == 0
+    m = json.loads(ws.metadata.read_text())
+    m.update({"title": "七星山小油坑登山", "title_candidates": [{"title": "跟著某某爬七星山", "why": ""}],
+              "description": {**m["description"], "hook": "台北最高峰", "body": "感謝某某旅行社安排"},
+              "tags": ["七星山", "某某 旅行社"],
+              "localizations": {"en": {"title": "Mt. Qixing with ACME", "hook": "Taipei's top", "body": "",
+                                       "chapters": {c["scene"]: "x" for c in m["chapters"]}}}})
+    W(ws.metadata, m)
+    r = run(ws, "check")
+    assert r.returncode == 1
+    for where in ("ERROR title_candidates[1]: contains", "ERROR description: contains", "ERROR tag '某某 旅行社'",
+                  "ERROR localizations.en.title"):
+        assert where in r.stdout, r.stdout
+    assert "不提公司名" in r.stdout and "ERROR title:" not in r.stdout
+    e = {"pinned_comment": "感謝某某！👉 0:50 你去過嗎？", "quiz": [], "poll": {"question": "下次？", "options": ["某某", "海"]}}
+    errors, _ = engage.check(e, 75.0, [], [{"term": "某某旅行社", "aliases": ["某某"], "why": ""}])
+    assert {x.split(":")[0] for x in errors} == {"pinned_comment", "poll option"}

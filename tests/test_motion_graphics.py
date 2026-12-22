@@ -384,3 +384,35 @@ def test_hyperframes_renders_a_place_card_with_alpha(tmp_path):
                            capture_output=True, check=True).stdout
     a = np.frombuffer(alpha, np.uint8).reshape(720, 1280)
     assert a[:360].max() == 0 and a[360:, :640].max() > 200          # drawn lower left, top half clear
+
+
+def test_avoid_terms_never_go_on_screen(tmp_path, capsys):
+    import argparse
+
+    import graphics
+    from editkit.paths import Workspace
+    edit = tmp_path / ".edit"
+    (edit / "plan").mkdir(parents=True)
+    (edit / "assets").mkdir()
+    (edit / "timeline.json").write_text(json.dumps({"version": 1, "revision": 1, "settings": {
+        "width": 640, "height": 360, "fps": 30}, "lock": {"picture": True, "captions": True},
+        "scenes": [{"id": "S01", "title": "a"}, {"id": "S02", "title": "b"}], "clips": [
+        {"id": "c1", "scene": "S01", "media": "A", "in": 0, "out": 10},
+        {"id": "c2", "scene": "S02", "media": "B", "in": 5, "out": 15}]}))
+    (edit / "project.json").write_text(json.dumps({"version": 1, "brief": "x", "avoid_terms": [
+        {"term": "某某旅行社", "aliases": ["某某"], "why": "不提公司名"}]}))
+    (edit / "plan" / "graphics.json").write_text(json.dumps({"version": 1, "cards": [
+        {"id": "P1", "scene": "S01", "at": 1, "title": "金閣寺", "subtitle": "第 1 天 · 午餐"},
+        {"id": "P2", "scene": "S02", "at": 1, "title": "某某 集合點", "subtitle": "第 2 天"}]}))
+    (edit / "assets" / "index.json").write_text(json.dumps({"version": 1, "assets": [
+        {"id": "title-01", "path": ".edit/assets/title/title-01.mp4", "generator": "video-motion-graphics",
+         "duration": 3, "fps": 30, "width": 640, "height": 360,
+         "params": {"template": "title", "text": "跟著某某去旅行", "sub": "", "seconds": 3, "background": "#222222"}}]}))
+    ws = Workspace(tmp_path)
+    assert graphics.cmd_check(ws) == 1
+    out = capsys.readouterr().out
+    assert "ERROR: P2 title: contains 「某某旅行社」 (不提公司名)" in out and "title card title-01" in out
+    assert "P1 title" not in out
+    args = argparse.Namespace(id="title-02", template="title", text="能順利到嗎？", sub="某某旅行社 主辦",
+                              duration=None, background=None)
+    assert graphics.cmd_asset(args, ws) == 1 and "--sub: contains 「某某旅行社」" in capsys.readouterr().out

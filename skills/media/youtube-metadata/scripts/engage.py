@@ -4,6 +4,7 @@ are facts from the film (each with the time it is said) and a poll. The agent wr
 (YouTube's API cannot create community posts).
 
     metadata.py engage prepare   start engage.json; list chapters and fact-like captions with times
+    (the quiz and the poll are optional; the pinned comment is the one text every video gets)
     metadata.py engage check     check the rules; write .edit/publish/engage.md
 """
 
@@ -13,13 +14,15 @@ import re
 import unicodedata
 from datetime import UTC, datetime
 
-from editkit import digest, timemap
+from editkit import avoid, digest, timemap
 from editkit.jsonio import read_json, write_json
 from editkit.paths import Workspace
 
 QUIZ_MIN, QUIZ_MAX = 2, 3
 OPTIONS = 3
 POLL_MIN, POLL_MAX = 2, 4
+PINNED_MAX = 150             # characters: a pinned comment is read at a glance under the video
+TIME = re.compile(r"(?<![\d:])(?:\d+:)?\d{1,2}:\d{2}(?![\d:])")
 NEAR = 10.0                  # s: a caption this close to an answer's time may hold its keywords
 LETTERS = "ABC"
 
@@ -70,16 +73,37 @@ def candidates(cues: list[dict]) -> list[dict]:
     return [c for c in cues if FACT.search(c["text"])]
 
 
-def check(e: dict, duration: float, cues: list[dict]) -> tuple[list[str], list[str]]:
+def public_texts(e: dict) -> list[tuple[str, str]]:
+    """Every text viewers will read, with where it is."""
+    out = [("pinned_comment", e.get("pinned_comment") or "")]
+    for i, q in enumerate(e.get("quiz") or [], 1):
+        out += [(f"quiz {i} question", q.get("question") or ""), (f"quiz {i} explain", q.get("explain") or "")]
+        out += [(f"quiz {i} option", o) for o in q.get("options") or []]
+    poll = e.get("poll") or {}
+    out += [("poll question", poll.get("question") or "")] + [("poll option", o) for o in poll.get("options") or []]
+    return out
+
+
+def check(e: dict, duration: float, cues: list[dict], terms: list[dict] | None = None) -> tuple[list[str], list[str]]:
     errors, warnings = [], []
+    errors += avoid.describe(avoid.find(public_texts(e), terms or []))
     pc = (e.get("pinned_comment") or "").strip()
     if not pc:
         errors.append("pinned_comment: empty — write the comment you will pin, ending with a question")
     elif not ends_with_question(pc):
         errors.append("pinned_comment: end it with a question (? or ？) so viewers have something to answer")
+    if pc:
+        if len(pc) > PINNED_MAX:
+            warnings.append(f"pinned_comment: {len(pc)} characters — keep it to 2–4 short lines (≤ {PINNED_MAX}), "
+                            "said the way the vlogger talks")
+        if len(re.findall(r"[?？]", pc)) > 1:
+            warnings.append("pinned_comment: more than one question — ask one that viewers can answer")
+        if not TIME.search(pc):
+            warnings.append("pinned_comment: no time in it — add one to the best moment (\"👉 11:30 …\"); "
+                            "YouTube turns it into a link")
     quiz = [q for q in e.get("quiz") or [] if (q.get("question") or "").strip() or any(o.strip() for o in q.get("options") or [])]
-    if not QUIZ_MIN <= len(quiz) <= QUIZ_MAX:
-        errors.append(f"quiz: {len(quiz)} question(s) — write {QUIZ_MIN}–{QUIZ_MAX}")
+    if quiz and not QUIZ_MIN <= len(quiz) <= QUIZ_MAX:
+        errors.append(f"quiz: {len(quiz)} question(s) — write {QUIZ_MIN}–{QUIZ_MAX}, or none")
     for i, q in enumerate(quiz, 1):
         w = f"quiz {i}"
         if not (q.get("question") or "").strip():
@@ -164,7 +188,12 @@ def markdown(e: dict, errors: list[str], warnings: list[str]) -> str:
             "rule of thumb, not a measured fact; youtube-analytics shows when this channel's viewers watch.",
             "- Pin the comment as soon as the video is public.",
             "- Post the quiz 1–2 days after release, and the answers the next day, each with its time in the film.",
-            "- Post the poll near the end of the week, or with the answers.", ""]
+            "- Post the poll near the end of the week, or with the answers.", "",
+            "## In YouTube Studio (by hand)", "",
+            "- End screen: in the last 5–20 s, one video or playlist to watch next and the subscribe button, "
+            "over a calm ending shot (not over talking or text).",
+            "- Info cards: 0–1, only for a related video or playlist that is worth the click, at the moment it "
+            "is mentioned. More cards are just noise.", ""]
     if errors or warnings:
         out += ["## Problems", ""] + [f"- ERROR {x}" for x in errors] + [f"- {x}" for x in warnings] + [""]
     return "\n".join(out)
@@ -194,7 +223,7 @@ def cmd(ws: Workspace, action: str) -> int:
             print(f"{p.relative_to(ws.root)} exists — edit it")
         else:
             write_json(p, template(), "engage")
-            print(f"wrote {p.relative_to(ws.root)} — fill pinned_comment, 2–3 quiz questions and an optional poll")
+            print(f"wrote {p.relative_to(ws.root)} — fill pinned_comment; a quiz (2–3 questions) and a poll are optional")
         print(f"\nfilm: {digest.fmt_time(duration)}")
         print("chapters:")
         for at, title in chapters(ws, tl):
@@ -212,7 +241,7 @@ def cmd(ws: Workspace, action: str) -> int:
         print("no .edit/publish/engage.json — run: metadata.py engage prepare")
         return 1
     e = read_json(p, "engage")
-    errors, warnings = check(e, duration, cues)
+    errors, warnings = check(e, duration, cues, avoid.load(ws.root))
     (ws.publish_dir / "engage.md").write_text(markdown(e, errors, warnings), encoding="utf-8")
     e["checked"] = {"at": now(), "errors": len(errors)}
     write_json(p, e, "engage")

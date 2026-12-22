@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
 import engage  # noqa: E402
 import meta as M  # noqa: E402
-from editkit import channel, digest, publish, schemas, timemap  # noqa: E402
+from editkit import avoid, channel, digest, publish, schemas, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
@@ -245,6 +245,11 @@ def compile_metadata(ws: Workspace, m: dict) -> tuple[dict, list[str], list[str]
     e, w = M.check_tags(tags, hashtags)
     errors += e
     warnings += w
+    # project.json avoid_terms (an organisation's name, …) must never reach YouTube, in any language
+    public = [("title", title), ("description", desc), *((f"tag '{t}'", t) for t in tags)]
+    public += [(f"title_candidates[{i}]", t.get("title", "")) for i, t in enumerate(m.get("title_candidates") or [], 1)]
+    public += [(f"localizations.{code}.{k}", loc[k]) for code, loc in locs.items() for k in ("title", "description")]
+    errors += avoid.describe(avoid.find(public, avoid.load(ws.root)))
 
     cat = str(m.get("category_id") or ch.get("category_id") or "")
     if cat not in M.CATEGORIES:

@@ -73,6 +73,7 @@ music swap.
 | tags | 500 characters total | a tag containing a space counts 2 extra (quotes), commas count |
 | hashtags | ≤ 15, no spaces | with more than 15, YouTube ignores every hashtag |
 | chapters | ≥ 3, each ≥ 10 s, first at 0:00 | |
+| avoid_terms | none in the title, title candidates, description (chapters, footer included), tags or any localization | from `.edit/project.json`; spaces and case ignored, Simplified spellings too |
 | category_id | a YouTube category | 19 Travel & Events, 22 People & Blogs, 17 Sports, 26 Howto & Style, 27 Education |
 
 ## localizations (written by video-localize)

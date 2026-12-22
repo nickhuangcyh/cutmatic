@@ -39,7 +39,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
 import cards as C  # noqa: E402
-from editkit import assets, ffmpeg, lock, overlays, probe, timemap  # noqa: E402
+from editkit import assets, avoid, ffmpeg, lock, overlays, probe, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
@@ -196,7 +196,16 @@ def prepare(ws: Workspace) -> tuple[dict, dict, list[dict], list[str], list[str]
         if len(c["text_subtitle"]) > t["subtitle_max"]:
             warnings.append(f"{c['id']}: subtitle '{c['text_subtitle']}' is long (≤ {t['subtitle_max']} characters fits one line)")
     warnings += [f"hint: {h}" for h in C.arrival_lines(cards, spoken(ws, timeline), timemap.scene_spans(tl))]
+    errors += avoid_errors(ws, cards)
     return timeline, tl, cards, errors, warnings
+
+
+def avoid_errors(ws: Workspace, cards: list[dict]) -> list[str]:
+    """project.json avoid_terms on the cards and on the title cards already made: never on screen."""
+    texts = [(f"{c['id']} title", c["title"]) for c in cards] + [(f"{c['id']} subtitle", c["text_subtitle"]) for c in cards]
+    texts += [(f"title card {a['id']}", f"{(a.get('params') or {}).get('text', '')} {(a.get('params') or {}).get('sub', '')}")
+              for a in assets.load_assets(ws) if a.get("generator") == GENERATOR]
+    return avoid.describe(avoid.find(texts, avoid.load(ws.root)))
 
 
 def route_for(ws: Workspace, gpath: Path, g: dict) -> tuple[dict | None, str]:
@@ -367,6 +376,7 @@ def cmd_asset(args, ws: Workspace) -> int:
         print(f"asset id '{args.id}': letters, digits and _ . : - only")
         return 1
     params, errors, warnings = title_params(tmpl, args.text, args.sub, args.duration, args.background)
+    errors += avoid.describe(avoid.find({"--text": params["text"], "--sub": params["sub"]}, avoid.load(ws.root)))
     for w in warnings:
         print(f"warning: {w}")
     if errors:

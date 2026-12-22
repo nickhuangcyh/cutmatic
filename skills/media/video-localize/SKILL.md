@@ -94,7 +94,10 @@ overwrites a line that already has text.
 
 `uv run scripts/localize.py apply en` checks every caption (length per line, number of
 lines, glossary names) and every text. Fix the ERRORs and apply again. Reading-speed warnings
-are fixed by condensing or by `^`. When it is clean, it writes:
+are fixed by condensing or by `^`. A caption, title, tag or thumbnail text with a word from
+`.edit/project.json` → `avoid_terms` is an ERROR and nothing is written: a translation must
+not bring back a name the original left out (a Simplified spelling of a Traditional term is
+caught too when OpenCC is installed, which this script's dependencies include). When it is clean, it writes:
 - `.edit/localize/en/captions.en.srt`
 - `.edit/publish/metadata.json` → `localizations.en`
 - `.edit/plan/thumbnails.json` → `localized.en`

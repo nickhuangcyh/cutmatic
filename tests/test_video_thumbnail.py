@@ -481,8 +481,71 @@ def test_clip_colour_notes():
 def test_language_fonts_prefer_heavy_faces(monkeypatch):
     import unicodedata
     nfd = Path("/fonts") / unicodedata.normalize("NFD", "ヒラギノ角ゴシック W9.ttc")      # how macOS names it
-    monkeypatch.setattr(T, "_font_files", lambda: [Path("/fonts/NotoSansCJK-Regular.ttc"), nfd])
+    monkeypatch.setattr(T.fonts, "_font_files", lambda: [Path("/fonts/NotoSansCJK-Regular.ttc"), nfd])
     assert T.find_font(T.FALLBACK["ja"]) == nfd
     sd = Path("/System/Library/Fonts/AppleSDGothicNeo.ttc")
     if sd.exists():
         assert T.load_font(sd, 20).getname()[1] == "Heavy"
+
+
+# Fonts by language: a fake font folder and fake glyph coverage, so the choice is tested on any machine.
+FAKE = {"NotoSansTC-Black.otf": "國語這枫車ABCabc", "SourceHanSans-Heavy.otf": "國語這国语这赏枫变车ABCabc",
+        "PingFang.ttc": "國語這国语这ABCabc", "NotoSansJP-Black.otf": "あ字國ABCabc"}
+
+
+@pytest.fixture
+def fake_fonts(monkeypatch):
+    monkeypatch.delenv("EDITKIT_THUMB_FONT", raising=False)
+    files = [Path("/f") / n for n in FAKE]
+    monkeypatch.setattr(T.fonts, "_font_files", lambda: files)
+    monkeypatch.setattr(T.fonts, "missing", lambda p, text: "" if p is None and text.isascii() else "".join(
+        sorted({ch for ch in text if not ch.isspace() and ch not in (FAKE.get(p.name, "") if p else "")})))
+    return files
+
+
+def test_simplified_and_traditional_chinese_get_their_own_fonts(fake_fonts):
+    F = T.fonts
+    assert [F.script(x) for x in ("zh-Hans", "zh-CN", "zh_SG", "zh-hans-cn", "zh-TW", "zh-HK", "zh-Hant", "zh",
+                                  "ja-JP", "ko")] == ["zh-Hans"] * 4 + ["zh-Hant"] * 4 + ["ja", "ko"]
+    assert T.font_for("zh-TW").name == "NotoSansTC-Black.otf"
+    # Simplified text: Noto Sans TC lacks 赏 and 变 (what lost glyphs on a real thumbnail); the Pan-CJK font has them
+    assert T.font_for("zh-Hans", text="赏枫变[赏雪]").name == "SourceHanSans-Heavy.otf"
+    assert T.font_for("zh-CN").name == "SourceHanSans-Heavy.otf"                     # the SC sample, no text needed
+    assert T.font_for("ja").name == "NotoSansJP-Black.otf"
+    # nothing has 雪: the best font for the language comes back, and missing_glyphs names the gap
+    f = T.font_for("zh-Hans", text="赏雪")
+    assert f.name == "SourceHanSans-Heavy.otf" and T.missing_glyphs(f, "[赏雪]") == "雪"
+    # a brand font is used when it covers the text, skipped when it doesn't
+    assert T.font_for("zh-TW", "PingFang", "國語").name == "PingFang.ttc"
+    assert T.font_for("zh-Hans", "NotoSansTC", "赏枫变").name == "SourceHanSans-Heavy.otf"
+
+
+def test_thumbnail_font_override(fake_fonts, monkeypatch, tmp_path):
+    own = tmp_path / "Mine.otf"
+    own.write_bytes(b"x")
+    monkeypatch.setenv("EDITKIT_THUMB_FONT", str(own))
+    assert T.font_for("zh-Hans", text="赏") == own
+
+
+def test_text_over_a_face_is_a_warning():
+    layout = {"boxes": [("text", (56, 200, 700, 420), 120), ("subtext", (56, 440, 400, 520), 60)]}
+    assert T.face_overlaps(layout, [(900, 150, 200, 200)]) == []                     # face on the other side
+    w = T.face_overlaps(layout, [(600, 250, 200, 200)])                               # the text grew into it
+    assert len(w) == 1 and w[0].startswith("text covers a face (42% of it)")
+    assert T.face_overlaps(layout, [(690, 410, 100, 100)]) == []                     # a corner touch is fine
+
+
+@needs_font
+def test_render_refuses_avoid_terms_in_any_language(ws):
+    W(ws.edit / "project.json", {"version": 1, "brief": "x", "avoid_terms": [{"term": "某某旅行社", "aliases": ["ACME"]}]})
+    add_candidates(ws, 1)
+    plan = {"version": 1, "variants": [{"id": "T1", "frame": "F01", "text": "一小時[登頂]"}],
+            "localized": {"en": {"T1": {"text": "With [ACME]"}}}}
+    W(ws.edit / "plan" / "thumbnails.json", plan)
+    r = run(ws, "render")
+    assert r.returncode == 1 and "localized.en.T1 text: contains 「某某旅行社」" in r.stdout
+    plan["localized"]["en"]["T1"]["text"] = "Summit in [1 hour]"
+    plan["variants"][0]["subtext"] = "某某 旅行社 包團"
+    W(ws.edit / "plan" / "thumbnails.json", plan)
+    r = run(ws, "render")
+    assert r.returncode == 1 and "T1 subtext: contains 「某某旅行社」" in r.stdout

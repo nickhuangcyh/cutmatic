@@ -67,6 +67,10 @@ CC_BY = {"kevin macleod": "{title} by Kevin MacLeod is licensed under a Creative
                           "license. https://creativecommons.org/licenses/by/4.0/\nArtist: http://incompetech.com/"}
 
 
+PRIVACY_HINT = ("macOS may hide ~/Music and ~/Documents from the terminal app — give it Full Disk Access "
+                "(System Settings → Privacy & Security), quit it completely and open it again")
+
+
 def now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
@@ -215,8 +219,13 @@ def scan(lib: Path, quiet: bool = False) -> dict:
     idx = load_index(lib)
     old = {t["sha1"]: t for t in idx["tracks"]}
     tdir = meta_dir(lib) / "tracks"
-    files = sorted(p for p in lib.rglob("*") if p.suffix.lower() in AUDIO and ".library" not in p.parts
-                   and not p.name.startswith("."))
+    try:
+        files = sorted(p for p in lib.rglob("*") if p.suffix.lower() in AUDIO and ".library" not in p.parts
+                       and not p.name.startswith("."))
+    except PermissionError as e:
+        raise SystemExit(f"Can't read {e.filename or lib}: {PRIVACY_HINT}") from e
+    if not files and sys.platform == "darwin":
+        print(f"No audio files found in {lib}. If there are some: {PRIVACY_HINT}", file=sys.stderr)
     by_hash: dict[str, dict] = {}
     analysed = reused = 0
     for f in files:

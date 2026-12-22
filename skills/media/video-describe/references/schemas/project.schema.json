@@ -138,6 +138,61 @@
     "channel": {
       "type": "string",
       "description": "Absolute path of the user's channel folder (channel.json, insights.md), shared by every video (youtube-metadata and the other publishing skills)."
+    },
+    "avoid_terms": {
+      "type": "array",
+      "description": "Words that must never appear in anything published (an organisation's or a person's name from the sources, a colleague's full name…). Checked by every skill that writes text for the audience. A bare string is a term.",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "term": {
+                "type": "string",
+                "minLength": 1
+              },
+              "aliases": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "why": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "term"
+            ]
+          }
+        ]
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "description": "What the user decided about people in the footage (asked at gate 1).",
+      "properties": {
+        "people": {
+          "type": "string",
+          "description": "Who may appear, in the user's words (同事可入鏡…)."
+        },
+        "blur_faces": {
+          "type": "string",
+          "description": "Whose faces to pixelate (video-redact): none, others, strangers, listed clips…"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "timezone": {
+      "type": "string",
+      "pattern": "^[+-]\\d{2}:\\d{2}$",
+      "description": "UTC offset of the trip, like \"+09:00\": the catalog shows clip times in it. Set it when the camera clock was left on home time for part of a trip."
     }
   },
   "required": [

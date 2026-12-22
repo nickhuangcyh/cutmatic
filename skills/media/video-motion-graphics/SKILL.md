@@ -29,7 +29,9 @@ Two templates:
    cards" below): write `.edit/plan/graphics.json`.
 3. In the footage folder: `uv run scripts/graphics.py check`. It prints each card as it
    will read, at its output time, with the numbers filled and where they came from.
-   Fix every ERROR in graphics.json and check again.
+   Fix every ERROR in graphics.json and check again. A card or title card with a word from
+   `.edit/project.json` → `avoid_terms` (an organisation's name) is an ERROR; `asset`
+   refuses such text too.
 4. **Show the user the list** (gate 4, before anything is rendered): time, scene, the
    exact text, and where each number came from. Say plainly when a number is uncertain
    (a drawn GPX track makes distances approximate; a waypoint far from the track). The
@@ -82,9 +84,14 @@ the map's waypoints. `check` then says "km as on the route map".
 
 ## Choosing cards (for the director)
 
+Two kinds of film, two densities. In both: none in the teaser (S00), and the names come
+from the itinerary, a sign in the shot or what is said, never made up.
+
+**A hike or a day out:**
+
 - One card when the video **arrives at a named place** that matters to the story: a
   summit, the trailhead, a hut or a viewpoint. Not for every scene: 3–8 cards in a 10-min
-  vlog. None in the teaser (S00).
+  vlog.
 - Put it on the line where the vlogger **says they arrived** ("我人現在已經抵達了擎天崗",
   "we're at the summit") — that usually beats the first shot of the sign. With no such
   line, use the first shot that shows the place (the sign, the summit marker, the view),
@@ -96,6 +103,24 @@ the map's waypoints. `check` then says "km as on the route map".
 - Title ≤ 10 characters — the name people know (二子坪, not 陽明山國家公園二子坪遊憩區);
   subtitle one short line (≤ 20 characters).
 - Each card's `why` says what shot it sits on; it helps the user agree quickly.
+
+**A trip of several days** (travel vlog, food, hotels):
+
+- A card for **every attraction, hotel and meal** the film shows. Viewers of a travel
+  vlog use the cards to plan their own trip, so 20–30 cards in a 20-min, five-day film
+  is right, not too many.
+- `title`: the name people know and would search, ≤ 10 characters (金閣寺, 伏見稻荷,
+  not the full official name). `subtitle`: what places it in the trip — "第 1 天 · 午餐",
+  the hotel's area ("嵐山溫泉"), or one fact ("千本鳥居").
+- Names come from the itinerary booklet (ask the user for it, or a photo of it), a sign
+  in the shot, or what is said. A meal whose restaurant nobody names is "第 2 天 · 晚餐"
+  with the dish as the title, not an invented restaurant. Never an organisation's name
+  (`avoid_terms`; `check` refuses it).
+- **Propose the list at the outline stage (gate 1), not at gate 4.** On a real five-day
+  vlog the user remembered they wanted a card for every place only after the final
+  render, and everything was rendered again. Ask then: "每個景點、飯店、餐廳都要地點卡嗎？"
+- Keep them away from the captions: lower left, never on a line that is itself a big
+  caption moment, and not while a title card or route map shows names.
 
 ## Title cards
 
