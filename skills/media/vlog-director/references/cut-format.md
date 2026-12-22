@@ -32,7 +32,9 @@ full ids both work).
 
 Every item becomes one or more main-track clips. `build.py` adds an `id` (`c001`, …)
 to each item and each B-roll entry the first time — **keep those ids**: they are what
-the rough cut shows on screen and what the user refers to. New items get new ids.
+the rough cut shows on screen and what the user refers to. New items get new ids, after
+the highest ever given (`last_ids`, kept by build): a deleted item's id is never reused,
+so "c041" always means the same clip to the user.
 
 **Speech item** — `say`: sentence ids, in the order they should be heard.
 - Sentences from the same clip that follow each other closely (≤ 1.5 s apart) play as
@@ -53,7 +55,29 @@ the rough cut shows on screen and what the user refers to. New items get new ids
 - `broll`: pictures laid **over** this item while its sound continues. `at` = seconds
   from the start of the item, `len` = seconds (clamped to the item's end). Uses the
   shot's steadiest range unless `in`/`out` (seconds from the shot's start) are given.
-- `gain_db`: optional level change.
+  - `at_word` instead of `at`: a word id (`DJI_0207:w00012`) or a few words heard in the
+    item (`"泡芙"`); the picture comes in 0.15 s before that word is said. Use it whenever
+    a picture matches a word: `at` seconds drift when fillers and pauses are cut, so the
+    picture ends up on the wrong word. Not heard (misspelt, cut, ASR wrote it differently)
+    → build warns and uses `at` (default 0). Check the word in transcript.json or the
+    roughcut-r<N>.md text; ASR may spell a place name its own way.
+  - Gaps under 0.1 s between entries are always closed (a one-frame flash of the face).
+  - An entry shorter than 0.5 s after clamping is skipped (with a warning).
+- `cover: true`: the B-roll must hide the speaker for the whole item — a voiceover
+  recorded on a camera with picture, or a talking face the user doesn't want shown.
+  build closes gaps up to 0.2 s by stretching the earlier entry, pulls a first entry that
+  starts within 0.2 s back to the start, and stretches the last entry to the item's end
+  (into the next shot of the same clip when that follows on directly). What is still
+  uncovered is a warning with the output time — "c041: 0.4 s of the speaker shows at
+  03:12.4": add or lengthen B-roll there. Write entries back to back; no need for hand
+  overlaps.
+  ```json
+  {"say": ["VO10:s0000"], "cover": true, "why": "旁白 VO10：繞道",
+   "broll": [{"shot": "DJI_0183:s001", "at": 0, "len": 4},
+             {"shot": "DJI_0187:s001", "at_word": "泡芙", "len": 3}]}
+  ```
+- `gain_db`: optional level change (dB). `levels.py speech` suggests one for each
+  quiet item and `--apply` writes it (revisions.md, "Voices and levels").
 
 **Picture item** — `shot`: one shot id.
 - `len` seconds (default 3), centred on video-quality's best range; or `in`/`out`
@@ -91,6 +115,9 @@ frame rate).
 ## After building
 
 `build.py` prints the scene table, the total length and warnings (an earlier take used
-without its retake, a rejected shot, a transition turned into a cut). It writes
+without its retake, a rejected shot, a transition turned into a cut, the speaker showing
+under `cover`, and a **repeated line**: the same ≥ 6 CJK characters / 4 words said in two
+or more speech items outside the teaser — "大家好我是…" in every selfie, the same verdict
+on the hotel twice. Keep one, ask the user which, unless the repeat is the point). It writes
 `.edit/plan/roughcut-r<N>.md` — the cut in readable form with what is said in each clip —
 and bumps `timeline.revision` only when something changed.

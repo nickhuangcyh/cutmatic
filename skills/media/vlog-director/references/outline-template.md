@@ -19,12 +19,27 @@ usable footage is talking); scenery is laid over your talking and used between s
    then where we are going. Uses: G01 opening selfie, best take of the route line.
 2. **S02 二子坪 (0:50–2:10)** — <what happens, which highlight carries it>.
 ...
-N. **S08 小油坑：終點 (10:40–12:00)** — <arrival, sulphur steam, the closing summary>.
+N. **S08 小油坑：終點 (10:40–12:00)** — <arrival, sulphur steam, the closing summary>;
+   ends on a calm 15–20 s outro shot for YouTube's end screen (no talking, no cards).
 
 ## Music
 1. **M0 預告 (S00, 0:10)** — happy, punchy; its own track
 2. **M1 出發 (S01–S02, 2:30)** — calm, steady enough to sit under talking
 ...
+
+## 字卡（草稿）
+- <for a trip: every attraction, hotel and meal — "Day 2 · 白川鄉合掌村", "晚餐 · 飯店會席料理";
+  for a hike: trailhead, summit, hut. Names from the itinerary and signs>
+
+## 旁白（如果有）
+- <only when the user records narration: "VO01 S01 起飛到降落 (7 s)" … — the script itself
+  goes in .edit/plan/voiceover.md (references/voiceover.md)>
+
+## 隱私
+- **入鏡：** <who may appear — the user's own words, e.g. 同行的朋友可以入鏡>
+- **打碼：** <whose faces to blur (video-redact): none / strangers / listed people or clips>
+- **不能出現的字：** <names never shown or said in text: an organisation from the itinerary,
+  a full name → project.json `avoid_terms`>
 
 ## Left out (and why)
 - <material deliberately not used: repeated walking shots, an explanation that repeats
@@ -48,6 +63,12 @@ Guidelines:
   question, ≤ 14 CJK characters ("能順利登上台北第一高峰嗎？"). Write it into S00 as the
   last moment, so the user can change the words; leave it out if they don't want it
   (on by default when the channel pref `edit.teaser_title_card.enabled` is true).
+- **Ending:** the last 15–20 s are YouTube's end screen: a calm, uncluttered shot (a
+  wide view, walking away), no talking or cards, the last music block ending on its own
+  ending at the last frame.
+- **Cards and privacy are asked now**, not after the final render: list the cards in
+  "字卡（草稿）" and fill "隱私" from the user's answers (project.json `privacy`,
+  `avoid_terms`). Leave out the sections that don't apply.
 - **End info card (optional):** offer a 10–12 s still with the trip's facts (distance,
   climb, time) after the goodbye, on an upbeat track — a music block of its own.
 - **Every scene has a job** (purpose). A scene without a job is a candidate to cut.

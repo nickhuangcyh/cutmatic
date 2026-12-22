@@ -25,8 +25,14 @@ instead of guessing.
 | too slow overall | shorten breathers, drop repeated points, tighten B-roll lengths |
 | "it cuts before the camera shows X" | `hold` on the speech item (seconds after the last word) |
 | add something | new item without `id` (build.py assigns the next free one) |
-| "too quiet, I can't judge it" | raise the item's `gain_db` (see below) |
+| "too quiet, I can't judge it" | `levels.py speech --apply` (see below), or the item's `gain_db` |
 | a stranger's voice is too loud | in/out where they are silent (see below) — never `mute` |
+| "the picture is late / on the wrong thing" ("講到泡芙的時候已經到麥茶了") | `at_word` on the B-roll entry instead of `at` |
+| "my face flashes between the B-roll" (a voiceover) | `cover: true` on the item; read build's "speaker shows at" warnings |
+| "this line is said again" ("大家好我是… 只留第一次") | remove the later `say` ids (or `drop_words`); build's "repeated line" warning lists them all |
+| "you cut my explanation" | put the sentences back with B-roll over them; never drop it again for pace |
+| "too much B-roll, I want to see me talking" | shorten or remove `broll` entries on that item |
+| "meals / the bridge too short" | longer `len` or a later `out`, to the reveal or the whole view (travel.md) |
 
 Keep each item's `id`: it is how the next rough cut stays recognisable to the user.
 
@@ -42,11 +48,15 @@ Keep each item's `id`: it is how the next rough cut stays recognisable to the us
   ranges of ≥ 1 s. Its times are seconds into the clip; cut.json `in`/`out` count from the
   shot's start, so subtract the shot's start. If no clean range is long enough, drop the
   clip. Tell the user which clips you trimmed or dropped, and why.
-- **A clip too quiet to judge.** Raise `gain_db` on the item in cut.json (a speech item,
-  or a picture item with `audio: "voice"`): about the gap to the rest of the talking, e.g.
-  +14 dB for a −46 dBFS voice, so the user can judge it in the rough cut. The gain
-  carries into audio-master's mix (its compression evens out what is left); check that
-  clip again in the preview.
+- **Talking too quiet to judge.** `uv run scripts/levels.py speech` measures every
+  talking item of the current timeline (EBU R128 integrated loudness of its clips) and
+  suggests `gain_db = min(16, round(−19 − I))` for items more than 4.5 LU under −19 LUFS;
+  `--apply` writes it into the items that have no `gain_db` yet (`--target`, `--items
+  c011,c041`). Then build and render. Run it before the first rough cut whenever the
+  levels differ a lot — always with a voiceover (about −18 LUFS) next to selfie talk
+  (−26…−38). "still low" means an item with a gain that is still too quiet: raise it by
+  hand. The gain carries into audio-master's mix (its compression evens out what is
+  left); check those clips again in the preview.
 
 ## Each round
 1. Edit cut.json, `uv run scripts/build.py` (read its warnings).
@@ -54,7 +64,10 @@ Keep each item's `id`: it is how the next rough cut stays recognisable to the us
 3. Append to `.edit/plan/revisions.md`: revision number, the user's notes in their
    words, what you changed (clip ids), new length.
 4. Tell the user what changed, with the new timecodes of the changed places
-   (`locate.py` after the rebuild), and the new total length.
+   (`locate.py` after the rebuild), and the new total length against the target — notes
+   usually make the film longer; let the user decide whether that is fine.
+5. New items get new ids (build continues after `last_ids`); a removed id is never
+   given to something else.
 
 ## Locking
 When the user approves ("定剪", "可以了", "OK 就這樣"), check the latest qc passed for

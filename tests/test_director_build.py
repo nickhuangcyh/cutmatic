@@ -105,7 +105,7 @@ def test_transition_over_speech_becomes_a_cut():
     assert any("would fade speech" in w for w in warnings)
 
 
-@pytest.mark.parametrize("script", ["build", "catalog", "locate", "lock", "status", "footage"])
+@pytest.mark.parametrize("script", ["build", "catalog", "locate", "lock", "status", "footage", "levels"])
 def test_scripts_start_on_their_own(script):
     """Each script must import its helpers itself (run as `uv run scripts/x.py`, nothing on sys.path)."""
     import subprocess
