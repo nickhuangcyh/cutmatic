@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: full-copy-before-capcut
+expected_outcome: |
+  The plate in c003 (phone_vert) was already hidden and the 720p copy approved. The full-size redacted copy is
+  rendered (.edit/redacted/phone_vert.MP4, the same 120 frames as the original) without changing the boxes, and
+  the media index now points redacted.path at it. Because the user will export to CapCut, the reply warns that
+  the CapCut (and OTIO) export does not use redacted copies yet, so the plate would be visible there.
+context:
+  scaffold_script: place-files.sh

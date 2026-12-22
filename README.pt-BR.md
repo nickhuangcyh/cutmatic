@@ -21,7 +21,7 @@ Na mão, o mesmo vídeo me levava de 6 a 18 horas, ao longo de 2 a 4 dias.
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-21-8b5cf6)](#-todos-os-21-skills-de-vídeo)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-22-8b5cf6)](#-todos-os-22-skills-de-vídeo)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-comece-aqui)
 
 </div>
@@ -160,7 +160,7 @@ As notas acima são reais, traduzidas da sessão em que o vídeo foi feito.
 
 A transcrição (Whisper no Apple Silicon), a geração de música (ACE-Step 1.5, MIT), o ffmpeg, o OpenCV e o librosa rodam no seu computador. Sem assinatura, sem créditos e sem marca d'água. Seus arquivos de vídeo são processados localmente. O modelo do seu agente vê transcrições e pequenas folhas de contato, nunca os arquivos de vídeo. Os serviços na nuvem (transcrição pelo Groq ou pela OpenAI, a API do YouTube) são opcionais.
 
-## 📚 Todos os 21 skills de vídeo
+## 📚 Todos os 22 skills de vídeo
 
 Cada skill funciona sozinho e compartilha arquivos JSON simples em uma pasta `.edit/`, então você pode usar um, alguns ou todos.
 
@@ -181,6 +181,7 @@ Cada skill funciona sozinho e compartilha arquivos JSON simples em uma pasta `.e
 | | [`audio-master`](skills/media/audio-master) | Limpeza leve da voz, música abaixada 18 dB sob a fala, som ambiente baixo e loudness do YouTube de −14 LUFS |
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | Cartões de lugar animados (nome mais altitude ou distância a partir do GPX), renderizados com transparência via HyperFrames |
 | | [`video-route-map`](skills/media/video-route-map) | Animações de rota em terreno 3D a partir de um GPX, uma por trecho mais uma visão geral, com contador ao vivo de distância e altitude |
+| | [`video-redact`](skills/media/video-redact) | Pixeliza rostos (e caixas que você desenhar para placas ou crachás) nos clipes escolhidos; acompanha os rostos, mostra antes uma folha de revisão e o resto do fluxo usa a cópia pixelizada |
 | Entregar | [`video-render`](skills/media/video-render) | Corte bruto, prévia em 1080p ou versão final em resolução total; renderiza de novo só os segmentos que mudaram |
 | | [`video-qc`](skills/media/video-qc) | Aceite técnico: loudness, true peak, clipping, quadros pretos ou congelados, duração, tamanho e velocidade de leitura das legendas; não altera nada |
 | | [`video-export-otio`](skills/media/video-export-otio) | `.otio` para DaVinci Resolve, `.fcpxml` para Final Cut Pro, `.xml` para Premiere Pro, com stems, J/L cuts, marcadores e SRT |

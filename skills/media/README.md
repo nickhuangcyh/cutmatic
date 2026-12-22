@@ -27,6 +27,7 @@
 | [`audio-master`](audio-master) | 混音與母帶：人聲輕度清理（濾低頻、輕降噪、輕壓縮），依逐字稿在講話時把配樂壓到人聲下 18 dB、沒人講話時讓配樂帶情緒，現場聲音小聲墊底，最後整支調到 YouTube 響度 −14 LUFS |
 | [`video-motion-graphics`](video-motion-graphics) | 動態字卡：抵達地點時在左下角出現地點卡（地名＋海拔／里程，數字從 GPX 航點或拍攝當下的航跡帶入），用 HyperFrames 渲染成帶透明的影片疊在成片上；director 提案、你確認文字後才渲染 |
 | [`video-route-map`](video-route-map) | 路線動畫：從 GPX 產生每一段的 3D 地形路線動畫與全程總覽（標題卡、山名海拔、即時距離與海拔、高度剖面圖），並檢查 GPX 是否準確 |
+| [`video-redact`](video-redact) | 人臉打碼：在選定的片段裡偵測並追蹤人臉（用 720p proxy、YuNet），先產生標出框與編號的確認圖給你看，可保留特定的人（例如自己）、手動補框（車牌、名牌、漏掉的側臉），再輸出同長度的打碼副本並登記在素材目錄，粗剪、預覽與成片都會自動改用它；聲音保留原檔 |
 | [`video-export-otio`](video-export-otio) | 交給剪輯軟體：把時間軸輸出成 DaVinci Resolve（.otio）、Final Cut Pro（.fcpxml）、Premiere Pro（FCP7 .xml）可直接打開編輯的專案，精確到幀；主軌與轉場、B-roll、帶透明的地點卡、混好的聲音（播放）與每段原音（含 J/L cut）和配樂分軌（靜音，可重混）、場次標記，附上字幕 SRT；媒體留在原處不複製 |
 | [`video-export-capcut`](video-export-capcut) | 交給 CapCut（實驗性）：在 CapCut 桌面版直接建立一份新草稿，精確到幀；主軌（轉場改成硬切）、B-roll、帶透明的地點卡、混好的聲音（播放）與每段原音和配樂分軌（靜音）；不動使用者自己的草稿，重新匯出時舊草稿移到 CapCut 回收桶；字幕不放進草稿 |
 | [`youtube-metadata`](youtube-metadata) | YouTube 資訊：先問你想被誰找到、會搜尋什麼，再從成片內容寫 3–5 個標題候選、說明欄（兩行鉤子＋內文＋依剪輯算好的章節時間＋配樂出處＋頻道固定頁尾＋hashtags）、標籤、類別、語言、拍攝日期與 AI 內容揭露；檢查 YouTube 的長度限制，產生可直接貼上的說明；頻道設定（受眾、語氣、頁尾、預設標籤、剪輯偏好）存一次、每支影片共用；也能寫置頂留言、社群測驗（答案附片中時間）與下一集投票 |
