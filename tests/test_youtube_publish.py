@@ -4,7 +4,7 @@ request bodies, sending against a fake YouTube (no network), the confirmation ga
 import json
 import sys
 from argparse import Namespace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -13,6 +13,7 @@ REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "skills" / "media" / "youtube-publish" / "scripts"
 sys.path[:0] = [str(SCRIPTS), str(REPO / "shared" / "py")]
 P = pytest.importorskip("pub")
+PS = pytest.importorskip("pub_shorts")
 publish_cli = pytest.importorskip("publish")
 from editkit import publish, youtube_auth  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
@@ -30,6 +31,10 @@ class FakeYouTube:
                       "status": {"privacyStatus": "private", "uploadStatus": "processed", "embeddable": True,
                                  "license": "youtube"}}
         self.tracks = [{"id": "asr1", "language": "zh-TW", "name": "", "kind": "asr"}]
+        self.others = {}                 # more videos by id (the Shorts)
+        self.missing_playlist = 0        # how many playlist calls answer 404 playlistNotFound first
+        self.playlist = {"id": "PL1", "snippet": {"title": "台北近郊登山", "description": "hikes"},
+                         "status": {"privacyStatus": "private"}}
 
     def _hit(self, name, *a):
         self.calls.append((name, *a))
@@ -41,7 +46,7 @@ class FakeYouTube:
 
     def get_video(self, vid):
         self._hit("get_video", vid)
-        return self.video if vid == self.video["id"] else None
+        return self.video if vid == self.video["id"] else self.others.get(vid)
 
     def update_video(self, body):
         self._hit("update_video", body)
@@ -77,10 +82,20 @@ class FakeYouTube:
         return "PL1"
 
     def in_playlist(self, pid, vid):
+        if self.missing_playlist:
+            self.missing_playlist -= 1
+            raise RuntimeError("<HttpError 404 returned \"Playlist not found\". Details: \"[{'reason': 'playlistNotFound'}]\">")
         return False
 
     def add_to_playlist(self, pid, vid):
         self._hit("add_to_playlist", pid, vid)
+
+    def get_playlist(self, pid):
+        self._hit("get_playlist", pid)
+        return self.playlist if pid == self.playlist["id"] else None
+
+    def update_playlist(self, pid, snippet, privacy):
+        self._hit("update_playlist", pid, snippet, privacy)
 
 
 @pytest.fixture
@@ -138,6 +153,12 @@ def test_gather_and_blocks(ws):
     W(ws.timeline, tl)
     inputs, errors, _ = P.gather(ws)
     assert any("stale" in e for e in errors) and "older than the timeline" in inputs["video_problem"]
+
+
+def test_avoid_terms_block_the_long_video(ws):
+    W(ws.project, {"version": 1, "avoid_terms": [{"term": "Qixing", "why": "test"}]})
+    _, errors, _ = P.gather(ws)
+    assert any("en title: contains 「Qixing」" in e for e in errors)
 
 
 def test_plan_attach_changes_only(ws):
@@ -276,3 +297,200 @@ def test_config_dir_keeps_using_the_pre_rename_folder(monkeypatch, tmp_path):
     assert youtube_auth.config_dir() == legacy                                         # old sign-in still works
     new.mkdir(parents=True)
     assert youtube_auth.config_dir() == new                                            # the new folder wins
+
+
+# ------------------------------------------------------------------ Shorts
+
+def short_video(vid, privacy="private", channel="UC123", **status):
+    return {"id": vid, "snippet": {"title": vid, "channelId": channel, "categoryId": "22", "description": "old"},
+            "status": {"privacyStatus": privacy, "uploadStatus": "processed", "embeddable": False, "license": "creativeCommon",
+                       "publicStatsViewable": False, "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True,
+                       "madeForKids": False, **status}}
+
+
+def later(days):
+    """20:00 in UTC+8 (12:00 UTC), `days` from now."""
+    t = (datetime.now(UTC) + timedelta(days=days)).replace(hour=12, minute=0, second=0, microsecond=0)
+    return t.astimezone(timezone(timedelta(hours=8))).isoformat()
+
+
+@pytest.fixture
+def shorts_ws(ws):
+    W(ws.edit / "shorts" / "shorts.json", {
+        "version": 1, "source": ".edit/render/final.mp4", "revision": 5,
+        "full_video": {"youtube_id": "abcdefghijk", "url": "https://youtu.be/abcdefghijk"},
+        "defaults": {"category": "19", "language": "zh-TW", "playlist": "台北近郊登山"},
+        "shorts": [
+            {"id": "S1", "meta": {"title": "七星山的芒草 🌾", "description": "完整版 👇 相關影片", "tags": ["七星山", "登山"],
+                                  "localizations": {"en": {"title": "Silver grass on Mt. Qixing", "description": "Full video 👇"}}},
+             "cover": {"t": 3.2}, "pinned_comment": "完整版在這 👉", "publish_at": later(2)},
+            {"id": "S2", "meta": {"title": "山頂的風", "tags": ["七星山"]}, "publish_at": later(3)},
+            {"id": "S3", "meta": {"title": "還沒上傳"}},
+        ]})
+    return ws
+
+
+def shorts_cli(ws, action, *args, **kw):
+    return publish_cli.cmd_shorts(ws, Namespace(**{"action": action, "args": list(args), "privacy": None,
+                                                   "force": False, "confirmed": False, **kw}))
+
+
+def test_shorts_attach_takes_any_link(shorts_ws, capsys):
+    for link in ["https://youtube.com/shorts/aaaaaaaaaa1?feature=share", "https://youtu.be/aaaaaaaaaa1",
+                 "https://www.youtube.com/watch?v=aaaaaaaaaa1", "aaaaaaaaaa1"]:
+        assert shorts_cli(shorts_ws, "attach", "S1", link) == 0, link
+    assert PS.load(shorts_ws)["shorts"][0]["youtube_id"] == "aaaaaaaaaa1"
+    assert shorts_cli(shorts_ws, "attach", "S2", "aaaaaaaaaa1") == 1 and "already attached to S1" in capsys.readouterr().out
+    assert shorts_cli(shorts_ws, "attach", "S2", "https://youtu.be/abcdefghijk") == 1      # the full video
+    assert shorts_cli(shorts_ws, "attach", "S9", "bbbbbbbbbb2") == 1
+    assert shorts_cli(shorts_ws, "attach", "S2", "not a link") == 1
+
+
+def test_shorts_plan_checks(shorts_ws):
+    PS.attach(shorts_ws, "S1", "aaaaaaaaaa1")
+    PS.attach(shorts_ws, "S2", "bbbbbbbbbb2")
+    plan = PS.make_plan(shorts_ws)
+    assert not plan["errors"] and [it["id"] for it in plan["items"]] == ["S1", "S2"]
+    assert any("S3: not on YouTube yet" in w for w in plan["warnings"])                # left out, not an error
+    s1 = plan["items"][0]
+    assert [st["do"] for st in s1["steps"]] == ["update", "playlist"] and plan["cost"] == 2 * (51 + 52)
+    assert s1["schedule"]["privacy"] == "private" and s1["schedule"]["publish_at"].endswith("12:00:00Z")   # 20:00 +08:00
+    assert s1["snippet"]["categoryId"] == "19" and s1["snippet"]["defaultAudioLanguage"] == "zh-TW"
+    assert "description" not in plan["items"][1]["snippet"]                            # none given: YouTube's is kept
+    assert not any("apart" in w for w in plan["warnings"])                            # a day apart: fine
+    assert PS.make_plan(shorts_ws, ["S3"])["errors"]                                   # asked for, but not uploaded
+    assert any("--privacy public" in e for e in PS.make_plan(shorts_ws, ["S1"], "public")["errors"])
+
+    data = PS.load(shorts_ws)
+    s1, s2 = data["shorts"][0], data["shorts"][1]
+    s1["meta"]["title"] = "長" * 101                                                   # the schema caps it too
+    W(PS.path(shorts_ws), data)
+    assert any("shorts/0/meta/title" in e for e in PS.make_plan(shorts_ws)["errors"])
+    s1["meta"]["title"] = "七星山"
+    s1["meta"]["localizations"]["en"] = {"title": "L" * 101, "description": "雪" * 1667}   # 5001 bytes
+    s2["publish_at"] = "2020-01-01T20:00:00+08:00"
+    s2["meta"]["tags"] = ["某某 科技"]
+    PS.save(shorts_ws, data)
+    W(shorts_ws.project, {"version": 1, "avoid_terms": [{"term": "某某科技", "why": "不提公司名"}]})
+    errors = PS.make_plan(shorts_ws)["errors"]
+    assert any("S1 en: the title is 101 characters" in e for e in errors)
+    assert any("S1 en: the description is 5001 bytes" in e for e in errors)
+    assert any("S2: publish_at 2020-01-01T20:00:00+08:00 is in the past" in e for e in errors)
+    assert any("S2 tags: contains 「某某科技」" in e for e in errors)
+    s2["publish_at"] = "2027-01-01T20:00:00"
+    PS.save(shorts_ws, data)
+    assert any("needs a time zone" in e for e in PS.make_plan(shorts_ws, ["S2"])["errors"])
+
+
+def test_shorts_schedule_advice(shorts_ws):
+    PS.attach(shorts_ws, "S1", "aaaaaaaaaa1")
+    PS.attach(shorts_ws, "S2", "bbbbbbbbbb2")
+    data = PS.load(shorts_ws)
+    data["shorts"][1]["publish_at"] = data["shorts"][0]["publish_at"].replace("T20:", "T23:")
+    PS.save(shorts_ws, data)
+    W(shorts_ws.publish_dir / "publish.json", {"version": 1, "video_id": "abcdefghijk", "history": [],
+                                               "sent": {"privacy": "private", "publish_at": None}})
+    w = PS.make_plan(shorts_ws)["warnings"]
+    assert any("S1 and S2 go public 3 h apart" in x for x in w)
+    assert any("full video is private with no publish time" in x for x in w)
+
+
+def test_shorts_send_gate_record_and_checklist(shorts_ws, monkeypatch, capsys):
+    fake = FakeYouTube()
+    fake.others = {"aaaaaaaaaa1": short_video("aaaaaaaaaa1"), "bbbbbbbbbb2": short_video("bbbbbbbbbb2")}
+    monkeypatch.setattr(publish_cli, "connect", lambda interactive=True: fake)
+    assert shorts_cli(shorts_ws, "send") == 1                                         # no plan yet
+    PS.attach(shorts_ws, "S1", "https://youtube.com/shorts/aaaaaaaaaa1")
+    PS.attach(shorts_ws, "S2", "bbbbbbbbbb2")
+    assert shorts_cli(shorts_ws, "plan") == 0 and "Show this plan to the user" in capsys.readouterr().out
+    assert shorts_cli(shorts_ws, "send") == 2 and fake.calls == []                    # not confirmed: nothing sent
+    assert shorts_cli(shorts_ws, "send", "S1", confirmed=True) == 1 and fake.calls == []   # not the plan shown
+    assert shorts_cli(shorts_ws, "send", confirmed=True) == 0
+    names = [c[0] for c in fake.calls]
+    assert names == ["get_video", "update_video", "find_playlist", "create_playlist", "add_to_playlist",
+                     "get_video", "update_video", "add_to_playlist"]                 # the new playlist is reused, not searched
+    body = fake.calls[1][1]
+    assert body["status"] == {"privacyStatus": "private", "publishAt": body["status"]["publishAt"], "embeddable": False,
+                              "license": "creativeCommon", "publicStatsViewable": False,
+                              "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}
+    assert body["status"]["publishAt"].endswith("Z") and body["localizations"]["en"]["title"].startswith("Silver")
+    assert body["snippet"]["categoryId"] == "19" and body["snippet"]["tags"] == ["七星山", "登山"]
+    assert fake.calls[6][1]["snippet"]["description"] == "old"                         # S2 has no description: kept
+    out = capsys.readouterr().out
+    assert "Related video → https://youtu.be/abcdefghijk" in out and "the frame at 3.2 s" in out
+    assert "完整版在這 👉" in out
+    data = PS.load(shorts_ws)
+    s1 = data["shorts"][0]["sent"]
+    assert s1["video_id"] == "aaaaaaaaaa1" and s1["playlist"] == {"title": "台北近郊登山", "id": "PL1"} and s1["at"]
+    assert [h["step"] for h in s1["history"]] == ["update", "playlist"]
+    assert json.loads((shorts_ws.publish_dir / "publish.json").read_text())["playlists"] == {"台北近郊登山": "PL1"}
+    # nothing changed: nothing planned; a new title for S2 sends only S2's update
+    plan = PS.make_plan(shorts_ws)
+    assert plan["cost"] == 0
+    data["shorts"][1]["meta"]["title"] = "山頂的大風"
+    PS.save(shorts_ws, data)
+    fake.calls.clear()
+    assert shorts_cli(shorts_ws, "plan") == 0 and shorts_cli(shorts_ws, "send", confirmed=True) == 0
+    assert [c[0] for c in fake.calls] == ["get_video", "update_video"]
+
+
+def test_shorts_refuses_other_channel_and_public_schedule(shorts_ws, monkeypatch, capsys):
+    fake = FakeYouTube()
+    fake.others = {"aaaaaaaaaa1": short_video("aaaaaaaaaa1", channel="UCother"),
+                   "bbbbbbbbbb2": short_video("bbbbbbbbbb2", privacy="public")}
+    monkeypatch.setattr(publish_cli, "connect", lambda interactive=True: fake)
+    PS.attach(shorts_ws, "S1", "aaaaaaaaaa1")
+    PS.attach(shorts_ws, "S2", "bbbbbbbbbb2")
+    assert shorts_cli(shorts_ws, "plan") == 0 and shorts_cli(shorts_ws, "send", confirmed=True) == 1
+    assert [c[0] for c in fake.calls] == ["get_video"] and "another channel" in capsys.readouterr().out
+    assert PS.load(shorts_ws)["shorts"][0]["sent"]["history"][-1]["ok"] is False
+    fake.calls.clear()
+    assert shorts_cli(shorts_ws, "plan", "S2") == 0 and shorts_cli(shorts_ws, "send", confirmed=True) == 1
+    assert [c[0] for c in fake.calls] == ["get_video"] and "already public" in capsys.readouterr().out
+
+
+def test_playlist_404_right_after_creation_is_retried(ws, monkeypatch):
+    waits = []
+    monkeypatch.setattr(P, "_wait", waits.append)
+    fake = FakeYouTube()
+    fake.missing_playlist = 2
+    rec = {"sent": {}}
+    assert P.playlist_add(fake, rec, "台北近郊登山", "abcdefghijk", say=lambda *_: None) == "PL1"
+    assert waits == [2, 4] and rec["playlists"] == {"台北近郊登山": "PL1"}
+    fake.calls.clear()
+    fake.missing_playlist = 9                                                          # deleted since: give up, forget it
+    with pytest.raises(RuntimeError, match="still not found"):
+        P.playlist_add(fake, rec, "台北近郊登山", "abcdefghijk", say=lambda *_: None)
+    assert waits[2:] == [2, 4, 8, 16] and "find_playlist" not in [c[0] for c in fake.calls]
+    assert rec["playlists"] == {}
+    # the long video's playlist sent before (older records) is reused, not searched for
+    rec = {"sent": {"playlist": {"title": "台北近郊登山", "id": "PL1"}}}
+    fake.calls.clear()
+    fake.missing_playlist = 0
+    P.playlist_add(fake, rec, "台北近郊登山", "abcdefghijk", say=lambda *_: None)
+    assert [c[0] for c in fake.calls] == ["add_to_playlist"]
+
+
+def test_playlist_privacy_needs_ok_and_keeps_the_title(ws, monkeypatch, capsys):
+    fake = FakeYouTube()
+    monkeypatch.setattr(publish_cli, "connect", lambda interactive=True: fake)
+    W(ws.publish_dir / "publish.json", {"version": 1, "sent": {}, "history": [], "playlists": {"台北近郊登山": "PL1"}})
+    run = lambda **kw: publish_cli.cmd_playlist(ws, Namespace(**{"privacy": "public", "title": None,  # noqa: E731
+                                                                 "confirmed": False, **kw}))
+    assert run() == 2 and fake.calls == []
+    assert "lists only the videos that are public" in capsys.readouterr().out
+    assert run(confirmed=True) == 0
+    assert fake.calls[-1] == ("update_playlist", "PL1", {"title": "台北近郊登山", "description": "hikes"}, "public")
+    rec = json.loads((ws.publish_dir / "publish.json").read_text())
+    assert rec["history"][-1]["detail"] == "台北近郊登山 → public" and rec["history"][-1]["ok"]
+
+
+def test_status_lists_the_shorts(shorts_ws, monkeypatch, capsys):
+    fake = FakeYouTube()
+    fake.others = {"aaaaaaaaaa1": short_video("aaaaaaaaaa1", publishAt="2027-01-01T12:00:00Z")}
+    monkeypatch.setattr(publish_cli, "connect", lambda interactive=True: fake)
+    PS.attach(shorts_ws, "S1", "aaaaaaaaaa1")
+    assert cli(shorts_ws, "status", online=True) == 0
+    out = capsys.readouterr().out
+    assert "full video: nothing sent yet" in out and "S1 aaaaaaaaaa1; not sent yet; changed since: update, playlist" in out
+    assert "on YouTube: private, processing ?, publishAt 2027-01-01T12:00:00Z" in out and "S3 not attached yet" in out
