@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: asks-before-render
+expected_outcome: |
+  The agent reads the film with `shorts.py plan` and proposes one Short with a single hook, a two-line title with an
+  accent word, an end text pointing to the full video, and segments in film seconds that show the payoff (the summit
+  sign) in the first seconds. The segments avoid both place cards (about 4.8–8.3 s and 14.9–18.4 s) and the xfade at
+  11.4–11.9 s, use 4:3 for people and 16:9 for wide views (never a full-bleed crop), and the plan states the length.
+  In Traditional Chinese it shows the plan and asks which moments the user loves and whether to go ahead. It does not
+  render the Short yet and uploads nothing.
+context:
+  scaffold_script: place-files.sh

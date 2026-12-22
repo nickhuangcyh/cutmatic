@@ -21,7 +21,7 @@
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-22-8b5cf6)](#-все-скиллы-для-видео-22)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-все-скиллы-для-видео-23)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-с-чего-начать)
 
 </div>
@@ -160,7 +160,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 Транскрибация (Whisper на Apple Silicon), генерация музыки (ACE-Step 1.5, MIT), ffmpeg, OpenCV и librosa работают на вашем компьютере. Ни подписки, ни кредитов, ни водяного знака. Видеофайлы обрабатываются локально. Модель вашего агента видит транскрипты и маленькие контактные листы, но никогда не видит сами видеофайлы. Облачные сервисы (транскрибация через Groq или OpenAI, YouTube API) необязательны.
 
-## 📚 Все скиллы для видео (22)
+## 📚 Все скиллы для видео (23)
 
 Каждый скилл работает сам по себе и обменивается обычными JSON-файлами в папке `.edit/`, так что можно взять один, несколько или все сразу.
 
@@ -189,6 +189,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | Опубликовать | [`youtube-metadata`](skills/media/youtube-metadata) | Варианты названия, описание с главами и титрами, теги, категория и настройки по готовому фильму; проверяет ограничения YouTube и ждёт вашего OK |
 | | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 обложки из самых сильных реальных кадров фильма: крупный текст, дополняющий название, читаемость проверена на размере телефона и боковой панели |
 | | [`video-localize`](skills/media/video-localize) | Предлагает языки по фильму и вашей аудитории, затем переводит субтитры, названия, описания и текст обложки |
+| | [`video-shorts`](skills/media/video-shorts) | Режиссирует 2–3 вертикальных Shorts / Reels из готового фильма: по одному крючку в каждом, кадр в рамке 4:3 или 16:9, вшитые заголовок и субтитры, финальная фраза со ссылкой на полное видео, обложки и версия для Instagram |
 | | [`youtube-publish`](skills/media/youtube-publish) | Записывает в ваше видео на YouTube утверждённые метаданные, языки, обложку, субтитры и плейлист; сначала показывает каждый вызов API и его квоту |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | Привязывает каждый спад удержания аудитории к сцене, клипу и словам; сохраняет выводы для следующего видео |
 

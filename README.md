@@ -21,7 +21,7 @@ By hand, the same film took me 6 to 18 hours over 2 to 4 days.
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-22-8b5cf6)](#-all-22-video-skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-all-23-video-skills)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-start-here)
 
 </div>
@@ -160,7 +160,7 @@ The notes above are real, translated from the session that made the film.
 
 Transcription (Whisper on Apple Silicon), music generation (ACE-Step 1.5, MIT), ffmpeg, OpenCV and librosa all run on your computer. There's no subscription, no credits and no watermark. Your video files are processed locally. Your agent's model sees transcripts and small contact sheets, never the video files. Cloud services (Groq or OpenAI transcription, the YouTube API) are optional.
 
-## 📚 All 22 video skills
+## 📚 All 23 video skills
 
 Each skill works on its own and shares plain JSON files in a `.edit/` folder, so you can use one, some or all of them.
 
@@ -189,6 +189,7 @@ Each skill works on its own and shares plain JSON files in a `.edit/` folder, so
 | Publish | [`youtube-metadata`](skills/media/youtube-metadata) | Title candidates, description with chapters and credits, tags, category and settings from the finished film; checks YouTube's limits, waits for your OK |
 | | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 thumbnails from the film's strongest real frames, big text that complements the title, legibility checked at phone and sidebar size |
 | | [`video-localize`](skills/media/video-localize) | Suggests languages from the film and your audience, then translated captions, titles, descriptions and thumbnail text |
+| | [`video-shorts`](skills/media/video-shorts) | Directs 2–3 vertical Shorts / Reels from the finished film: one hook each, boxed 4:3 / 16:9 framing, burned-in title and captions, an end line pointing to the full video, covers and an Instagram version |
 | | [`youtube-publish`](skills/media/youtube-publish) | Writes the approved metadata, languages, thumbnail, captions and playlist to your YouTube video; shows every API call and its quota first |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | Maps each drop in audience retention back to the scene, clip and words; keeps lessons for the next video |
 

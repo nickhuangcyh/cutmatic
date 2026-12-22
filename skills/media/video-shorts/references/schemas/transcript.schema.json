@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/transcript.schema.json",
+  "title": "transcript",
+  "description": "Word-timed transcript of one media file, in source seconds. Written by video-transcribe.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "media": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]+$"
+    },
+    "language": {
+      "type": "string"
+    },
+    "backend": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string",
+      "description": "Model that produced the kept words (the fallback model if the coverage check re-ran the clip)."
+    },
+    "prompt": {
+      "type": "string",
+      "description": "Hint text (brief + glossary) given to the model."
+    },
+    "speech_ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Fraction of the clip that contains speech (from VAD)."
+    },
+    "coverage": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Seconds of detected speech covered by transcribed words ÷ seconds of detected speech (VAD). Null when the clip has no speech."
+    },
+    "fallback": {
+      "type": "object",
+      "description": "Present when low coverage made video-transcribe re-run the clip once with the backend's bigger model.",
+      "properties": {
+        "first_model": {
+          "type": "string"
+        },
+        "first_coverage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "retry_model": {
+          "type": "string"
+        },
+        "retry_coverage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "kept": {
+          "enum": [
+            "first",
+            "retry"
+          ],
+          "description": "Which run's words are in segments (the higher coverage)."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why the retry failed, if it did."
+        }
+      },
+      "required": [
+        "first_model",
+        "first_coverage",
+        "retry_model",
+        "kept"
+      ]
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]+$"
+          },
+          "start": {
+            "type": "number",
+            "minimum": 0,
+            "description": "seconds"
+          },
+          "end": {
+            "type": "number",
+            "minimum": 0,
+            "description": "seconds"
+          },
+          "text": {
+            "type": "string"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]+$"
+                },
+                "start": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "seconds"
+                },
+                "end": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "seconds"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "prob": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "id",
+                "start",
+                "end",
+                "text"
+              ]
+            }
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "filler",
+                "stutter",
+                "retake_candidate",
+                "low_confidence"
+              ]
+            }
+          },
+          "added_by": {
+            "type": "string",
+            "description": "Set on a line Whisper missed that was added by hand (video-transcribe patch.py, normally \"user-confirmed\"). Kept when the clip is re-transcribed."
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "text",
+          "words"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "media",
+    "language",
+    "backend",
+    "segments"
+  ]
+}

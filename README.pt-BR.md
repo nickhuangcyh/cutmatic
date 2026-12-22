@@ -21,7 +21,7 @@ Na mão, o mesmo vídeo me levava de 6 a 18 horas, ao longo de 2 a 4 dias.
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-22-8b5cf6)](#-todos-os-22-skills-de-vídeo)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-todos-os-23-skills-de-vídeo)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-comece-aqui)
 
 </div>
@@ -160,7 +160,7 @@ As notas acima são reais, traduzidas da sessão em que o vídeo foi feito.
 
 A transcrição (Whisper no Apple Silicon), a geração de música (ACE-Step 1.5, MIT), o ffmpeg, o OpenCV e o librosa rodam no seu computador. Sem assinatura, sem créditos e sem marca d'água. Seus arquivos de vídeo são processados localmente. O modelo do seu agente vê transcrições e pequenas folhas de contato, nunca os arquivos de vídeo. Os serviços na nuvem (transcrição pelo Groq ou pela OpenAI, a API do YouTube) são opcionais.
 
-## 📚 Todos os 22 skills de vídeo
+## 📚 Todos os 23 skills de vídeo
 
 Cada skill funciona sozinho e compartilha arquivos JSON simples em uma pasta `.edit/`, então você pode usar um, alguns ou todos.
 
@@ -189,6 +189,7 @@ Cada skill funciona sozinho e compartilha arquivos JSON simples em uma pasta `.e
 | Publicar | [`youtube-metadata`](skills/media/youtube-metadata) | Títulos candidatos, descrição com capítulos e créditos, tags, categoria e configurações a partir do vídeo pronto; confere os limites do YouTube e espera seu OK |
 | | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 miniaturas a partir dos melhores quadros reais do vídeo, com texto grande que complementa o título e legibilidade conferida no tamanho de celular e de barra lateral |
 | | [`video-localize`](skills/media/video-localize) | Sugere idiomas pelo vídeo e pelo seu público, depois traduz legendas, títulos, descrições e texto da miniatura |
+| | [`video-shorts`](skills/media/video-shorts) | Dirige 2–3 Shorts / Reels verticais a partir do filme pronto: um gancho cada, imagem enquadrada em 4:3 ou 16:9, título e legendas gravados, uma frase final que leva ao vídeo completo, capas e uma versão para o Instagram |
 | | [`youtube-publish`](skills/media/youtube-publish) | Grava no seu vídeo do YouTube os metadados aprovados, os idiomas, a miniatura, as legendas e a playlist; antes mostra cada chamada à API e sua cota |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | Liga cada queda na retenção de público à cena, ao clipe e às falas; guarda lições para o próximo vídeo |
 

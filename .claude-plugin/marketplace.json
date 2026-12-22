@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "media-skills",
-      "description": "Vlog and video editing pipeline: ingest, transcribe, scenes, captions, music, audio mastering, motion graphics, face redaction, render, QC, export to OTIO / CapCut, then optional publishing: YouTube metadata, thumbnails, other languages, upload and analytics.",
+      "description": "Vlog and video editing pipeline: ingest, transcribe, scenes, captions, music, audio mastering, motion graphics, face redaction, render, QC, export to OTIO / CapCut, then optional publishing: YouTube metadata, thumbnails, other languages, vertical Shorts / Reels, upload and analytics.",
       "source": "./",
       "strict": false,
       "skills": [
@@ -30,6 +30,7 @@
         "./skills/media/video-render",
         "./skills/media/video-route-map",
         "./skills/media/video-scenes",
+        "./skills/media/video-shorts",
         "./skills/media/video-thumbnail",
         "./skills/media/video-transcribe",
         "./skills/media/vlog-director",
