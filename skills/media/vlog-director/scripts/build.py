@@ -64,12 +64,18 @@ def speech_runs(fx: Footage, sentence_ids: list[str]) -> list[dict]:
     return runs
 
 
-def run_pieces(fx: Footage, run: dict, drop_fillers: bool, tighten: bool) -> list[tuple[float, float, list[dict]]]:
-    """Split a run at removed words and long pauses; return (in, out, words) per piece."""
+def run_pieces(fx: Footage, run: dict, drop_fillers: bool, tighten: bool,
+               drop: frozenset = frozenset()) -> list[tuple[float, float, list[dict]]]:
+    """Split a run at removed words and long pauses; return (in, out, words) per piece.
+
+    `drop`: word ids the director removed by hand (cut.json `drop_words`), e.g. a
+    leading 然後 / 所以 — removed like fillers, the cut landing in the word gaps.
+    """
     words = [w for seg in run["segments"] for w in seg.get("words", [])]
     if not words:  # no word timing: use sentence bounds
         return [(max(0.0, run["start"] - LEAD), run["end"] + TAIL, [])]
-    keep = [w for w in words if not (drop_fillers and (w.get("filler") or w.get("stutter")))]
+    keep = [w for w in words if not (drop_fillers and (w.get("filler") or w.get("stutter")))
+            and w["id"] not in drop]
     if not keep:
         return []
     pieces, cur = [], [keep[0]]
@@ -197,10 +203,14 @@ def assign_ids(cut: dict) -> bool:
     used |= {b.get("id") for sc in cut["scenes"] for it in sc.get("items", []) for b in it.get("broll", []) if b.get("id")}
     changed = False
 
+    # Never reuse the id of a deleted item: the user has learned ids from earlier rough cuts,
+    # so a new item continues after the highest id ever given (kept in cut.json `last_ids`).
+    last = cut.setdefault("last_ids", {})
+
     def next_id(prefix: str) -> str:
-        n = 1
-        while f"{prefix}{n:03d}" in used:
-            n += 1
+        nums = [int(u[len(prefix):]) for u in used if u.startswith(prefix) and u[len(prefix):].isdigit()]
+        n = max([last.get(prefix, 0), *nums]) + 1
+        last[prefix] = n
         used.add(f"{prefix}{n:03d}")
         return f"{prefix}{n:03d}"
     for sc in cut["scenes"]:
@@ -236,9 +246,10 @@ def compile_cut(fx: Footage, cut: dict) -> tuple[dict, list[str]]:
                             warnings.append(f"{iid}: {fx.sid(seg['id'])} is an earlier take of {later}, "
                                             "which is not used — intended?")
                 pieces = []
+                drop = frozenset(fx.resolve(w) for w in it.get("drop_words", []))
                 for run in speech_runs(fx, it["say"]):
                     pieces += [(run["media"], a, b, ws) for a, b, ws in
-                               run_pieces(fx, run, it.get("drop_fillers", True), it.get("tighten", True))]
+                               run_pieces(fx, run, it.get("drop_fillers", True), it.get("tighten", True), drop)]
                 if it.get("max_len"):
                     pieces, note = limit_pieces(fx, pieces, float(it["max_len"]))
                     if note:

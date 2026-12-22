@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/caption-corrections.schema.json",
   "title": "caption-corrections",
-  "description": "Caption text fixes keyed by source word ids, so they survive re-cuts (`.edit/captions/corrections.json`). Written by video-captions.",
+  "description": "Caption text fixes keyed by source word ids, so they survive re-cuts, plus note captions where nobody speaks (`.edit/captions/corrections.json`). Written by video-captions.",
   "type": "object",
   "properties": {
     "version": {
@@ -56,6 +56,58 @@
           "orig",
           "text",
           "by"
+        ]
+      }
+    },
+    "notes": {
+      "type": "array",
+      "description": "Captions where nobody speaks (\"(滑倒了...)\" on a fall, a sound), anchored to a moment of a source clip so they follow it through re-cuts; skipped when that moment is cut.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^n\\d{4}$"
+          },
+          "media": {
+            "type": "string",
+            "description": "Media id of the source clip."
+          },
+          "src": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Seconds into that clip where the caption starts."
+          },
+          "len": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Seconds it stays on screen (cut short before the next caption)."
+          },
+          "text": {
+            "type": "string",
+            "description": "'' removes the note."
+          },
+          "by": {
+            "enum": [
+              "agent",
+              "user"
+            ]
+          },
+          "at": {
+            "type": "string"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "media",
+          "src",
+          "text"
         ]
       }
     }

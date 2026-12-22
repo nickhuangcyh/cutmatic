@@ -48,6 +48,9 @@ computed, so the director never does that arithmetic.
 
 ## Notes
 
+- A clip whose media index entry has `redacted: {path, proxy}` (a same-length copy with
+  faces or plates pixelated) is rendered from that copy; its sound still comes from the
+  original. Exports and thumbnails do not know about it yet.
 - Segments are cached under `.edit/cache/render/roughcut/`, keyed by everything that
   affects them; only changed spans are re-rendered. Delete that folder to force a full
   render.

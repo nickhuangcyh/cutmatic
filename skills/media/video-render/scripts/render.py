@@ -255,7 +255,14 @@ def main() -> int:
     graded_later = set()
 
     def source_for(mid: str) -> str:
-        e = index[mid]
+        e = dict(index[mid])
+        # media index `redacted`: {"path", "proxy"} — a copy with faces / plates pixelated
+        # (same length and frame rate). Its picture replaces the original's everywhere;
+        # the sound still comes from the original.
+        red = e.get("redacted") or {}
+        if red.get("path") and (ws.root / red["path"]).exists():
+            e["path"] = red["path"]
+            e["proxy"] = red.get("proxy") if red.get("proxy") and (ws.root / red["proxy"]).exists() else None
         if m != "roughcut":
             # original footage, unless it needs a colour transform the proxy already has
             # (HLG / log): that is video-color's job, until then the proxy stands in
@@ -286,6 +293,9 @@ def main() -> int:
         src = source_for(s["media"]) if s["clip"] else None
         label = label_for(s) if burn_ok else ""
         fp = index[s["media"]].get("fingerprint") if s["clip"] else None
+        if src and (index[s["media"]].get("redacted") or {}).get("path"):
+            st = Path(src).stat()  # a redacted copy can be redone in place: key on the file itself
+            fp = f"{fp}|{st.st_size}:{st.st_mtime_ns}"
         on = [(str((ws.root / f).resolve()), d) for f, d in overlays.span_cards(cards_on, s["f0"], s["frames"], fps)]
         k = key_of(RENDER_VERSION, m, src, fp, round(s["src_in"], 4), s["frames"], s["speed"], w, h, fps,
                    label, round(s["f0_time"], 4), burn_ok, font, sorted(encoders() & {"h264_videotoolbox"}),

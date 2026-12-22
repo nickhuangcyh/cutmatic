@@ -10,7 +10,7 @@ mastered to YouTube loudness.
 
 Needs the captions locked (review gate 3) and the music placed (music-library place), so
 the picture and the music no longer move. Output in `.edit/audio/`: `mix.wav` (48 kHz,
-24-bit, −14 LUFS integrated, true peak ≤ −2 dBTP) and `mix.json` (levels used, what was
+24-bit, −14 LUFS integrated, true peak ≤ −3 dBTP) and `mix.json` (levels used, what was
 measured, the timeline it belongs to), plus the cleaned stems (`stems/voice.wav`, `stems/ambience.wav`) for an editor who wants
 to remix.
 
@@ -48,7 +48,7 @@ from editkit.paths import Workspace  # noqa: E402
 
 VOICE_REF = -16.0         # LUFS the voice stem is set to before mastering (the mix is shifted later)
 TARGET = -14.0            # LUFS, YouTube's playback reference
-TRUE_PEAK = -2.0          # dBTP in the master: AAC encoding adds up to ~0.5 dB, video-qc allows −1.0
+TRUE_PEAK = -3.0          # dBTP in the master: AAC encoding adds 0.5–1.5 dB (1.5 measured on a voiceover in a 23-min vlog), video-qc allows −1.0
 VOICE_CHAIN = {
     # rumble and handling noise out, a light noise reduction that tracks the wind, gentle
     # levelling: natural, never the "underwater" sound of heavy denoising

@@ -60,6 +60,13 @@ A new source clip always starts a new caption (teaser bites don't run together).
    changed — the preview video is already updated; a player that had it open must reopen it.
    Repeat until they approve.
 
+   **A caption where nobody speaks** ("(滑倒了...)" on a fall, a sound effect): don't overwrite
+   the nearest spoken line — its words set its timing. Find the source moment and run
+   `uv run scripts/captions.py note --media <clip> --at <src s> --len <s> "<text>"`. Notes live
+   in `corrections.json` → `notes`, follow their moment through re-cuts (skipped if it was
+   cut), are trimmed before the next caption, and are edited or cleared in review.md like
+   any line.
+
 6. **Glossary**: `uv run scripts/captions.py terms` lists replaced words; offer to add the
    proper nouns (`captions.py glossary 主峰 攀岩 …`) — the next transcription gets them
    as hints.
