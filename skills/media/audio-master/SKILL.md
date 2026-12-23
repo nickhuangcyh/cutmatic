@@ -42,9 +42,9 @@ music block sits — and makes one finished soundtrack.
 - Every music block is first set by its loud bars (90th percentile of its 3-second
   loudness), so a loud track and a quiet one sit alike and a fading ending or quiet intro
   can't push the loud bars over the voice; a block's `gain_db` (music.json) nudges it.
-- **Mastering**: two-pass loudnorm to −14 LUFS with true peak −2 dBTP, linear (the
-  whole mix moves together, the balance above stays). AAC encoding raises peaks by up to
-  ~0.5 dB (measured on a real 11-min vlog: −1.5 → −1.1); video-qc accepts ≤ −1.0 dBTP on
+- **Mastering**: two-pass loudnorm to −14 LUFS with true peak −3 dBTP, linear (the
+  whole mix moves together, the balance above stays). AAC encoding raises peaks by 0.5–1.5 dB (measured: −1.5 → −1.1 on an 11-min vlog,
+  −2.0 → −0.5 on a voiceover in a 23-min one); video-qc accepts ≤ −1.0 dBTP on
   the rendered file.
 - If the user wants it different ("音樂再小聲一點", "講話時音樂再大聲一點", "人聲處理強一點"),
   rerun with `--duck`, `--music-up`, `--ambience` or `--voice strong|none`. A setting

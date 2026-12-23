@@ -101,6 +101,52 @@ def zh(proj: dict) -> bool:
     return str(proj.get("language", "")).lower().startswith("zh")
 
 
+# ------------------------------------------------------------------ notes
+
+def add_notes(cues: list[dict], tl: dict, notes: list[dict]) -> list[dict]:
+    """Note captions: text where nobody speaks ("(滑倒了...)"), anchored to a moment of a
+    source clip (`media`, `src` seconds, `len`), so they follow that moment through re-cuts.
+    Their only "word" is `note:<id>`, which keeps the caption id stable across builds.
+    A note whose moment is no longer in the cut is skipped; it is cut short before the
+    next caption so they never overlap."""
+    out = list(cues)
+    for n in notes:
+        if not n.get("text"):
+            continue
+        hit = next((c for c in tl["clips"] if c["media"] == n["media"]
+                    and c["in"] <= n["src"] < c["out"]), None)
+        if hit is None:
+            continue
+        sp = hit.get("speed", 1.0) or 1.0
+        start = hit["at"] + (n["src"] - hit["in"]) / sp
+        end = min(start + n.get("len", 2.0) / sp, hit["at"] + (hit["out"] - hit["in"]) / sp)
+        out.append({"start": round(start, 3), "end": round(end, 3), "text": n["text"],
+                    "words": [f"note:{n['id']}"], "clips": [hit["id"]], "low": False, "note": n["id"]})
+    out.sort(key=lambda c: c["start"])
+    for a, b in zip(out, out[1:]):
+        if a.get("note") and a["end"] > b["start"]:
+            a["end"] = round(b["start"] - 0.04, 3)
+        elif b.get("note") and a["end"] > b["start"]:
+            b["start"] = round(a["end"] + 0.04, 3)
+    return [c for c in out if c["end"] - c["start"] > 0.3]
+
+
+def note(ws: Workspace, media: str, src: float, length: float, text: str, by: str) -> int:
+    idx = {m["id"]: m for m in read_json(ws.edit / "media" / "index.json")["media"]}
+    full = media if media in idx else next((k for k in idx if k.endswith(media.split("_")[-1] + "_D")
+                                            or media.split("_")[-1] in k.split("_")), None)
+    if full is None:
+        raise SystemExit(f"unknown media {media}")
+    corr = load_corrections(ws)
+    notes = corr.setdefault("notes", [])
+    nid = f"n{1 + max((int(x['id'][1:]) for x in notes), default=0):04d}"
+    notes.append({"id": nid, "media": full, "src": src, "len": length, "text": text, "by": by, "at": now()})
+    write_json(corrections_path(ws), corr, schema="caption-corrections")
+    print(f"note {nid}: 「{text}」 at {full} {src:.2f}s for {length:.1f}s")
+    build(ws)
+    return 0
+
+
 # ------------------------------------------------------------------ build
 
 def build(ws: Workspace, quiet: bool = False) -> dict:
@@ -113,6 +159,7 @@ def build(ws: Workspace, quiet: bool = False) -> dict:
     corr = load_corrections(ws)
     terms = tuple(t for g in proj.get("glossary", []) for t in [g["term"], *g.get("aliases", [])])
     cues, unmatched = sg.make_cues(words, corr["items"], cuts, st, dur, terms=terms)
+    cues = add_notes(cues, tl, corr.get("notes", []))
     prev = ws.captions_dir / "cues.json"
     sg.keep_ids(cues, read_json(prev)["cues"] if prev.exists() else [])
     scene_of = {c["id"]: c.get("scene") for c in tl["clips"]}
@@ -264,6 +311,12 @@ def apply(ws: Workspace, by: str) -> int:
         if new == c["text"]:
             continue
         changed += 1
+        if c["words"] and c["words"][0].startswith("note:"):   # a note caption: edit or remove the note
+            nt = next((x for x in corr.get("notes", []) if x["id"] == c["words"][0][5:]), None)
+            if nt is not None:
+                nt.setdefault("history", []).append({"by": nt.get("by"), "text": nt["text"], "at": nt.get("at", "")})
+                nt.update(text=new, by=by, at=now())
+            continue
         stamp_now = now()
         if not new:                           # removing a line removes it here only, not where
             items.append({"id": f"x{next_n:04d}", "words": c["words"], "orig": c["text"], "text": "",
@@ -349,6 +402,12 @@ def main() -> int:
     sub.add_parser("terms")
     p = sub.add_parser("glossary")
     p.add_argument("terms", nargs="+")
+    p = sub.add_parser("note", help="add a caption where nobody speaks, anchored to a source moment")
+    p.add_argument("--media", required=True, help="clip id, short ids like DJI_0387 work")
+    p.add_argument("--at", type=float, required=True, help="seconds into that source clip")
+    p.add_argument("--len", type=float, default=2.5)
+    p.add_argument("--by", choices=["user", "agent"], default="user")
+    p.add_argument("text")
     args = ap.parse_args()
     ws = Workspace(args.root)
     if args.cmd == "build":
@@ -358,6 +417,8 @@ def main() -> int:
         return apply(ws, args.by)
     if args.cmd == "terms":
         return terms(ws)
+    if args.cmd == "note":
+        return note(ws, args.media, args.at, args.len, args.text, args.by)
     return glossary(ws, args.terms)
 
 

@@ -39,6 +39,9 @@ the rough cut shows on screen and what the user refers to. New items get new ids
   one continuous take; anything else becomes a jump cut.
 - `drop_fillers` (default true): words video-transcribe flagged as filler / stutter are
   cut out. `tighten` (default true): pauses longer than 0.8 s are cut down to 0.25 s.
+- `drop_words`: word ids (`DJI_0655:w00012`, from transcript.json) to cut out by hand —
+  a leading 然後 / 所以 / 那, a 就是 that adds nothing. Removed like fillers: the cut lands
+  in the word gaps; a word removed mid-sentence makes a jump cut (cover it with B-roll).
 - `max_len`: seconds — keep only the opening of what is said (a sound bite for a teaser,
   or a long sentence cut short). build.py ends it at the longest pause that fits, usually
   a phrase boundary, and its warning quotes the last words kept so you can check the bite

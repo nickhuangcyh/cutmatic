@@ -245,6 +245,37 @@
             "items": {
               "type": "string"
             }
+          },
+          "redacted": {
+            "type": "object",
+            "description": "A same-length copy of the clip with faces or plates pixelated (video-redact). video-render takes the picture from it everywhere; the sound still comes from the original.",
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Redacted full-resolution copy, relative to the footage root."
+              },
+              "proxy": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Redacted 720p proxy, relative to the footage root."
+              },
+              "boxes": {
+                "type": "string",
+                "description": "The per-frame boxes it was made from."
+              },
+              "what": {
+                "type": "string",
+                "description": "What was hidden, e.g. faces."
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path"
+            ]
           }
         },
         "required": [
