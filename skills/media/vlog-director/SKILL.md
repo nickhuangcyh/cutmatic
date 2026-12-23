@@ -73,6 +73,15 @@ Don't read the raw analysis JSON.
   time) after the goodbye, on an upbeat track of its own — its own music block.
 - **Music blocks:** neighbouring scenes grouped into blocks of 2–3 min, each with a mood;
   the teaser is its own block (outline-template.md, "Music blocks").
+- **Trips of several days:** read `references/travel.md` — camera clocks, the itinerary
+  as fact source, meals and landmarks held long enough, a card for every attraction,
+  hotel and meal (drafted in the outline now, not after the final), the end-screen ending.
+- **Little talking?** Offer a voiceover the user records afterwards (`references/voiceover.md`):
+  you write `.edit/plan/voiceover.md` from facts they gave you, they record one file per line.
+- **Privacy** (ask at gate 1, record in project.json `privacy`): who may appear, whose
+  faces to blur ("幫我把人臉打碼" → run **video-redact** on those clips), and words that
+  must never appear — an organisation's name from the itinerary, a full name — into
+  `avoid_terms` (the publishing skills refuse text that contains them).
 - Write `.edit/plan/outline.md` following `references/outline-template.md` and show it.
   Ask only real questions (footage that seems to be from another trip, a funny but
   shaky moment). Then **stop and wait** for the user.
@@ -85,7 +94,10 @@ After the user approves (or changes) the outline:
 2. `uv run scripts/build.py` — compiles `timeline.json` (cuts land between words,
    fillers/long pauses removed, B-roll on steady ranges, transitions never fade speech).
    Read its warnings: an earlier take used without the later one, a rejected shot, a
-   scene far over its planned length. Fix cut.json and rebuild until clean.
+   scene far over its planned length, a **repeated line** (the same self-introduction or
+   verdict in several places — keep one, ask which), a voiceover whose speaker shows
+   between B-roll (`cover`). Put B-roll that matches a word on that word (`at_word`).
+   Fix cut.json and rebuild until clean.
 3. Check the length against the outline; adjust before rendering, not after.
 4. **Route maps** (if the user wants them and has a GPX): run **video-route-map**
    (`plan` → pass on its GPX warnings → `still` → `render`), then add `{"asset": "route-01"}`
@@ -93,6 +105,9 @@ After the user approves (or changes) the outline:
    fits right after the opening states the route.
 
 ## 5. Rough cut — gate 2
+0. **Speech levels:** `uv run scripts/levels.py speech` — talking items more than 4.5 LU
+   under −19 LUFS get a suggested `gain_db`; `--apply` writes them, then build again.
+   Quiet selfie talk next to a voiceover makes a rough cut impossible to judge.
 1. Run **video-render** `--roughcut`, then **video-qc**. If qc fails, fix the cause in
    cut.json (e.g. a word cut at a clip edge → choose sentences differently or remove a
    transition; black or frozen picture → replace the shot), rebuild, render, qc again.
@@ -107,7 +122,10 @@ After the user approves (or changes) the outline:
 
 ## 6. Captions — gate 3
 Follow **video-captions**' SKILL.md: build, do your own correction pass, `qc.py --captions`,
-then show the user `review.md` and apply their edits until they approve. Then
+then show the user `review.md` and apply their edits until they approve. When they say
+they edited review.md themselves ("我直接改 review.md 改好了"), just run video-captions'
+`captions.py apply` — no build first. A caption where nobody speaks ("(滑倒了...)") is
+`captions.py note`. Then
 `uv run scripts/lock.py captions` (needs captions built for the current revision and a
 passing captions qc). If the user wants a picture change after this, release the picture
 (`lock.py picture --release` also releases captions), re-cut, rebuild captions — their
@@ -149,6 +167,8 @@ Only after the captions are locked: block lengths are final then, and the fit is
 
 ## 8. Place cards — gate 4
 Only after the captions are locked. Read video-motion-graphics' SKILL.md ("Choosing cards").
+Start from the card list approved in the outline; render them before the mix, so a
+forgotten card never means rendering the final twice.
 1. **Propose** the cards: where the video arrives at a named place that matters (summit,
    trailhead, hut, viewpoint), on the first shot that shows it — 3–8 in a 10-min vlog,
    none in the teaser. Write `.edit/plan/graphics.json`; for heights and distances put
@@ -177,9 +197,10 @@ Only after the captions are locked. Read video-motion-graphics' SKILL.md ("Choos
    with the hike's facts after the goodbye, with an upbeat track whose own ending is
    fitted to whole bars (music-library `fit`; `place` does it for a block). Adding it
    reopens the picture (an asset item at the end, its own music block), so ask first.
-5. When they approve: **video-render** `--final`, **video-qc** on it, and give them the
-   file, `.edit/captions/captions.srt` to upload with it, and `.edit/music/credits.txt`
-   for the description.
+5. When they approve: check free disk space first (a 4K final needs about twice its size
+   free — a 23-min 4K film is ~8 GB), then **video-render** `--final`, **video-qc** on it,
+   and give them the file, `.edit/captions/captions.srt` to upload with it, and
+   `.edit/music/credits.txt` for the description.
 
 ## 10. Hand over to an editor (optional)
 When the user wants to finish or adjust the edit by hand — "匯出到 DaVinci", "給 Final Cut
@@ -197,25 +218,35 @@ render` again after the captions are re-locked.
 ## 11. After the final (optional): publish and learn
 When the user wants the video out ("幫我想標題", "寫說明", "上傳 YouTube"), offer the publishing
 skills in this order; each asks the user what only they know and waits for their OK:
-**youtube-metadata** (title, description, chapters, tags), then **video-thumbnail** (designed
-together with the title), then **video-localize** (which audiences abroad, then captions,
-title and thumbnail text in the languages the user picks), then **youtube-publish** (a plan of
-every API call the user agrees to before anything is sent), and a few days after it goes public
-**youtube-analytics** (retention drops mapped back to scenes and clips, a report, lessons kept in
-the channel's insights.md for the next video). Status line 22 says when the
-metadata is stale after a re-cut or a music swap; line 23 shows the thumbnails and the
-user's pick; line 24 the languages; line 25 the video on YouTube and what is not sent yet; line 26 the analytics.
+**youtube-metadata** (title, description, chapters, tags), then **video-thumbnail**
+(designed together with the title), then **video-localize** (which audiences abroad, then
+captions, title and thumbnail text in the languages the user picks), then
+**youtube-publish** (a plan of every API call the user agrees to before anything is sent),
+and a few days after it goes public **youtube-analytics** (retention drops mapped back to
+scenes and clips, a report, lessons kept in the channel's insights.md for the next video).
+Also offer **video-shorts**: vertical Shorts / Reels cut from the final to promote it, and
+say they can be cross-posted (YouTube Shorts, Instagram Reels, TikTok) with a link back to
+the full video. Status line 22 says when the metadata is stale after a re-cut or a music
+swap; line 23 shows the thumbnails and the user's pick; line 24 the languages; line 25 the
+video on YouTube and what is not sent yet; line 26 the analytics.
 
 ## Judgement that matters
+- **Talk to the user in their language** — also right after long English tool output,
+  warnings and tables. Summarise in their language; never paste English output as the answer.
 - **The user's words win** over your taste and over the hints. If they want the
   boring-but-meaningful clip, it stays.
 - **Never invent content**: places, names and facts in the outline come from speech,
   signs, descriptions or the user.
-- **Keep ids stable** across revisions — the user learns them from the screen.
+- **Keep ids stable** across revisions — the user learns them from the screen. Ids are
+  never reused: new items get the next id after `last_ids`.
 - **Say what you dropped** and why at gate 1, so nothing disappears silently.
 - **Save lasting preferences**: when the user states one that would hold for future
   videos too ("音樂再小聲一點，以後都這樣", "山頂都用官方海拔"), ask whether to save it to
   the channel, then `metadata.py channel edit --set …` (youtube-metadata).
+- **Environment:** "Operation not permitted" under ~/Documents, ~/Desktop or ~/Music on
+  macOS → System Settings → Privacy & Security → Full Disk Access for the terminal app
+  (and Claude Code), then quit it fully and start it again — a running session keeps the
+  old permission. Tell the user exactly this; don't work around it by copying footage.
 - Long trips: work group by group; for 30–60 min films, outline per day first, then
   scenes. Subagents can draft cut items for separate groups in parallel from
   `.edit/plan/catalog/Gxx.md`, but you assemble and check the whole.

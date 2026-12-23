@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -40,6 +41,13 @@ JOIN_GAP = 1.5      # s; listed sentences this close in the same clip play as on
 SHOT_LEN = 3.0      # default length of a picture-only shot
 TRANSITION_LEN = 0.5
 PHRASE_PAUSE = 0.12  # s; a gap at least this long between words counts as a place to cut a sound bite
+WORD_LEAD = 0.15    # s; B-roll placed `at_word` comes in this much before the word, so it is on screen as it is said
+FLASH_GAP = 0.1     # s; gaps this short between B-roll entries are always closed (a flash of the face)
+COVER_GAP = 0.2     # s; with `cover`, gaps up to this long are closed by stretching the earlier entry
+MIN_EXPOSED = 0.02  # s; less than a frame of the speaker showing is not worth a warning
+REPEAT_MIN = 6.0    # weight of a shared run of speech that counts as the same line said twice (CJK char 1, word 1.5)
+COMMON_PHRASES = ("給大家看一下", "跟大家分享", "我們現在要去", "接下來我們要", "大家可以看到", "我們現在在")
+REPEAT_FILLERS = set("嗯呃啊欸喔哦唉耶吧啦呀呢")
 
 
 class CutError(ValueError):
@@ -195,6 +203,166 @@ def speech_inside(fx: Footage, media: str, a: float, b: float) -> bool:
     return any(w["end"] > a + GUARD and w["start"] < b - GUARD for w in fx.words.get(media, []))
 
 
+# ------------------------------------------------------------------ B-roll placement and cover
+
+def norm_text(s: str) -> str:
+    """Lower case, without spaces or punctuation — for matching what is said."""
+    return re.sub(r"[\W_]+", "", s).casefold()
+
+
+def heard_words(fx: Footage, main: list[dict]) -> list[tuple[dict, float]]:
+    """The words heard in an item's main-track clips, with the output time each one starts."""
+    out = []
+    for c in main:
+        sp = c.get("speed", 1.0)
+        for w in fx.words.get(c["media"], []):
+            if c["in"] <= (w["start"] + w["end"]) / 2 < c["out"]:
+                out.append((w, c["at"] + (max(w["start"], c["in"]) - c["in"]) / sp))
+    return out
+
+
+def word_time(fx: Footage, heard: list[tuple[dict, float]], ref: str) -> float | None:
+    """Output time where `ref` is said: a word id (`DJI_0207:w00012`) or a text ("泡芙"); None if not heard."""
+    head, sep, num = ref.rpartition(":w")
+    if sep and head and num.isdigit():
+        full = fx.resolve(ref)
+        return next((t for w, t in heard if w["id"] == full), None)
+    needle = norm_text(ref)
+    text, owner = "", []
+    for k, (w, _) in enumerate(heard):
+        n = norm_text(w["text"])
+        text += n
+        owner += [k] * len(n)
+    i = text.find(needle) if needle else -1
+    return heard[owner[i]][1] if i >= 0 else None
+
+
+def picture_limit(fx: Footage, c: dict) -> tuple[float, float]:
+    """How far a B-roll clip may run in its source: its shot, plus the next shot of the same
+    clip when that one follows on directly and is usable (sub-shots of one long take)."""
+    dur = fx.media.get(c["media"], {}).get("duration") or float("inf")
+    shot = fx.shots.get(c.get("shot", ""))
+    if not shot:
+        return 0.0, dur
+    lo, hi = shot["start"], shot["end"]
+    nxt = next((s for s in fx.shots.values() if s["media"] == c["media"] and abs(s["start"] - hi) < 0.05
+                and s["id"] != shot["id"]), None)
+    if nxt and fx.usable(nxt["id"]):
+        hi = nxt["end"]
+    return lo, min(hi, dur)
+
+
+def lengthen(fx: Footage, c: dict, d: float, early: bool = False) -> float:
+    """Make a (silent) B-roll clip `d` s longer — later out first, else earlier in; with `early`
+    it also starts `d` s earlier on the timeline. Returns how much it grew."""
+    lo, hi = picture_limit(fx, c)
+    order = ("in", "out") if early else ("out", "in")
+    got = 0.0
+    for side in order:
+        room = (c["in"] - lo) if side == "in" else (hi - c["out"])
+        g = max(0.0, min(d - got, room))
+        if side == "in":
+            c["in"] = round(c["in"] - g, 3)
+        else:
+            c["out"] = round(c["out"] + g, 3)
+        got += g
+    if early:
+        c["at"] = round(c["at"] - got, 3)
+    return got
+
+
+def cover_item(fx: Footage, iid: str, start: float, end: float, laid: list[dict], cover: bool) -> list[str]:
+    """Close the gaps between an item's B-roll entries. Always the flash-short ones; with
+    `cover` (a voiceover, a talking face that must not show) also gaps up to COVER_GAP, the
+    start and the end of the item — and say where the speaker still shows."""
+    if not laid:
+        return []
+    bs = sorted(laid, key=lambda c: c["at"])
+    end_of = lambda c: c["at"] + (c["out"] - c["in"])  # noqa: E731 - B-roll plays at speed 1
+    limit = COVER_GAP if cover else FLASH_GAP
+    if cover and 1e-6 < bs[0]["at"] - start <= COVER_GAP:
+        lengthen(fx, bs[0], bs[0]["at"] - start, early=True)
+    for a, b in zip(bs, bs[1:]):
+        gap = b["at"] - end_of(a)
+        if 1e-6 < gap <= limit + 1e-6:
+            lengthen(fx, a, gap)
+    if not cover:
+        return []
+    last = max(bs, key=end_of)
+    if end - end_of(last) > 1e-6:
+        lengthen(fx, last, end - end_of(last))
+    out, t = [], start
+    for c in bs:
+        if c["at"] - t >= MIN_EXPOSED:
+            out.append(f"{iid}: {c['at'] - t:.1f} s of the speaker shows at {fmt(t)}")
+        t = max(t, end_of(c))
+    if end - t >= MIN_EXPOSED:
+        out.append(f"{iid}: {end - t:.1f} s of the speaker shows at {fmt(t)} (end of the item) — "
+                   "add B-roll or a longer shot")
+    return out
+
+
+# ------------------------------------------------------------------ repeated lines
+
+def _tokens(words: list[dict]) -> list[str]:
+    """CJK characters and Latin words of what is said, lower case, without punctuation or small fillers."""
+    text = " ".join(w["text"] for w in words).casefold()
+    return [t for t in re.findall(r"[a-z0-9]+|[\u3400-\u9fff]", text) if t not in REPEAT_FILLERS]
+
+
+def _weight(run: list[str]) -> float:
+    return sum(1.0 if "\u3400" <= t[0] <= "\u9fff" else 1.5 for t in run)
+
+
+def _longest_run(a: list[str], b: list[str]) -> list[str]:
+    best, end, prev = 0, 0, [0] * (len(b) + 1)
+    for i in range(1, len(a) + 1):
+        cur = [0] * (len(b) + 1)
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                cur[j] = prev[j - 1] + 1
+                if cur[j] > best:
+                    best, end = cur[j], i
+        prev = cur
+    return a[end - best:end]
+
+
+def _show(run: list[str]) -> str:
+    out = ""
+    for t in run:
+        out += (" " if out and out[-1].isascii() and out[-1].isalnum() and t.isascii() else "") + t
+    return out
+
+
+def repeated_lines(items: list[tuple[str, str, float, list[dict]]]) -> list[str]:
+    """The same line said in several places ("大家好我是…" in every selfie, the same verdict
+    twice): a shared run of ≥ 6 CJK characters (or 4 words) in two or more speech items
+    outside the teaser (S00, where reuse is the point). One warning per phrase."""
+    toks = {iid: (_tokens(ws), at) for iid, scene, at, ws in items if scene != "S00"}
+    k = 4
+    seen: dict[tuple, set[str]] = {}
+    for iid, (t, _) in toks.items():
+        for i in range(len(t) - k + 1):
+            seen.setdefault(tuple(t[i:i + k]), set()).add(iid)
+    pairs = {(a, b) for ids in seen.values() if len(ids) > 1 for a in ids for b in ids if a < b}
+    groups: dict[str, set[str]] = {}
+    for a, b in pairs:
+        run = _longest_run(toks[a][0], toks[b][0])
+        phrase = _show(run)
+        if _weight(run) < REPEAT_MIN or any(norm_text(phrase) in c for c in COMMON_PHRASES):
+            continue
+        groups.setdefault(phrase, set()).update((a, b))
+    merged: dict[str, set[str]] = {}
+    for phrase in sorted(groups, key=len):
+        home = next((p for p in merged if norm_text(p) in norm_text(phrase)), None)
+        merged.setdefault(home or phrase, set()).update(groups[phrase])
+    out = []
+    for phrase, ids in merged.items():
+        where = ", ".join(f"{i} ({fmt(toks[i][1])})" for i in sorted(ids, key=lambda i: toks[i][1]))
+        out.append(f"repeated line 「{phrase}」 in {where} — keep one (ask the user which) unless saying it again is the point")
+    return out
+
+
 # ------------------------------------------------------------------ ids
 
 def assign_ids(cut: dict) -> bool:
@@ -231,6 +399,7 @@ def compile_cut(fx: Footage, cut: dict) -> tuple[dict, list[str]]:
     warnings: list[str] = []
     chosen = {fx.resolve(s) for sc in cut["scenes"] for it in sc.get("items", []) for s in it.get("say", [])}
     clips, pending_broll = [], []
+    spoken: list[tuple[str, str, int, list[dict]]] = []   # speech items: (id, scene, first clip, words kept)
     for sc in cut["scenes"]:
         for it in sc.get("items", []):
             iid, why = it["id"], it.get("why")
@@ -263,6 +432,8 @@ def compile_cut(fx: Footage, cut: dict) -> tuple[dict, list[str]]:
                         warnings.append(f"{iid}: {note}")
                 if not pieces:
                     warnings.append(f"{iid}: nothing left to say after removing fillers")
+                else:
+                    spoken.append((iid, sc["id"], first_clip, [w for p in pieces for w in p[3]]))
                 for k, (media, a, b, _) in enumerate(pieces):
                     clips.append({"id": iid if k == 0 else f"{iid}-{k + 1}", "scene": sc["id"], "media": media,
                                   "in": a, "out": b, "audio": {"role": "voice", **({"gain_db": it["gain_db"]} if "gain_db" in it else {})},
@@ -300,7 +471,9 @@ def compile_cut(fx: Footage, cut: dict) -> tuple[dict, list[str]]:
                     clips[first_clip]["transition_in"] = {"type": it["transition"],
                                                           "duration": float(it.get("transition_len", TRANSITION_LEN))}
                 for b in it.get("broll", []):
-                    pending_broll.append((first_clip, len(clips), sc["id"], b))
+                    pending_broll.append((first_clip, len(clips), sc["id"], b, it))
+                if it.get("cover") and not it.get("broll"):
+                    warnings.append(f"{iid}: cover is set but the item has no B-roll — the speaker shows throughout")
 
     if not clips:
         raise CutError("cut.json has no items")
@@ -317,19 +490,34 @@ def compile_cut(fx: Footage, cut: dict) -> tuple[dict, list[str]]:
 
     tl = {"clips": clips, "settings": {}}
     timemap.normalize(tl)
-    # B-roll over speech items, positioned relative to the item's start
-    for first, last, scene, b in pending_broll:
+    # B-roll over speech items, positioned relative to the item's start (or to a word in it)
+    laid: dict[int, tuple[dict, float, float, list[dict]]] = {}
+    for first, last, scene, b, it in pending_broll:
         item_start = clips[first]["at"]
         item_end = clips[last - 1]["at"] + timemap.clip_duration(clips[last - 1])
         at = item_start + float(b.get("at", 0.0))
+        if b.get("at_word"):
+            t = word_time(fx, heard_words(fx, clips[first:last]), str(b["at_word"]))
+            if t is None:
+                warnings.append(f"{b['id']}: at_word “{b['at_word']}” is not heard in {it['id']} — placed at "
+                                f"{float(b.get('at', 0.0)):g}s from the item's start instead")
+            else:
+                at = max(item_start, t - WORD_LEAD)
+        entry = laid.setdefault(first, (it, item_start, item_end, []))
         length = min(float(b.get("len", SHOT_LEN)), item_end - at)
         if length < 0.5:
-            warnings.append(f"{b['id']}: starts too close to the end of its item — skipped")
+            warnings.append(f"{b['id']}: starts too close to the end of its item — skipped"
+                            + ("; cover stretches the B-roll before it instead" if it.get("cover") else ""))
             continue
         media, a, e = shot_range(fx, b["shot"], length, b.get("in"), b.get("out"))
-        clips.append({"id": b["id"], "scene": scene, "media": media, "in": a, "out": e, "track": "overlay",
-                      "at": round(at, 3), "shot": fx.resolve(b["shot"]), "audio": {"role": "mute"},
-                      **({"reason": b["why"]} if b.get("why") else {})})
+        clip = {"id": b["id"], "scene": scene, "media": media, "in": a, "out": e, "track": "overlay",
+                "at": round(at, 3), "shot": fx.resolve(b["shot"]), "audio": {"role": "mute"},
+                **({"reason": b["why"]} if b.get("why") else {})}
+        clips.append(clip)
+        entry[3].append(clip)
+    for it, start, end, laid_clips in laid.values():
+        warnings += cover_item(fx, it["id"], start, end, laid_clips, bool(it.get("cover")))
+    warnings += repeated_lines([(iid, scene, clips[first]["at"], words) for iid, scene, first, words in spoken])
     return {"clips": clips}, warnings
 
 

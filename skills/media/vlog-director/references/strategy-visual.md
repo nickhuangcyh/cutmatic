@@ -1,5 +1,9 @@
 # Visual-driven strategy
 
+For a multi-day trip also read `travel.md` (meals, landmarks, cards for every stop, the
+talking that explains a place, the ending); with narration recorded afterwards,
+`voiceover.md`.
+
 For episodes carried by places and atmosphere (speech < ~40% of usable footage, or the
 user wants a cinematic travel film): the sequence of images is the spine; talking is
 punctuation. Music comes later (Phase 2) — cut with a steady rhythm in mind now.
@@ -13,9 +17,10 @@ punctuation. Music comes later (Phase 2) — cut with a steady rhythm in mind no
 3. Shot lengths 2–4 s (establishing up to 5 s, details 1.5–2.5 s). Pans, tilts and walks
    need their movement to finish — give them 3–5 s and cut when the camera comes to rest
    (the view opened, the path in sight), not in the middle of the move.
-4. Speech: only the lines that carry meaning or emotion (an arrival, a reaction, a short
-   explanation of a place) as speech items; 2–4 per scene at most. Lay matching B-roll
-   over them too, as much as the footage allows.
+4. Speech: the lines that carry meaning or emotion (an arrival, a reaction, an
+   explanation of a place) as speech items. A line that explains a place stays even when
+   the scene runs long — lay matching B-roll over it rather than drop it, and say at the
+   gate which lines you left out.
 5. Small everyday moments (a snack, a drink): the start and the finished moment only.
 
 ## Teaser

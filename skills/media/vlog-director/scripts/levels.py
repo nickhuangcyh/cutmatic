@@ -2,10 +2,19 @@
 # requires-python = ">=3.11"
 # dependencies = ["jsonschema>=4.22", "numpy>=1.26"]
 # ///
-"""Profile a clip's voice level over time to find a passer-by talking close to the mic.
+"""Profile a clip's voice level over time to find a passer-by talking close to the mic;
+or (`speech`) measure how loud each talking item of the cut is and suggest its gain.
 
     uv run scripts/levels.py DJI_0106                 # media id (short or full) or a file path
     uv run scripts/levels.py DJI_0106 --from 2 --to 12 --step 0.25 [--json] [--root DIR]
+    uv run scripts/levels.py speech [--target -19] [--items c011,c041] [--apply] [--json] [--root DIR]
+
+`speech` (before showing a rough cut): the integrated loudness (EBU R128, ffmpeg ebur128)
+of each speech item's main-track clips in the current timeline, read from the clip's
+source file at the clip's in/out. Items more than 4.5 LU under the target get a suggested
+`gain_db` = min(16, round(target − I)), so a quiet selfie can be judged next to a close
+voiceover (−18 LUFS against −26…−38 is common). `--apply` writes it into the cut.json
+items that have no `gain_db` yet; then run build.py. Only raises, never lowers.
 
 `--from`/`--to` only narrow what is shown; the levels are always judged on the whole clip.
 
@@ -28,15 +37,17 @@ How it decides (a heuristic, not speaker recognition):
    loud frame. Use them as a picture item's `in`/`out`; if none is long enough, drop
    the clip.
 
-Only reads the clip; writes nothing.
+Only reads the clip; writes nothing (except `speech --apply`, which writes cut.json).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -163,9 +174,147 @@ def bar(db: float, lo: float = -70.0, hi: float = -10.0, width: int = 30) -> str
     return "#" * k
 
 
+# ------------------------------------------------------------------ speech loudness of the cut
+
+TARGET_LUFS = -19.0     # where a talking item should sit in the rough cut (a close voiceover is about −18)
+SLACK = 4.5             # LU under the target that is still fine
+MAX_GAIN = 16.0         # dB; more than this only raises the noise
+MIN_CLIP = 0.4          # s; shorter clips don't give a loudness reading
+
+
+def loudness(path: Path, start: float, end: float) -> float | None:
+    """Integrated loudness (LUFS) of [start, end) s of a file's sound; None when silent or unreadable."""
+    cmd = [ffmpeg.require("ffmpeg"), "-hide_banner", "-nostdin", "-nostats", "-ss", f"{start:.3f}",
+           "-t", f"{max(0.0, end - start):.3f}", "-i", str(path), "-vn", "-af", "ebur128", "-f", "null", "-"]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    found = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
+    if not found:
+        return None
+    v = float(found[-1])
+    return v if v > -70 else None
+
+
+def suggest_gain(lufs: float | None, target: float = TARGET_LUFS, slack: float = SLACK,
+                 max_gain: float = MAX_GAIN) -> int:
+    """dB to add so an item `lufs` loud reaches the target; 0 when close enough (or silent)."""
+    if lufs is None or lufs >= target - slack:
+        return 0
+    return int(min(max_gain, round(target - lufs)))
+
+
+def talking_items(cut: dict) -> dict[str, dict]:
+    """cut.json items whose sound is talking: speech items and picture items with `audio: voice`."""
+    return {it["id"]: it for sc in cut.get("scenes", []) for it in sc.get("items", [])
+            if it.get("id") and ("say" in it or it.get("audio") == "voice")}
+
+
+def measure(tl: dict, cut: dict, source: Callable[[str], Path | None],
+            loud: Callable[[Path, float, float], float | None] = loudness, target: float = TARGET_LUFS,
+            slack: float = SLACK, max_gain: float = MAX_GAIN, only: set[str] | None = None) -> list[dict]:
+    """One row per talking item: its loudness (duration-weighted over its clips, before its
+    current gain), the gain it has, and the gain suggested on top of nothing."""
+    items = talking_items(cut)
+    clips: dict[str, list[dict]] = {}
+    for c in tl.get("clips", []):
+        base = c["id"].split("-")[0]
+        if c.get("track", "main") == "main" and base in items and (not only or base in only) \
+                and c["out"] - c["in"] >= MIN_CLIP:
+            clips.setdefault(base, []).append(c)
+    rows = []
+    for iid, cs in clips.items():
+        total = acc = 0.0
+        for c in cs:
+            path = source(c["media"])
+            v = loud(path, c["in"], c["out"]) if path else None
+            if v is not None:
+                d = c["out"] - c["in"]
+                total, acc = total + d, acc + d * v
+        lufs = round(acc / total, 1) if total else None
+        has = items[iid].get("gain_db")
+        heard = None if lufs is None else lufs + float(has or 0)
+        rows.append({"id": iid, "why": items[iid].get("why", ""), "seconds": round(sum(c["out"] - c["in"] for c in cs), 1),
+                     "lufs": lufs, "gain_db": has, "suggest": suggest_gain(lufs, target, slack, max_gain),
+                     "still_quiet": has is not None and suggest_gain(heard, target, slack, max_gain) > 0})
+    return rows
+
+
+def apply_gains(cut_path: Path, gains: dict[str, int]) -> list[str]:
+    """Write `gain_db` into the cut.json items that have none; keeps ids, order and indentation."""
+    text = cut_path.read_text(encoding="utf-8")
+    cut = json.loads(text)
+    m = re.search(r"\n([ \t]+)\S", text)
+    indent = None if m is None else ("\t" if "\t" in m.group(1) else len(m.group(1)))
+    done = []
+    for it in talking_items(cut).values():
+        if it["id"] in gains and gains[it["id"]] > 0 and "gain_db" not in it:
+            it["gain_db"] = gains[it["id"]]
+            done.append(it["id"])
+    if done:
+        cut_path.write_text(json.dumps(cut, ensure_ascii=False, indent=indent) + "\n", encoding="utf-8")
+    return done
+
+
+def speech_main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="levels.py speech",
+                                 description="Loudness of each talking item of the cut, and the gain_db to raise the quiet ones.")
+    ap.add_argument("--target", type=float, default=TARGET_LUFS, help=f"LUFS (default {TARGET_LUFS:g})")
+    ap.add_argument("--slack", type=float, default=SLACK, help=f"LU under the target that is fine (default {SLACK:g})")
+    ap.add_argument("--max-gain", type=float, default=MAX_GAIN, help=f"dB (default {MAX_GAIN:g})")
+    ap.add_argument("--items", help="only these item ids, comma-separated")
+    ap.add_argument("--apply", action="store_true", help="write the suggested gain_db into cut.json items that have none")
+    ap.add_argument("--root", default=None, help="footage folder (default: find .edit/ upward)")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+
+    ws = Workspace(a.root)
+    cut_path = ws.edit / "plan" / "cut.json"
+    if not ws.timeline.exists() or not cut_path.exists():
+        raise SystemExit("Needs .edit/plan/cut.json and a built timeline — run build.py first.")
+    if cut_path.stat().st_mtime > ws.timeline.stat().st_mtime + 1:
+        print("note: cut.json is newer than timeline.json — run build.py first for current numbers")
+    tl = read_json(ws.timeline)
+    cut = json.loads(cut_path.read_text(encoding="utf-8"))
+    index = {m["id"]: m for m in read_json(ws.media_index)["media"]} if ws.media_index.exists() else {}
+
+    def source(mid: str) -> Path | None:
+        m = index.get(mid) or {}
+        for key in ("path", "proxy"):
+            if m.get(key) and (ws.root / m[key]).exists():
+                return ws.root / m[key]
+        return None
+
+    only = set(a.items.split(",")) if a.items else None
+    rows = measure(tl, cut, source, target=a.target, slack=a.slack, max_gain=a.max_gain, only=only)
+    if a.json:
+        print(json.dumps({"target": a.target, "items": rows}, ensure_ascii=False, indent=2))
+    else:
+        print(f"target {a.target:g} LUFS; items under {a.target - a.slack:g} get a gain (at most +{a.max_gain:g} dB)\n")
+        print(f"{'item':<7}{'sec':>6}{'LUFS':>8}{'gain now':>10}{'suggest':>9}  why")
+        for r in rows:
+            lu = "silent" if r["lufs"] is None else f"{r['lufs']:.1f}"
+            now = "—" if r["gain_db"] is None else f"{r['gain_db']:+g}"
+            sug = (f"+{r['suggest']}" if r["suggest"] and r["gain_db"] is None else
+                   "still low" if r["still_quiet"] else "")
+            print(f"{r['id']:<7}{r['seconds']:>6.1f}{lu:>8}{now:>10}{sug:>9}  {r['why'][:40]}")
+    todo = {r["id"]: r["suggest"] for r in rows if r["suggest"] and r["gain_db"] is None}
+    if not a.apply:
+        if todo:
+            print(f"\n{len(todo)} quiet items. --apply writes their gain_db into cut.json; then build.py and render.")
+        return 0
+    if (tl.get("lock") or {}).get("picture"):
+        print("The picture is locked: cut.json is not changed. audio-master evens the voice in the mix; "
+              "to change gain_db here, release the lock first (the user agrees).")
+        return 1
+    done = apply_gains(cut_path, todo)
+    print(f"\nwrote gain_db to {len(done)} items: {', '.join(done) or '—'}" + ("; now run build.py" if done else ""))
+    return 0
+
+
 def main() -> None:
+    if sys.argv[1:2] == ["speech"]:
+        raise SystemExit(speech_main(sys.argv[2:]))
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("clip", help="media id (short or full) or a file path")
+    ap.add_argument("clip", help="media id (short or full) or a file path; or `speech` (levels.py speech --help)")
     ap.add_argument("--from", dest="start", type=float, default=0.0, help="seconds into the clip")
     ap.add_argument("--to", dest="end", type=float, default=None, help="seconds into the clip")
     ap.add_argument("--step", type=float, default=0.25, help="frame length in seconds (default 0.25)")
