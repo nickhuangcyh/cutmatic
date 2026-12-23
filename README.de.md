@@ -190,7 +190,7 @@ Jeder Skill funktioniert für sich und teilt einfache JSON-Dateien in einem `.ed
 | | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 Thumbnails aus den stärksten echten Bildern des Films, großer Text, der den Titel ergänzt, Lesbarkeit auf Handy- und Seitenleistengröße geprüft |
 | | [`video-localize`](skills/media/video-localize) | Schlägt Sprachen passend zu Film und Publikum vor, dann übersetzte Untertitel, Titel, Beschreibungen und Thumbnail-Text |
 | | [`video-shorts`](skills/media/video-shorts) | Inszeniert 2–3 vertikale Shorts / Reels aus dem fertigen Film: je ein Aufhänger, Bild im 4:3- oder 16:9-Rahmen, eingebrannter Titel und Untertitel, ein Schlusssatz, der zum ganzen Video führt, Cover und eine Instagram-Version |
-| | [`youtube-publish`](skills/media/youtube-publish) | Schreibt die freigegebenen Metadaten, Sprachen, Thumbnail, Untertitel und Playlist auf dein YouTube-Video; zeigt vorher jeden API-Aufruf und sein Kontingent |
+| | [`youtube-publish`](skills/media/youtube-publish) | Schreibt die freigegebenen Metadaten, Sprachen, Thumbnail, Untertitel und Playlist auf dein YouTube-Video; zeigt vorher jeden API-Aufruf und sein Kontingent; aktualisiert und plant auch deine Shorts |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | Ordnet jeden Einbruch der Zuschauerbindung Szene, Clip und Worten zu; behält Lehren fürs nächste Video |
 
 </details>

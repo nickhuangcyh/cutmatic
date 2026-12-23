@@ -34,6 +34,13 @@
         "attach"
       ]
     },
+    "playlists": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Playlist ids by title that youtube-publish made or found, for the video and the Shorts. Reused instead of searching by title: a playlist made moments ago may not be listed yet, and searching again would make a second one."
+    },
     "sent": {
       "type": "object",
       "properties": {

@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 COST = {"videos.list": 1, "videos.insert": 1600, "videos.update": 50, "thumbnails.set": 50, "captions.list": 50,
-        "captions.insert": 400, "captions.update": 450, "playlists.list": 1, "playlists.insert": 50,
+        "captions.insert": 400, "captions.update": 450, "playlists.list": 1, "playlists.insert": 50, "playlists.update": 50,
         "playlistItems.list": 1, "playlistItems.insert": 50, "channels.list": 1}
 DAILY_QUOTA = 10_000
 
@@ -83,6 +83,16 @@ class YouTube:
         r = self.yt.playlists().insert(part="snippet,status", body={
             "snippet": {"title": title}, "status": {"privacyStatus": privacy}}).execute()
         return r["id"]
+
+    def get_playlist(self, pid: str) -> dict | None:
+        r = self.yt.playlists().list(part="snippet,status", id=pid).execute()
+        items = r.get("items") or []
+        return items[0] if items else None
+
+    def update_playlist(self, pid: str, snippet: dict, privacy: str) -> dict:
+        """playlists.update replaces the whole snippet: pass the current title and description back."""
+        return self.yt.playlists().update(part="snippet,status", body={
+            "id": pid, "snippet": snippet, "status": {"privacyStatus": privacy}}).execute()
 
     def in_playlist(self, pid: str, vid: str) -> bool:
         r = self.yt.playlistItems().list(part="snippet", playlistId=pid, videoId=vid, maxResults=5).execute()

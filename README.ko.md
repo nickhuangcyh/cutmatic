@@ -190,7 +190,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | | [`video-thumbnail`](skills/media/video-thumbnail) | 영상에서 가장 강렬한 실제 장면으로 썸네일 1–3장을 만듭니다. 제목을 보완하는 큰 글자, 휴대폰과 사이드바 크기에서 가독성 확인 |
 | | [`video-localize`](skills/media/video-localize) | 영상과 시청자에 맞춰 언어를 제안하고, 자막, 제목, 설명, 썸네일 문구를 번역합니다 |
 | | [`video-shorts`](skills/media/video-shorts) | 완성된 영상에서 세로형 Shorts / 릴스 2–3개를 연출: 각각 하나의 훅, 4:3·16:9 박스 화면, 제목과 자막 삽입, 본편으로 이끄는 마무리 문구, 커버 이미지와 인스타그램 버전 |
-| | [`youtube-publish`](skills/media/youtube-publish) | 승인된 메타데이터, 언어, 썸네일, 자막, 재생목록을 YouTube 영상에 씁니다. 먼저 모든 API 호출과 할당량을 보여 줍니다 |
+| | [`youtube-publish`](skills/media/youtube-publish) | 승인된 메타데이터, 언어, 썸네일, 자막, 재생목록을 YouTube 영상에 씁니다. 먼저 모든 API 호출과 할당량을 보여 줍니다. Shorts 정보 업데이트와 예약 공개도 |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | 시청 지속률이 떨어진 지점마다 장면, 클립, 대사에 연결하고, 다음 영상을 위한 교훈을 남깁니다 |
 
 </details>

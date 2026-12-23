@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from editkit import publish
+from editkit import avoid, publish
 from editkit.jsonio import read_json
 from editkit.paths import Workspace
 
@@ -65,6 +66,7 @@ def gather(ws: Workspace) -> tuple[dict, list[str], list[str]]:
             errors.append("the metadata is stale (the cut or the music changed) — youtube-metadata `check` + approve")
         out["metadata"] = c
         out["metadata_hash"] = c.get("hash")
+        errors += avoid.describe(avoid.find(metadata_texts(c), avoid.load(ws.root)))
         out["playlist"] = m.get("playlist") or ""
         if m.get("paid_promotion"):
             warnings.append("paid promotion: tick 'Includes paid promotion' in YouTube Studio — the API has no field")
@@ -110,6 +112,69 @@ def gather(ws: Workspace) -> tuple[dict, list[str], list[str]]:
         elif not qc or not qc.get("passed"):
             out["video_problem"] = "the final render has no passing video-qc report"
     return out, errors, warnings
+
+
+def metadata_texts(c: dict) -> dict[str, str]:
+    """Every piece of text the long video's metadata puts on YouTube, by where it goes."""
+    out = {"title": c.get("title", ""), "description": c.get("description", ""), "tags": " ".join(c.get("tags") or [])}
+    for lang, v in (c.get("localizations") or {}).items():
+        out[f"{lang} title"] = v.get("title", "")
+        out[f"{lang} description"] = v.get("description", "")
+    return out
+
+
+# ------------------------------------------------------------------ playlists
+
+RETRY_WAITS = (2, 4, 8, 16)
+
+
+def _wait(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+def playlist_missing(e: Exception) -> bool:
+    """A 404 playlistNotFound: a playlist made seconds ago often isn't visible to playlistItems yet."""
+    text = f"{e} {getattr(e, 'error_details', '')}"
+    return "playlistNotFound" in text or "playlist identified" in text
+
+
+def remembered_playlist(rec: dict, title: str) -> str | None:
+    """The id of a playlist this skill made or found before (publish.json), so it is never searched for
+    by title again: a playlist made moments ago may not be listed yet, and searching would make a twin."""
+    pid = (rec.get("playlists") or {}).get(title)
+    old = (rec.get("sent") or {}).get("playlist") or {}
+    return pid or (old.get("id") if old.get("title") == title else None)
+
+
+def playlist_add(api, rec: dict, title: str, vid: str, say=print) -> str:
+    """Put video `vid` in the playlist called `title` (made, private, if it doesn't exist). Remembers the
+    playlist's id in `rec["playlists"]`; retries a fresh playlist's 404 with backoff 2/4/8/16 s."""
+    pids = rec.setdefault("playlists", {})
+    pid = remembered_playlist(rec, title)
+    known = bool(pid)
+    if not pid:
+        pid = api.find_playlist(title)
+    if not pid:
+        pid = api.create_playlist(title, "private")
+        say(f"  made playlist '{title}' (private)")
+    pids[title] = pid
+    for wait in (0, *RETRY_WAITS):
+        if wait:
+            say(f"  playlist not visible yet (new playlists take a moment) — trying again in {wait} s")
+            _wait(wait)
+        try:
+            if not api.in_playlist(pid, vid):
+                api.add_to_playlist(pid, vid)
+            return pid
+        except Exception as e:  # noqa: BLE001 — only playlistNotFound is retried
+            if not playlist_missing(e):
+                raise
+            last = e
+    if known:   # a remembered playlist that stays missing was deleted: forget it so the next send finds or makes one
+        pids.pop(title, None)
+        if ((rec.get("sent") or {}).get("playlist") or {}).get("id") == pid:
+            rec["sent"].pop("playlist")
+    raise RuntimeError(f"playlist '{title}' ({pid}) still not found after {sum(RETRY_WAITS)} s: {last}")
 
 
 # ------------------------------------------------------------------ the request bodies
@@ -198,7 +263,8 @@ def make_plan(inputs: dict, rec: dict, *, mode: str, vid: str | None, privacy: s
                                                           for x in caps)})
     pl = inputs.get("playlist")
     if pl and (mode == "upload" or (sent.get("playlist") or {}).get("title") != pl):
-        steps.append({"do": "playlist", "what": f"add to playlist '{pl}' (created, private, if it doesn't exist)",
+        how = "known playlist" if remembered_playlist(rec, pl) else "created, private, if it doesn't exist"
+        steps.append({"do": "playlist", "what": f"add to playlist '{pl}' ({how})",
                       "cost": COST["playlist"]})
     total = sum(s["cost"] for s in steps)
     if total > 10_000:
@@ -265,9 +331,7 @@ def send(api, ws: Workspace, inputs: dict, plan: dict, rec: dict, say=print) -> 
                     log("captions", True, lang)
             elif st["do"] == "playlist":
                 title = inputs["playlist"]
-                pid = api.find_playlist(title) or api.create_playlist(title, "private")
-                if not api.in_playlist(pid, vid):
-                    api.add_to_playlist(pid, vid)
+                pid = playlist_add(api, rec, title, vid, say)
                 sent["playlist"] = {"title": title, "id": pid}
                 log("playlist", True, title)
             say(f"  ok  {st['do']}: {st['what']}")

@@ -190,7 +190,7 @@ Cada skill funciona por sí solo y comparte archivos JSON sencillos en una carpe
 | | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 miniaturas a partir de los mejores fotogramas reales del vídeo, texto grande que complementa el título y legibilidad comprobada en tamaño de móvil y de barra lateral |
 | | [`video-localize`](skills/media/video-localize) | Sugiere idiomas según el vídeo y tu audiencia, y luego traduce subtítulos, títulos, descripciones y texto de miniatura |
 | | [`video-shorts`](skills/media/video-shorts) | Dirige 2–3 Shorts / Reels verticales a partir de la película terminada: un gancho cada uno, imagen enmarcada en 4:3 o 16:9, título y subtítulos incrustados, un cierre que lleva al vídeo completo, portadas y una versión para Instagram |
-| | [`youtube-publish`](skills/media/youtube-publish) | Escribe en tu vídeo de YouTube los metadatos aprobados, los idiomas, la miniatura, los subtítulos y la lista de reproducción; antes muestra cada llamada a la API y su cuota |
+| | [`youtube-publish`](skills/media/youtube-publish) | Escribe en tu vídeo de YouTube los metadatos aprobados, los idiomas, la miniatura, los subtítulos y la lista de reproducción; antes muestra cada llamada a la API y su cuota; también actualiza y programa tus Shorts |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | Lleva cada caída en la retención de audiencia a la escena, el clip y las palabras; guarda lecciones para el próximo vídeo |
 
 </details>

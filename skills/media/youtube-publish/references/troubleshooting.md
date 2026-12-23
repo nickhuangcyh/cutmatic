@@ -14,6 +14,9 @@ then run `plan` and `send` again: only the rest is planned.
 | `invalidPublishAt` | the schedule time is in the past, or the video is already public | choose a future time; scheduling works only on private videos |
 | `captionExists` | a track with that language and name exists | the plan replaces tracks it sent; one added by hand in Studio: delete it there, or keep it |
 | `insufficientPermissions` | the token was made without a needed scope | `publish.py signout`, then `setup` |
+| `playlistNotFound` … `still not found after 30 s` | a playlist made moments ago isn't visible yet (retried 2/4/8/16 s), or a remembered one was deleted | send again a minute later; a deleted one is forgotten, so the next send finds or makes one |
+| `… is on another channel` (a Short) | the Short was uploaded to another channel, or the sign-in reached another | check the link; `setup` to switch channel |
+| `… is already public — YouTube schedules only private videos` | the Short is public, so its `publish_at` can't apply | remove its `publish_at`, or make it private in Studio first if the user wants it scheduled |
 
 A video uploaded by API and **locked private** ("This video has been locked as private") is
 the unaudited-project restriction. It can't be changed through the API. Re-upload it in

@@ -190,7 +190,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | | [`video-thumbnail`](skills/media/video-thumbnail) | 從成片最強的真實畫面做 1–3 張縮圖，大字與標題互補，並在手機與側欄尺寸檢查可讀性 |
 | | [`video-localize`](skills/media/video-localize) | 依影片內容和你的觀眾建議語言，再翻譯字幕、標題、說明與縮圖文字 |
 | | [`video-shorts`](skills/media/video-shorts) | 從成片剪出 2–3 支直式 Shorts / Reels：每支一個鉤子，人物 4:3、大景 16:9 的框內畫面，燒上標題與字幕，片尾一句引導去看完整版，附封面與 Instagram 版本 |
-| | [`youtube-publish`](skills/media/youtube-publish) | 把核准的資訊、多國語言、縮圖、字幕與播放清單寫到你的 YouTube 影片；先列出每個 API 呼叫與它的配額 |
+| | [`youtube-publish`](skills/media/youtube-publish) | 把核准的資訊、多國語言、縮圖、字幕與播放清單寫到你的 YouTube 影片；先列出每個 API 呼叫與它的配額；也能更新 Shorts 資訊並排程發佈 |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | 把每個觀眾留存的下降點對回場次、clip 與台詞；把經驗留給下一支片 |
 
 </details>
