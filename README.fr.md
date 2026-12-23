@@ -21,7 +21,7 @@ Vous validez chaque étape en parlant, comme avec un assistant monteur.
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-21-8b5cf6)](#-les-21-skills-vidéo)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-22-8b5cf6)](#-les-22-skills-vidéo)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-commencez-ici)
 
 </div>
@@ -160,7 +160,7 @@ Ces remarques sont réelles, traduites de la session qui a produit le film.
 
 La transcription (Whisper sur Apple Silicon), la génération de musique (ACE-Step 1.5, MIT), ffmpeg, OpenCV et librosa tournent tous sur votre ordinateur. Pas d'abonnement, pas de crédits, pas de filigrane. Vos fichiers vidéo sont traités en local. Le modèle de votre agent voit des transcriptions et de petites planches contact, jamais les fichiers vidéo. Les services cloud (transcription Groq ou OpenAI, l'API YouTube) sont facultatifs.
 
-## 📚 Les 21 skills vidéo
+## 📚 Les 22 skills vidéo
 
 Chaque skill fonctionne seul et partage de simples fichiers JSON dans un dossier `.edit/` : vous pouvez en utiliser un, plusieurs ou tous.
 
@@ -181,6 +181,7 @@ Chaque skill fonctionne seul et partage de simples fichiers JSON dans un dossier
 | | [`audio-master`](skills/media/audio-master) | Nettoyage léger de la voix, musique baissée de 18 dB sous la parole, ambiance gardée discrète, loudness YouTube de −14 LUFS |
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | Cartons de lieu animés (nom plus altitude ou distance issues du GPX), rendus avec transparence via HyperFrames |
 | | [`video-route-map`](skills/media/video-route-map) | Animations d'itinéraire sur relief 3D à partir d'un GPX, une par étape plus une vue d'ensemble, avec compteur de distance et d'altitude en direct |
+| | [`video-redact`](skills/media/video-redact) | Pixellise les visages (et les cadres que vous tracez pour des plaques ou des badges) dans les plans choisis ; suit les visages, montre d'abord une planche de contrôle, et le reste de la chaîne utilise la copie floutée |
 | Livrer | [`video-render`](skills/media/video-render) | Premier montage, aperçu 1080p ou version finale en pleine résolution ; ne refait le rendu que des segments modifiés |
 | | [`video-qc`](skills/media/video-qc) | Recette technique : loudness, true peak, écrêtage, images noires ou figées, durée, longueur et vitesse de lecture des sous-titres ; ne modifie rien |
 | | [`video-export-otio`](skills/media/video-export-otio) | `.otio` pour DaVinci Resolve, `.fcpxml` pour Final Cut Pro, `.xml` pour Premiere Pro, avec stems, J/L cuts, marqueurs et SRT |

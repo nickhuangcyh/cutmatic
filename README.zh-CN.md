@@ -21,7 +21,7 @@ Agent 自己干 30 分钟，我提意见 30 分钟。<br>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-21-8b5cf6)](#-全部-21-个视频技能)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-22-8b5cf6)](#-全部-22-个视频技能)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-从这里开始)
 
 </div>
@@ -160,7 +160,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 转录（Apple Silicon 上的 Whisper）、音乐生成（ACE-Step 1.5，MIT）、ffmpeg、OpenCV 和 librosa 全部在你的电脑上运行。没有订阅，没有点数，也没有水印。视频文件都在本地处理。你的 Agent 所用的模型只会看到转录文本和小尺寸的联系表，不会看到视频文件。云服务（Groq 或 OpenAI 转录、YouTube API）都是可选的。
 
-## 📚 全部 21 个视频技能
+## 📚 全部 22 个视频技能
 
 每个技能都可以单独使用，彼此通过 `.edit/` 文件夹里的纯 JSON 文件共享数据，所以你可以只用一个、用几个，或者全部都用。
 
@@ -181,6 +181,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | | [`audio-master`](skills/media/audio-master) | 轻度人声清理，讲话时音乐压低 18 dB，环境声保持在低音量，达到 YouTube 响度 −14 LUFS |
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | 动画地点卡（名称加上来自 GPX 的海拔或距离），通过 HyperFrames 渲染为带透明通道的素材 |
 | | [`video-route-map`](skills/media/video-route-map) | 根据 GPX 生成 3D 地形路线动画，每段行程一个，另有一个总览，并带有实时的距离和海拔计数器 |
+| | [`video-redact`](skills/media/video-redact) | 给选定片段里的人脸打马赛克（车牌、名牌可手动框选）；追踪人脸、先给你看确认图，之后整个流程都用打码后的副本 |
 | 交付 | [`video-render`](skills/media/video-render) | 粗剪、1080p 预览或全分辨率成片；只重新渲染有改动的片段 |
 | | [`video-qc`](skills/media/video-qc) | 技术验收：响度、真峰值、削波、黑场或冻结画面、时长、字幕长度和阅读速度；不会修改任何内容 |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`、Final Cut Pro `.fcpxml`、Premiere Pro `.xml`，附带分轨、J/L cut、标记和 SRT |

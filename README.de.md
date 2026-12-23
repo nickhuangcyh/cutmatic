@@ -21,7 +21,7 @@ Von Hand hat mich derselbe Film 6 bis 18 Stunden über 2 bis 4 Tage gekostet.
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-21-8b5cf6)](#-alle-21-video-skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-22-8b5cf6)](#-alle-22-video-skills)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-hier-starten)
 
 </div>
@@ -160,7 +160,7 @@ Die Notizen oben sind echt, übersetzt aus der Session, in der der Film entstand
 
 Transkription (Whisper auf Apple Silicon), Musikgenerierung (ACE-Step 1.5, MIT), ffmpeg, OpenCV und librosa laufen alle auf deinem Rechner. Kein Abo, keine Credits, kein Wasserzeichen. Deine Videodateien werden lokal verarbeitet. Das Modell deines Agenten sieht Transkripte und kleine Kontaktbögen, nie die Videodateien. Cloud-Dienste (Transkription über Groq oder OpenAI, die YouTube-API) sind optional.
 
-## 📚 Alle 21 Video-Skills
+## 📚 Alle 22 Video-Skills
 
 Jeder Skill funktioniert für sich und teilt einfache JSON-Dateien in einem `.edit/`-Ordner. Du kannst also einen, einige oder alle nutzen.
 
@@ -181,6 +181,7 @@ Jeder Skill funktioniert für sich und teilt einfache JSON-Dateien in einem `.ed
 | | [`audio-master`](skills/media/audio-master) | Leichte Stimmenbereinigung, Musik um 18 dB unter der Sprache abgesenkt, Atmo leise gehalten, YouTube-Lautheit von −14 LUFS |
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | Animierte Ortskarten (Name plus Höhe oder Distanz aus dem GPX), mit Transparenz über HyperFrames gerendert |
 | | [`video-route-map`](skills/media/video-route-map) | 3D-Geländeanimationen der Route aus einem GPX, eine pro Etappe plus eine Übersicht, mit Live-Zähler für Distanz und Höhe |
+| | [`video-redact`](skills/media/video-redact) | Verpixelt Gesichter (und von dir gezogene Rahmen für Kennzeichen oder Namensschilder) in ausgewählten Clips; verfolgt Gesichter, zeigt zuerst einen Prüfbogen, die restliche Pipeline nutzt die verpixelte Kopie |
 | Ausliefern | [`video-render`](skills/media/video-render) | Rohschnitt, 1080p-Vorschau oder Final in voller Auflösung; rendert nur die geänderten Segmente neu |
 | | [`video-qc`](skills/media/video-qc) | Technische Abnahme: Lautheit, True Peak, Clipping, schwarze oder eingefrorene Frames, Dauer, Länge und Lesegeschwindigkeit der Untertitel; ändert nichts |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`, Final Cut Pro `.fcpxml`, Premiere Pro `.xml`, mit Stems, J/L-Cuts, Markern und SRT |

@@ -21,7 +21,7 @@ By hand, the same film took me 6 to 18 hours over 2 to 4 days.
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-21-8b5cf6)](#-all-21-video-skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-22-8b5cf6)](#-all-22-video-skills)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-start-here)
 
 </div>
@@ -160,7 +160,7 @@ The notes above are real, translated from the session that made the film.
 
 Transcription (Whisper on Apple Silicon), music generation (ACE-Step 1.5, MIT), ffmpeg, OpenCV and librosa all run on your computer. There's no subscription, no credits and no watermark. Your video files are processed locally. Your agent's model sees transcripts and small contact sheets, never the video files. Cloud services (Groq or OpenAI transcription, the YouTube API) are optional.
 
-## 📚 All 21 video skills
+## 📚 All 22 video skills
 
 Each skill works on its own and shares plain JSON files in a `.edit/` folder, so you can use one, some or all of them.
 
@@ -181,6 +181,7 @@ Each skill works on its own and shares plain JSON files in a `.edit/` folder, so
 | | [`audio-master`](skills/media/audio-master) | Light voice clean-up, music ducked 18 dB under speech, ambience kept low, YouTube loudness −14 LUFS |
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | Animated place cards (name plus altitude or distance from GPX), rendered with transparency via HyperFrames |
 | | [`video-route-map`](skills/media/video-route-map) | 3D terrain route animations from a GPX, one per leg plus an overview, with a live distance and altitude counter |
+| | [`video-redact`](skills/media/video-redact) | Pixelates faces (and boxes you draw for plates or name tags) in chosen clips; tracks faces, shows a review sheet first, and the rest of the pipeline uses the redacted copy |
 | Deliver | [`video-render`](skills/media/video-render) | Rough cut, 1080p preview or full-resolution final; re-renders only the segments that changed |
 | | [`video-qc`](skills/media/video-qc) | Technical acceptance: loudness, true peak, clipping, black or frozen frames, duration, caption length and reading speed; changes nothing |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`, Final Cut Pro `.fcpxml`, Premiere Pro `.xml`, with stems, J/L cuts, markers and SRT |

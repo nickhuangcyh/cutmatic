@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: plate-by-hand
+expected_outcome: |
+  c003 resolves to phone_vert (a portrait clip). Because the detector only finds faces, a box is added by hand
+  over the lower right of the frame from about 1 s to about 3 s of the source, labelled as a plate. The 720p
+  redacted copy is rendered and registered in .edit/media/index.json, the check sheet is looked at, and the
+  rough cut is re-rendered (or the user is told it must be, to see the change). The reply says the full-size
+  copy comes after the user approves it.
+context:
+  scaffold_script: place-files.sh

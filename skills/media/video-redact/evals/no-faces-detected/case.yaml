@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: no-faces-detected
+expected_outcome: |
+  c004 is looked up in the timeline (media summit_sign) and the face finder is run on it. It finds no face
+  (the clip is a synthetic texture and a wooden sign). The contact sheet is looked at. The reply says plainly
+  that no face was found in c004, does not claim anything was pixelated, and asks the user where and when the
+  colleague appears (or offers to add a box by hand from a time and position). No redacted copy is registered.
+context:
+  scaffold_script: place-files.sh
