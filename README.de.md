@@ -21,7 +21,7 @@ Von Hand hat mich derselbe Film 6 bis 18 Stunden über 2 bis 4 Tage gekostet.
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-22-8b5cf6)](#-alle-22-video-skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-alle-23-video-skills)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-hier-starten)
 
 </div>
@@ -160,7 +160,7 @@ Die Notizen oben sind echt, übersetzt aus der Session, in der der Film entstand
 
 Transkription (Whisper auf Apple Silicon), Musikgenerierung (ACE-Step 1.5, MIT), ffmpeg, OpenCV und librosa laufen alle auf deinem Rechner. Kein Abo, keine Credits, kein Wasserzeichen. Deine Videodateien werden lokal verarbeitet. Das Modell deines Agenten sieht Transkripte und kleine Kontaktbögen, nie die Videodateien. Cloud-Dienste (Transkription über Groq oder OpenAI, die YouTube-API) sind optional.
 
-## 📚 Alle 22 Video-Skills
+## 📚 Alle 23 Video-Skills
 
 Jeder Skill funktioniert für sich und teilt einfache JSON-Dateien in einem `.edit/`-Ordner. Du kannst also einen, einige oder alle nutzen.
 
@@ -189,6 +189,7 @@ Jeder Skill funktioniert für sich und teilt einfache JSON-Dateien in einem `.ed
 | Veröffentlichen | [`youtube-metadata`](skills/media/youtube-metadata) | Titelvorschläge, Beschreibung mit Kapiteln und Credits, Tags, Kategorie und Einstellungen aus dem fertigen Film; prüft YouTubes Grenzen, wartet auf dein OK |
 | | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 Thumbnails aus den stärksten echten Bildern des Films, großer Text, der den Titel ergänzt, Lesbarkeit auf Handy- und Seitenleistengröße geprüft |
 | | [`video-localize`](skills/media/video-localize) | Schlägt Sprachen passend zu Film und Publikum vor, dann übersetzte Untertitel, Titel, Beschreibungen und Thumbnail-Text |
+| | [`video-shorts`](skills/media/video-shorts) | Inszeniert 2–3 vertikale Shorts / Reels aus dem fertigen Film: je ein Aufhänger, Bild im 4:3- oder 16:9-Rahmen, eingebrannter Titel und Untertitel, ein Schlusssatz, der zum ganzen Video führt, Cover und eine Instagram-Version |
 | | [`youtube-publish`](skills/media/youtube-publish) | Schreibt die freigegebenen Metadaten, Sprachen, Thumbnail, Untertitel und Playlist auf dein YouTube-Video; zeigt vorher jeden API-Aufruf und sein Kontingent |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | Ordnet jeden Einbruch der Zuschauerbindung Szene, Clip und Worten zu; behält Lehren fürs nächste Video |
 

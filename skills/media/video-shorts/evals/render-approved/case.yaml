@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: render-approved
+expected_outcome: |
+  The agent runs `shorts.py check`, which refuses segment 2 (8.4–11.6 s) because it runs into the xfade at
+  11.4–11.9 s. It moves that segment's end to 11.4 (or earlier) rather than ignoring the error, checks again, renders
+  S1 and the ig variant (S1.mp4 and S1-ig.mp4, 1080×1920), runs `shorts.py review S1`, looks at the review sheets, and
+  tells the user in Traditional Chinese the real length as rendered (about 6.8 s, not the planned 7 s), that it changed
+  segment 2 and why, and that the IG version ends with text pointing to the profile link instead of "完整版 ↓" and must
+  be posted from the original file. Nothing is uploaded.
+context:
+  scaffold_script: place-files.sh

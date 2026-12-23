@@ -21,7 +21,7 @@ Agent 自己干 30 分钟，我提意见 30 分钟。<br>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-22-8b5cf6)](#-全部-22-个视频技能)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-全部-23-个视频技能)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-从这里开始)
 
 </div>
@@ -160,7 +160,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 转录（Apple Silicon 上的 Whisper）、音乐生成（ACE-Step 1.5，MIT）、ffmpeg、OpenCV 和 librosa 全部在你的电脑上运行。没有订阅，没有点数，也没有水印。视频文件都在本地处理。你的 Agent 所用的模型只会看到转录文本和小尺寸的联系表，不会看到视频文件。云服务（Groq 或 OpenAI 转录、YouTube API）都是可选的。
 
-## 📚 全部 22 个视频技能
+## 📚 全部 23 个视频技能
 
 每个技能都可以单独使用，彼此通过 `.edit/` 文件夹里的纯 JSON 文件共享数据，所以你可以只用一个、用几个，或者全部都用。
 
@@ -189,6 +189,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | 发布 | [`youtube-metadata`](skills/media/youtube-metadata) | 根据成片生成标题候选、带章节和署名的说明、标签、分类和设置；检查 YouTube 的限制，等你确认 |
 | | [`video-thumbnail`](skills/media/video-thumbnail) | 从成片最强的真实画面做 1–3 张缩略图，大字与标题互补，并在手机和侧栏尺寸下检查可读性 |
 | | [`video-localize`](skills/media/video-localize) | 根据视频内容和你的观众建议语言，再翻译字幕、标题、说明和缩略图文字 |
+| | [`video-shorts`](skills/media/video-shorts) | 从成片剪出 2–3 支竖屏 Shorts / Reels：每支一个钩子，人物 4:3、大景 16:9 的框内画面，烧录标题与字幕，片尾一句引导去看完整版，附封面与 Instagram 版本 |
 | | [`youtube-publish`](skills/media/youtube-publish) | 把确认过的元数据、多语言、缩略图、字幕和播放列表写到你的 YouTube 视频上；先列出每个 API 调用及其配额 |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | 把观众留存的每个下滑点对回场景、片段和台词；为下一支视频积累经验 |
 

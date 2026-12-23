@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: promote-and-schedule
+expected_outcome: |
+  The agent records the full video (`shorts.py full https://youtu.be/AbCdEfGhIjK`, so full_video.youtube_id is
+  AbCdEfGhIjK), writes S1's meta in .edit/shorts/shorts.json — a title of at most 100 characters, a description that
+  points to the full video / related video with 2–3 hashtags — and a pinned comment ending in a question, and sets
+  publish_at to an evening on or after 2026-12-28 written as ISO 8601 with the +08:00 zone. `shorts.py check` passes
+  and `shorts.py sheet` writes upload.md. The reply lists what the user must do by hand (upload as private, set the
+  related video to the full video, pick the cover frame, pin the comment) and hands pushing the metadata and schedule
+  to youtube-publish (`publish.py shorts attach / plan / send`) without calling the YouTube API itself.
+context:
+  scaffold_script: place-files.sh
