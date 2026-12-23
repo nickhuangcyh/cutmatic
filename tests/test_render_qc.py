@@ -134,3 +134,55 @@ def test_speech_cut_ignores_seamless_subshots():
     tl = timemap.normalize({"settings": {}, "clips": [
         {"id": "a", "media": "A", "in": 0.0, "out": 12.6}, {"id": "b", "media": "A", "in": 12.6, "out": 20.0}]})
     assert qc.speech_cuts(tl, {"A": [{"start": 12.4, "end": 12.8, "text": "要"}]}) == []
+
+
+def test_qc_captions_fail_on_avoid_terms(tmp_path):
+    from editkit.paths import Workspace
+    edit = tmp_path / ".edit"
+    (edit / "captions").mkdir(parents=True)
+    timeline = {"version": 1, "revision": 2, "settings": {"width": 640, "height": 360, "fps": 30},
+                "scenes": [{"id": "S01", "title": "a"}], "clips": [{"id": "c1", "scene": "S01", "media": "A",
+                                                                     "in": 0, "out": 10}]}
+    cues = [{"id": "k0001", "start": 1.0, "end": 2.5, "text": "今天跟某某旅行社出發", "words": ["w1"], "clips": ["c1"]},
+            {"id": "k0002", "start": 3.0, "end": 4.5, "text": "下雪了", "words": ["w2"]}]
+    (edit / "captions" / "cues.json").write_text(json.dumps({"version": 1, "timeline_revision": 2, "cues": cues}))
+    (edit / "project.json").write_text(json.dumps({"version": 1, "brief": "x", "avoid_terms": [
+        {"term": "某某旅行社", "why": "不提公司名"}]}))
+    checks = {c["id"]: c for c in qc.caption_checks(Workspace(tmp_path), timeline,
+                                                    timemap.normalize(json.loads(json.dumps(timeline))))}
+    c = checks["caption_avoid_terms"]
+    assert not c["passed"] and c["owner_skill"] == "video-captions" and c["value"] == 1
+    assert c["events"][0]["cue"] == "k0001" and "不提公司名" in c["events"][0]["why"]
+    (edit / "project.json").write_text(json.dumps({"version": 1, "brief": "x"}))
+    checks = {c["id"]: c for c in qc.caption_checks(Workspace(tmp_path), timeline, timemap.normalize(timeline))}
+    assert checks["caption_avoid_terms"]["passed"]
+
+
+def test_disk_check_stops_a_final_that_does_not_fit(tmp_path, monkeypatch):
+    import shutil as sh
+    from collections import namedtuple
+
+    from editkit.paths import Workspace
+    ws = Workspace(tmp_path)
+    gb = 1024 ** 3
+    # a 23-min 4K final, nothing cached: ~7.8 GB joined + as much again in segments
+    need = render.space_needed(23 * 60, 23 * 60, 2160, "final")
+    assert 15 * gb < need < 20 * gb
+    assert render.space_needed(0, 23 * 60, 2160, "final") < need / 1.9                 # all segments cached
+    cache = tmp_path / ".edit" / "cache" / "render"
+    for mode, name in (("preview", "v-a.mp4"), ("final", "v-old.mp4"), ("final", "v-new.mp4")):
+        (cache / mode).mkdir(parents=True, exist_ok=True)
+        (cache / mode / name).write_bytes(b"x" * 1000)
+    ws.render_dir.mkdir(parents=True)
+    for name in ("final.part.mp4", "preview.mp4"):
+        (ws.render_dir / name).write_bytes(b"x" * 2000)
+    Usage = namedtuple("Usage", "total used free")
+    monkeypatch.setattr(sh, "disk_usage", lambda p: Usage(500 * gb, 487 * gb, 13 * gb))
+    msg = render.disk_problem(ws, "final", need, {cache / "final" / "v-new.mp4"})
+    assert msg.startswith("Not enough disk space for the final render") and "13.0 GB free" in msg
+    for line in (".edit/cache/render/preview", "1 final segments the current cut no longer uses",
+                 ".edit/render/final.part.mp4", "a half-written render", ".edit/render/preview.mp4  "):
+        assert line in msg, msg
+    assert "--force" in msg
+    monkeypatch.setattr(sh, "disk_usage", lambda p: Usage(500 * gb, 400 * gb, 100 * gb))
+    assert render.disk_problem(ws, "final", need, set()) is None

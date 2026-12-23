@@ -15,7 +15,8 @@ Every failed check names the skill that should fix it (`owner_skill`) and, where
 can, the timeline clips behind the problem, so the director can route the fix.
 
 `--captions` checks `.edit/captions/` (video-captions) instead of a render: in step with
-the timeline, SRT = cues, timing, line length (failures); reading speed, captions across
+the timeline, SRT = cues, timing, line length, no word from project.json `avoid_terms`
+(failures); reading speed, captions across
 a picture cut, how much the user had to correct (warnings, never failures). Writes
 `.edit/qc/captions.json`.
 """
@@ -34,7 +35,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_shared"))
-from editkit import audio, ffmpeg, overlays, probe, timemap  # noqa: E402
+from editkit import audio, avoid, ffmpeg, overlays, probe, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
@@ -45,7 +46,7 @@ FREEZE_MIN = 2.0       # s of an unchanging picture
 FREEZE_NOISE = 0.001   # freezedetect noise tolerance (≈ -60 dB)
 AV_SYNC_TOL = 0.1      # s difference allowed between audio and video length
 LOUDNESS = (-14.0, 1.0)  # integrated LUFS target ± tolerance (YouTube's playback reference)
-TRUE_PEAK_MAX = -1.0     # dBTP
+TRUE_PEAK_MAX = -1.0     # dBTP on the rendered (AAC) file; audio-master masters to −3 so encoding stays under
 
 # Not measured in every mode; listed so a report says what it did not check.
 SOUND = {
@@ -322,6 +323,15 @@ def caption_checks(ws: Workspace, timeline: dict, tl: dict) -> list[dict]:
                      value=round(rate, 4), threshold=CER_WARN,
                      details=f"user corrected {user} of {total} characters ({rate:.1%}); the agent corrected "
                      f"{agent} before review. High rates mean the transcription needs a better glossary or model."))
+    hits = avoid.find([(c["id"], c["text"]) for c in cues], avoid.load(ws.root))
+    by_id = {c["id"]: c for c in cues}
+    banned = [{"start": by_id[h["where"]]["start"], "end": by_id[h["where"]]["end"],
+               "clips": by_id[h["where"]].get("clips", []), "cue": h["where"], "text": by_id[h["where"]]["text"],
+               "why": f"「{h['term']}」" + (f" — {h['why']}" if h["why"] else "")} for h in hits]
+    out.append(check("caption_avoid_terms", not banned, "video-captions", value=len(banned), threshold=0, events=banned,
+                     details="no caption says a word from project.json avoid_terms" if not banned else
+                     "these captions name what must never appear: rewrite or empty them in review.md "
+                     "(the sound may need a cut or a bleep too — ask the user)"))
     dropped = data.get("dropped_corrections") or []
     out.append(check("caption_dropped_corrections", True, "video-captions", warning=bool(dropped), value=len(dropped),
                      details="all corrections still apply" if not dropped else

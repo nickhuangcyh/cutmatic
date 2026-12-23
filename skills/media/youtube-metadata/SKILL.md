@@ -68,6 +68,13 @@ filming dates and the music credits. Don't read the raw analysis.
 - **Why watch this video and not the ten others on the same trail?** The angle can be a
   first time, a hard condition, a tip, a view, or a feeling.
 - Links to include, a sponsor or paid promotion, the series or playlist.
+- **有沒有不能出現的名字或字？例如公司、團體名稱。** A trip with an organisation or a
+  group has its name on the itinerary booklet, signs and badges, and the user may not want
+  it on YouTube. Write the answers into `.edit/project.json` → `avoid_terms`
+  (`[{"term": "…", "aliases": ["…"], "why": "不提公司名"}]`, or plain strings); skip
+  the question when `avoid_terms` is already there. `check` then refuses any title,
+  description, chapter, tag, translation or engagement text that contains one, and the
+  captions, cards, thumbnails and translations are checked the same way.
 - Anything the digest leaves uncertain: a place name only heard once, the date.
 
 ## 4. Write `.edit/publish/metadata.json`
@@ -89,6 +96,18 @@ Then write the fields (`references/metadata-format.md` lists all of them).
 - **`description.body`**: route facts from the digest (distance, climb, time, transport),
   tips the user gave, context. Leave out chapters, credits and the footer: `check` adds
   them.
+  - **A trip of several days** can have a day-by-day block: where they went, where they
+    slept and what they ate each day, from the itinerary (the user's booklet or notes)
+    and what the film shows. Viewers planning the same trip save it. Write the places,
+    hotels and meals people know, never the organisation that ran the trip. For example:
+
+    ```text
+    📅 五天行程（去哪・住哪・吃什麼）
+    D1｜關西機場 → 伏見稻荷 → 祇園
+    　🍱 午餐：烏龍麵｜晚餐：飯店自助餐
+    　🏨 京都車站附近
+    D2｜…
+    ```
 - **`chapters`**: rename the proposed chapters for viewers scanning the progress bar (what
   happens and where, ≤ 30 characters). YouTube needs ≥ 3 chapters of ≥ 10 s each, and
   `check` enforces that.
@@ -132,9 +151,14 @@ replies. YouTube's API can't create community posts, so the user pastes them by 
 1. `uv run scripts/metadata.py engage prepare` starts `.edit/publish/engage.json` and lists
    the chapters and the captions that state facts, with their times.
 2. Write in the film's language:
-   - **`pinned_comment`**: a short comment the user pins under the video, ending in a
-     question viewers can answer ("你走過哪一段？").
-   - **`quiz`**: 2–3 questions whose answers are facts said in the film (why a place has
+   - **`pinned_comment`**: what the user pins under the video, written the way they talk
+     (the user's note on a first draft: "口語化一點，剪短一點"). 2–4 short lines: one
+     funny or surprising thing about the trip, a time to the best moment ("👉 8:40 直接看山頂
+     日出", which YouTube turns into a link), and **one** question viewers can
+     answer from their own life ("你們出國有遇過突然變天嗎？"). Not a summary of the
+     video and not a request to subscribe. `check` warns when it is long, has no time or
+     asks more than one question.
+   - **`quiz`** (optional): 2–3 questions whose answers are facts said in the film (why a place has
      its name, a temperature, a bit of history). Each has exactly 3 `options`, the right one
      in `answer`, the film time where it is said in `at` (m:ss) and the words said there
      in `keywords`. Never ask about something the film doesn't say.
@@ -145,6 +169,11 @@ replies. YouTube's API can't create community posts, so the user pastes them by 
 
 Timing to tell the user:
 - Pin the comment as soon as the video is public.
+- **End screen** (Studio, by hand): in the last 5–20 s, one video or playlist to watch
+  next plus subscribe, over a calm ending shot. Plan that shot with the director if the
+  film ends on talking.
+- **Info cards**: 0–1, only when a related video or playlist is worth pointing to, at the
+  moment it is mentioned. Don't add cards because the slot exists.
 - Post the quiz 1–2 days after release, and the answers the next day with each answer's
   time in the film, so people go back and watch.
 - A Thursday or Friday evening release catches people searching for a weekend hike. This

@@ -1,7 +1,7 @@
 ---
 name: audio-master
 description: >-
-  Mix and master a vlog's sound from its locked edit — clean up the voice (rumble, wind hiss, uneven levels), keep natural sound quietly under the music, duck the background music under talking (from the transcript's word timings, so wind and footsteps never pump it) and bring it up where nobody talks, then master the whole film to YouTube loudness (−14 LUFS, true peak ≤ −1 dBTP). Writes `.edit/audio/mix.wav` with a report of levels and measurements, and the cleaned stems. Use this whenever the sound of an edited video needs finishing: "混音", "配樂講話時壓低", "人聲太小聲", "音樂太大聲蓋過講話", "響度標準化", "duck the music", "master the audio", "make it -14 LUFS", or as gate 4 of the vlog pipeline once the music is placed. Not for choosing or fitting music (music-library) and not for cutting the edit (vlog-director).
+  Mix and master a vlog's sound from its locked edit — clean up the voice (rumble, wind hiss, uneven levels), keep natural sound quietly under the music, duck the background music under talking (from the transcript's word timings, so wind and footsteps never pump it) and bring it up where nobody talks, then master the whole film to YouTube loudness (−14 LUFS, true peak −3 dBTP in the master so the rendered file stays ≤ −1). Writes `.edit/audio/mix.wav` with a report of levels and measurements, and the cleaned stems. Use this whenever the sound of an edited video needs finishing: "混音", "配樂講話時壓低", "人聲太小聲", "音樂太大聲蓋過講話", "響度標準化", "duck the music", "master the audio", "make it -14 LUFS", or as gate 4 of the vlog pipeline once the music is placed. Not for choosing or fitting music (music-library) and not for cutting the edit (vlog-director).
 compatibility: Needs uv and ffmpeg (loudnorm, ebur128, afftdn, acompressor — all in a standard build). Reads `.edit/timeline.json` (captions locked), the transcripts and the music blocks placed by music-library.
 ---
 
@@ -43,9 +43,10 @@ music block sits — and makes one finished soundtrack.
   loudness), so a loud track and a quiet one sit alike and a fading ending or quiet intro
   can't push the loud bars over the voice; a block's `gain_db` (music.json) nudges it.
 - **Mastering**: two-pass loudnorm to −14 LUFS with true peak −3 dBTP, linear (the
-  whole mix moves together, the balance above stays). AAC encoding raises peaks by 0.5–1.5 dB (measured: −1.5 → −1.1 on an 11-min vlog,
-  −2.0 → −0.5 on a voiceover in a 23-min one); video-qc accepts ≤ −1.0 dBTP on
-  the rendered file.
+  whole mix moves together, the balance above stays). AAC encoding raises peaks by
+  0.5–1.5 dB (measured: −1.5 → −1.1 on an 11-min vlog, −2.0 → −0.5 on a voiceover in a
+  23-min one), so −3 in `mix.wav` keeps the rendered file under video-qc's limit of
+  ≤ −1.0 dBTP, which it measures on the render, not on the mix.
 - If the user wants it different ("音樂再小聲一點", "講話時音樂再大聲一點", "人聲處理強一點"),
   rerun with `--duck`, `--music-up`, `--ambience` or `--voice strong|none`. A setting
   not given is taken from the previous mix of this video, so the user's choice stays;

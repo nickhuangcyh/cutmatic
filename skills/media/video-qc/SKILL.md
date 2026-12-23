@@ -37,12 +37,17 @@ is always another skill's job, named in each failed check.
 | `speech_cut` | no word cut off or faded at a clip's sound edge (incl. crossfades); needs video-transcribe | vlog-director |
 | `mix_up_to_date` | (preview/final) the sound is audio-master's mix of the current timeline | audio-master |
 | `graphics_up_to_date` | (preview/final) the cards drawn in are the current `timeline.overlays`, rendered from the current `.edit/plan/graphics.json` | video-motion-graphics / video-render |
-| `loudness`, `true_peak`, `audio_clipping` | (preview/final) -14 LUFS ±1, ≤ -1 dBTP, no sample at full scale | audio-master |
-| captions | separately: `qc.py --captions` | video-captions |
+| `loudness`, `true_peak`, `audio_clipping` | (preview/final) -14 LUFS ±1, ≤ -1.0 dBTP measured on the rendered file, no sample at full scale | audio-master |
+| captions | separately: `qc.py --captions` (also fails a caption with a word from project.json `avoid_terms`) | video-captions |
 | `color_match` | neighbouring shots ΔE2000 < 5 (Phase 2) | video-color |
 
 Checks not yet measured appear with `skipped: true`, so a report always says what it
 did not check.
+
+True peak: audio-master masters `mix.wav` to −3 dBTP, and the AAC encoding of the render
+raises peaks by 0.5–1.5 dB, so the rendered file lands at about −2.5 to −1.5. qc measures
+the rendered file and allows up to −1.0 dBTP. A `true_peak` failure means the mix needs
+mastering again (audio-master), not a different limit here.
 
 ## Notes
 

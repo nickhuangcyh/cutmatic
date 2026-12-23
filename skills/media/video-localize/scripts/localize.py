@@ -32,7 +32,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
 import loc as L  # noqa: E402
-from editkit import channel, digest, publish, timemap  # noqa: E402
+from editkit import avoid, channel, digest, publish, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
@@ -306,6 +306,23 @@ def apply_text(ws: Workspace, lang: str, text: dict, msrc: dict, tsrc: dict) -> 
     return errors, warnings
 
 
+def public_texts(cues: list[dict], text: dict) -> list[tuple[str, str]]:
+    """Every translated text viewers will see, with where it is."""
+    out = [(c["id"], c["text"]) for c in cues]
+    out += [(f"text.json {k}", text.get(k) or "") for k in ("title", "hook", "body", "footer")
+            if isinstance(text.get(k), str)]
+    out += [(f"text.json chapters.{k}", v) for k, v in (text.get("chapters") or {}).items()]
+    out += [(f"text.json {k}", t) for k in ("tags", "hashtags") for t in text.get(k) or []]
+    out += [(f"text.json thumbnails.{v}.{k}", t) for v, f in (text.get("thumbnails") or {}).items()
+            for k, t in (f or {}).items()]
+    return out
+
+
+def avoid_errors(ws: Workspace, cues: list[dict], text: dict) -> list[str]:
+    """project.json avoid_terms in the translation (a Simplified spelling of a Traditional name too)."""
+    return avoid.describe(avoid.find(public_texts(cues, text), avoid.load(ws.root)))
+
+
 def cmd_apply(ws: Workspace, a) -> int:
     lang = a.lang
     d = ws.localize_dir / lang
@@ -325,6 +342,7 @@ def cmd_apply(ws: Workspace, a) -> int:
     if text.get("prefilled"):
         warnings.append(f"text.json: prefilled and not read yet: {', '.join(text['prefilled'])} — read them, then "
                         "empty `prefilled`")
+    errors += avoid_errors(ws, out, text)
     msrc, tsrc = metadata_source(ws), thumbnail_source(ws)
     rec = load_record(ws)
     entry = rec["languages"].setdefault(lang, {})

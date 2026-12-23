@@ -69,6 +69,8 @@ different idea, not a different colour. For example:
 
 Rules (`references/design.md`):
 - **2–6 words** (Chinese ≤ 8 characters), never the title again
+- never a word from `.edit/project.json` → `avoid_terms` (an organisation's name, how the trip
+  was booked): `render` stops with an ERROR, in every language
 - one accent word in `[brackets]`
 - text on the calm side of the picture (`position: auto` finds it), never over a face or a
   hand making a gesture: move it with `position` or `crop`
@@ -80,8 +82,9 @@ Rules (`references/design.md`):
 `uv run scripts/thumbnail.py render` writes `T1.jpg …` and `preview.jpg`, which shows each
 variant on YouTube's home grid, in the sidebar and on a phone, with the title. **Look at
 preview.jpg before showing anything.**
-- Fix every warning: text too small in the sidebar, too many words, or text under the
-  length badge. Shorten the words, reframe with `crop`, or change the template.
+- Fix every warning: text too small in the sidebar, too many words, text under the
+  length badge, or text over a face (found with the same face detector as `burst`, when
+  OpenCV is there). Shorten the words, reframe with `crop`, or change the template.
 - Render again. Only changed variants are redrawn.
 
 **Optional, only when it helps:**
@@ -111,6 +114,16 @@ The first is the one youtube-publish sets. Others go into Studio → Test & Comp
 language and a `preview.en.jpg` with the translated title. The same rules apply: short,
 and judged in the preview. A gesture can mean something else in another country, so the
 translated text must say what the gesture says (`references/design.md`).
+
+- **Fonts.** Simplified Chinese (`zh-Hans`, `zh-CN`, `zh-SG`) and Traditional (`zh-TW`,
+  `zh-HK`) get different fonts: a Traditional-only font such as Noto Sans TC has no 枫 or
+  车 and drew blanks. The script takes the first installed font that has every character
+  of the texts (Noto Sans SC, Source Han Sans SC or the Pan-CJK `SourceHanSans-Heavy.otf`,
+  PingFang, Hiragino Sans GB for Simplified). If it still reports missing glyphs, install
+  Noto Sans SC / JP / KR, or set `EDITKIT_THUMB_FONT` to a font file.
+- **Longer text.** A translation is usually longer than the original. In two variants of
+  a real vlog it grew over the face; the face warning catches that. Shorten the
+  translation first (it is a thumbnail, not a sentence), then move it.
 
 ## Files (`.edit/publish/thumbnails/`)
 

@@ -5,8 +5,8 @@
 """Render `.edit/timeline.json` to a video.
 
     uv run scripts/render.py --roughcut [--root DIR] [--jobs N] [--no-burnin] [--out PATH]
-    uv run scripts/render.py --preview  [--root DIR] [--jobs N] [--out PATH]
-    uv run scripts/render.py --final    [--root DIR] [--jobs N] [--out PATH]
+    uv run scripts/render.py --preview  [--root DIR] [--jobs N] [--out PATH] [--force]
+    uv run scripts/render.py --final    [--root DIR] [--jobs N] [--out PATH] [--force]
 
 Rough cut (review gate 2): proxies, original sound only, 720p, with the scene, clip and
 timecodes burned in so the user can point at moments ("S03, the second shot").
@@ -29,6 +29,7 @@ import copy
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -89,6 +90,71 @@ def encoder_args(height: int, mode: str = "roughcut") -> list[str]:
         return ["-c:v", "h264_videotoolbox", "-b:v", rate, "-allow_sw", "1"]
     return ["-c:v", "libx264", "-preset", "veryfast" if mode != "final" else "medium",
             "-crf", "23" if mode == "roughcut" else "18"]
+
+
+# ------------------------------------------------------------------ disk space (pure, but for disk_usage)
+
+AUDIO_BPS = {"roughcut": 160_000, "preview": 320_000, "final": 320_000}
+DISK_MARGIN = 1.15           # headroom over the estimate: libx264's rate varies with the picture
+
+
+def video_bps(height: int, mode: str) -> int:
+    """About what the encoder writes per second: the hardware rates of encoder_args; libx264 at
+    CRF 18 lands near them (a real 23-min 4K final was 7.8 GB ≈ 45 Mbit/s)."""
+    return 4_000_000 if height <= 720 else 12_000_000 if height <= 1080 else 45_000_000
+
+
+def space_needed(new_seconds: float, total_seconds: float, height: int, mode: str) -> int:
+    """Bytes a render writes: the segments still to render, then the joined file (a second copy of the
+    picture, written next to the old render before it replaces it)."""
+    v, a = video_bps(height, mode), AUDIO_BPS[mode]
+    return int(((new_seconds + total_seconds) * v + total_seconds * a) / 8 * DISK_MARGIN)
+
+
+def size_of(p: Path) -> int:
+    if p.is_file():
+        return p.stat().st_size
+    return sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) if p.is_dir() else 0
+
+
+def deletable(ws: Workspace, mode: str, keep: set[Path]) -> list[tuple[Path, int, str]]:
+    """What can go without losing work: other modes' segment caches, this mode's segments the
+    current cut no longer uses, half-written renders and old renders (all can be made again)."""
+    out = []
+    root = ws.edit / "cache" / "render"
+    if root.is_dir():
+        for d in sorted(root.iterdir()):
+            if d.is_dir() and d.name != mode:
+                out.append((d, size_of(d), f"segment cache of the {d.name} renders"))
+        stale = [f for f in sorted((root / mode).glob("v-*.mp4")) if f not in keep]
+        if stale:
+            out.append((root / mode / "v-*.mp4", sum(size_of(f) for f in stale),
+                        f"{len(stale)} {mode} segments the current cut no longer uses (not the {len(keep)} it uses)"))
+    if ws.render_dir.is_dir():
+        for f in sorted(ws.render_dir.glob("*.mp4")):
+            why = ("a half-written render" if f.name.endswith(".part.mp4") else
+                   f"the previous {mode} (this render replaces it)" if f.name == f"{mode}.mp4" else "an older render")
+            out.append((f, size_of(f), why))
+    return [x for x in out if x[1] > 0]
+
+
+def disk_problem(ws: Workspace, mode: str, need: int, keep: set[Path]) -> str | None:
+    """None when the disk holding .edit/render/ has room for `need` bytes, else what to tell the user."""
+    where = ws.render_dir
+    while not where.exists() and where != where.parent:
+        where = where.parent
+    free = shutil.disk_usage(where).free
+    if free >= need:
+        return None
+    gb = 1024 ** 3
+    lines = [f"Not enough disk space for the {mode} render: about {need / gb:.1f} GB needed (segments + the "
+             f"joined file), {free / gb:.1f} GB free on the disk of {os.path.relpath(ws.render_dir, ws.root)}/.",
+             "Safe to delete (all can be rendered again):"]
+    lines += [f"  {os.path.relpath(p, ws.root)}  {n / gb:.1f} GB — {why}" for p, n, why in deletable(ws, mode, keep)]
+    if len(lines) == 2:
+        lines.append("  nothing in .edit/ — free space elsewhere on that disk")
+    lines.append("Ask the user before deleting anything, then render again (or --force to try anyway).")
+    return "\n".join(lines)
 
 
 _ENC: set[str] | None = None
@@ -208,6 +274,7 @@ def main() -> int:
     ap.add_argument("--no-burnin", action="store_true", help="rough cut without scene/timecode text")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--out", help="output video path (default .edit/render/<mode>.mp4)")
+    ap.add_argument("--force", action="store_true", help="render even when the disk looks too full")
     args = ap.parse_args()
     m = "roughcut" if args.roughcut else "preview" if args.preview else "final"
 
@@ -304,6 +371,13 @@ def main() -> int:
         seg_paths.append(out)
         if not out.exists():
             jobs.append((s, src, label, k, out, on))
+    if m != "roughcut" and not args.force:
+        # a 23-min 4K final is ~8 GB and its segments as much again: stop before ffmpeg runs out of room
+        need = space_needed(sum(j[0]["frames"] for j in jobs) / fps, total_frames / fps, h, m)
+        why = disk_problem(ws, m, need, set(seg_paths))
+        if why:
+            print(why)
+            return 1
     print(f"{len(spans)} picture spans, {len(spans) - len(jobs)} cached, rendering {len(jobs)}…", file=sys.stderr)
 
     def do_seg(job):

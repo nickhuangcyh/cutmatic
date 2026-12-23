@@ -60,6 +60,12 @@ A new source clip always starts a new caption (teaser bites don't run together).
    changed — the preview video is already updated; a player that had it open must reopen it.
    Repeat until they approve.
 
+   When the user says they edited review.md themselves, that is all it takes: run
+   `captions.py apply` (`--by user` is the default). Don't run `build` first (it would
+   rewrite review.md from the cut and their edits would be lost) and don't copy their
+   changes anywhere by hand; `apply` reads the file, records each change in
+   corrections.json and rebuilds the SRT and the preview.
+
    **A caption where nobody speaks** ("(滑倒了...)" on a fall, a sound effect): don't overwrite
    the nearest spoken line — its words set its timing. Find the source moment and run
    `uv run scripts/captions.py note --media <clip> --at <src s> --len <s> "<text>"`. Notes live

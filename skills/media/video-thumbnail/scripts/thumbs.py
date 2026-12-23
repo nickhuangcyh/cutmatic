@@ -6,14 +6,12 @@ does the I/O."""
 from __future__ import annotations
 
 import io
-import os
 import re
-import unicodedata
 from dataclasses import dataclass
-from functools import cache
 from pathlib import Path
 
 import numpy as np
+from editkit import fonts
 from PIL import Image, ImageColor, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 W, H = 1280, 720                      # YouTube's recommended thumbnail size
@@ -25,121 +23,24 @@ DEFAULT_ACCENT = "#FFD400"
 SIDEBAR_W = 168                       # the smallest place a thumbnail appears (watch-page sidebar)
 MIN_GLYPH_SIDEBAR = 11                # px tall at SIDEBAR_W, below this the text can't be read
 BADGE_ZONE = (W - 210, H - 95, W, H)  # where YouTube draws the duration (and the watched bar)
-FONT_DIRS = ["~/Library/Fonts", "/Library/Fonts", "/System/Library/Fonts", "/System/Library/Fonts/Supplemental",
-             "~/.local/share/fonts", "~/.fonts", "/usr/share/fonts", "/usr/local/share/fonts", "C:/Windows/Fonts"]
-HEAVY = ("black", "heavy", "extrabold", "bold", "semibold", "medium")
-FALLBACK = {
-    "zh": ["NotoSansTC", "NotoSansCJK", "PingFang", "STHeiti", "Hiragino Sans GB", "msjh"],
-    # macOS's heavy Japanese and Korean faces first: a Chinese font draws kanji the Chinese way
-    "ja": ["ヒラギノ角ゴシック W9", "ヒラギノ角ゴシック W8", "Hiragino Sans W9", "Hiragino Sans W8", "NotoSansJP",
-           "NotoSansCJK", "Hiragino Kaku", "YuGothic", "Hiragino Sans", "PingFang"],
-    "ko": ["AppleSDGothicNeo", "NotoSansKR", "NotoSansCJK", "AppleGothic", "malgun"],
-    "th": ["NotoSansThai", "Thonburi", "Ayuthaya", "Sukhumvit", "Tahoma"],
-    "hi": ["NotoSansDevanagari", "KohinoorDevanagari", "DevanagariMT", "Mangal"],
-    "ar": ["NotoSansArabic", "NotoKufiArabic", "GeezaPro", "Tahoma", "Arial"],
-    "he": ["NotoSansHebrew", "ArialHB", "Arial"],
-    "latin": ["Montserrat", "Inter", "Roboto", "Helvetica", "Arial", "DejaVuSans"],
-}
+FALLBACK = fonts.NAMES               # font file names per language (editkit/fonts.py)
 MARK = re.compile(r"\[([^\]]+)\]")     # [word] is drawn in the accent colour
 
 
 # ------------------------------------------------------------------ fonts
+# Finding a font per language lives in editkit/fonts.py (shared with other skills).
 
-@cache
-def _font_files() -> list[Path]:
-    out = []
-    for d in FONT_DIRS:
-        root = Path(d).expanduser()
-        if root.is_dir():
-            out += [p for p in root.rglob("*") if p.suffix.lower() in (".ttf", ".otf", ".ttc")]
-    return out
-
-
-def _weight_rank(p: Path) -> int:
-    low = p.stem.lower().replace("-", "").replace("_", "").replace(" ", "")
-    return next((i for i, w in enumerate(HEAVY) if w in low), len(HEAVY))
-
-
-def _key(name: str) -> str:
-    # macOS stores some font file names decomposed (NFD): ヒラギノ must match ヒラギノ
-    return unicodedata.normalize("NFC", name).lower().replace(" ", "").replace("-", "").replace("_", "")
-
-
-def find_font(names: list[str]) -> Path | None:
-    """The heaviest installed font whose file name contains one of `names` (in order of preference)."""
-    files = _font_files()
-    for n in names:
-        key = _key(n)
-        hits = [p for p in files if key in _key(p.stem)]
-        if hits:
-            return sorted(hits, key=lambda p: (_weight_rank(p), len(p.name)))[0]
-    return None
-
-
-@cache
-def face_index(path: Path) -> int:
-    """The face to use in a font collection (.ttc): the heaviest of its family, e.g. Apple SD Gothic
-    Neo Heavy is face 16 of AppleSDGothicNeo.ttc. 0 for a single font."""
-    if path.suffix.lower() != ".ttc":
-        return 0
-    best, rank = 0, len(HEAVY) + 1
-    for i in range(64):
-        try:
-            family, style = ImageFont.truetype(str(path), 12, index=i).getname()
-        except OSError:
-            break
-        if (family or "").startswith("."):                # hidden system UI faces
-            continue
-        r = next((k for k, w in enumerate(HEAVY) if w in _key(style or "")), len(HEAVY))
-        if r < rank:
-            best, rank = i, r
-    return best
-
-
-# characters a font must have to write the language (others: Latin)
-SAMPLE = {"zh": "國字", "ja": "あ字", "ko": "한글", "th": "ภาษา", "hi": "हिन्दी", "ar": "عربي", "he": "עברית",
-          "ru": "Жя", "uk": "Їє", "bg": "Жя", "el": "Ωλ", "vi": "ếư"}
-
-
-def covers(path: Path, text: str) -> bool:
-    """Whether the font has real glyphs for `text` (not the empty box it draws for missing ones)."""
-    try:
-        f = ImageFont.truetype(str(path), 40, index=face_index(path))
-    except OSError:
-        return False
-    missing = f.getmask("\U0010FFFD")
-    blank = (missing.size, bytes(missing))
-    for ch in set(text):
-        if ch.isspace() or not ch.isprintable():
-            continue
-        m = f.getmask(ch)
-        if (m.size, bytes(m)) == blank or m.size[0] == 0:
-            return False
-    return True
+find_font, face_index, covers = fonts.find_font, fonts.face_index, fonts.covers
 
 
 def missing_glyphs(path: Path | None, text: str) -> str:
-    """The characters of `text` the font can't draw ('' when it draws them all)."""
-    chars = sorted({ch for ch in plain(text) if not ch.isspace() and ch.isprintable()})
-    if path is None:
-        return "".join(ch for ch in chars if ord(ch) > 0x7E)
-    return "".join(ch for ch in chars if not covers(path, ch))
+    """The characters of `text` the font can't draw ('' when it draws them all); [accent] marks ignored."""
+    return fonts.missing(path, plain(text))
 
 
-def font_for(lang: str, brand_font: str = "") -> Path | None:
-    """Brand font first (if it covers the language), else a heavy font for the language. None when
-    nothing installed can write the language: a Latin-only font would draw empty boxes."""
-    base = (lang or "zh").split("-")[0].lower()
-    env = os.environ.get("EDITKIT_THUMB_FONT")
-    if env and Path(env).is_file():
-        return Path(env)
-    names = ([brand_font] if brand_font else []) + FALLBACK.get(base, []) + FALLBACK["zh"] + FALLBACK["latin"]
-    sample = SAMPLE.get(base, "Ag")
-    for n in names:
-        f = find_font([n])
-        if f and covers(f, sample):
-            return f
-    return None
+def font_for(lang: str, brand_font: str = "", text: str = "") -> Path | None:
+    """A heavy font for `lang` (zh-Hans and zh-Hant apart) that has every character of `text`."""
+    return fonts.font_for(lang, brand_font, plain(text))
 
 
 def _bytes(name) -> bytes:
@@ -496,6 +397,21 @@ def checks(layout: dict, text: str, lang: str) -> list[str]:
             warn.append(f"{n} characters of text — 4–8 read at a glance")
         elif not is_cjk(p) and len(plain(text).split()) > 5:
             warn.append(f"{len(plain(text).split())} words of text — 2–4 read at a glance")
+    return warn
+
+
+def face_overlaps(layout: dict, faces: list[tuple[int, int, int, int]], share: float = 0.15) -> list[str]:
+    """Text boxes that cover a face (x, y, w, h on the 1280×720 picture) by more than `share` of it.
+    A translation is often longer than the original and grows into the face."""
+    warn = []
+    for name, (x0, y0, x1, y1), _ in layout["boxes"]:
+        for fx, fy, fw, fh in faces:
+            ix = max(0, min(x1, fx + fw) - max(x0, fx))
+            iy = max(0, min(y1, fy + fh) - max(y0, fy))
+            if fw * fh and ix * iy / (fw * fh) > share:
+                warn.append(f"{name} covers a face ({ix * iy / (fw * fh):.0%} of it) — shorten the words, "
+                            "move it with position, or reframe with crop")
+                break
     return warn
 
 

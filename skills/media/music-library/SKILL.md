@@ -75,6 +75,14 @@ talking (audio-master). Pick per block by mood with `list`, never the same track
 video, and fit it with `fit` — a track shorter than its block is lengthened by looping whole
 bars and still ends on its own ending.
 
+**Which genre** — read `references/genres.md` before picking for a travel vlog. In short:
+a modern base (light acoustic guitar or ukulele for travelling and food, lo-fi for cities,
+nights and long talking, piano with strings for big views and the ending), the place's own
+instruments (koto, shakuhachi …) only as 1–2 accents, and the teaser's track matching the
+teaser's pictures. When nothing in the library fits a block, give the user a YouTube Audio
+Library search list and where to file the downloads (genres.md), then `scan` again; on macOS
+the terminal app may need Full Disk Access to read a library under ~/Music or ~/Documents.
+
 ## Files
 
 - `<library>/.library/index.json` — one entry per track (schema

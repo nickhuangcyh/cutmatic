@@ -67,6 +67,13 @@ uv run scripts/render.py --final       # full timeline size, for upload
 
 - Refuse until the captions are locked and audio-master's `.edit/audio/mix.json` matches
   the timeline (revision and `audio_key`): the sound is that mix, never re-mixed here.
+- Refuse when the disk is too full. A 23-min 4K final is ~7.8 GB, and its segments take
+  as much again before they are joined; one failed with "No space left on device" at
+  13 GB free. The script estimates what it will write (length × bitrate, segments plus
+  the joined file) and, when that is more than the free space, lists what can be deleted
+  safely with sizes: other modes' segment caches (`.edit/cache/render/<mode>/`), this
+  mode's segments the cut no longer uses, half-written `*.part.mp4` and old renders. Show
+  the list to the user and delete only what they agree to. `--force` renders anyway.
 - Picture from the original files (rotation applied); HLG / log clips use their
   tone-mapped proxy until video-color grades them (the script says which).
 - The cards in `timeline.overlays` (video-motion-graphics: place cards with alpha) are
