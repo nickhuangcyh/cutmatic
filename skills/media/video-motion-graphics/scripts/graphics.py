@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["jsonschema>=4.22"]
+# dependencies = ["jsonschema>=4.22", "pillow>=10.4"]
 # ///
 """Render the on-screen cards of .edit/plan/graphics.json and lay them on the timeline.
 
@@ -8,6 +8,8 @@
     uv run scripts/graphics.py render [--root DIR]
     uv run scripts/graphics.py asset title-01 --template title --text "能順利登上台北第一高峰嗎？" \
         [--sub "..."] [--duration 3] [--background "#222222"] [--root DIR]
+    uv run scripts/graphics.py asset end-01 --template photo --image IMG_4386.jpg \
+        [--seconds 7] [--motion push|none] [--root DIR]
 
 Each card is an HTML template (assets/templates/<name>) rendered by HyperFrames to a
 ProRes 4444 .mov with alpha at the timeline's size and frame rate:
@@ -20,6 +22,8 @@ cards into the preview and final. Needs the captions lock (gate 3).
 title on a dark card), an H.264 .mp4 at the timeline's size and frame rate in
 `.edit/assets/title/<id>.mp4`, registered in `.edit/assets/index.json` so the director cuts
 it in with an {"asset": "<id>"} item. Same text, same file: running it again does nothing.
+The `photo` template does the same with the user's own still (scripts/photo.py): the photo
+over a blurred copy of itself, fading in and pushing in slowly, in `.edit/assets/photo/<id>.mp4`.
 """
 
 from __future__ import annotations
@@ -39,6 +43,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
 import cards as C  # noqa: E402
+import photo as P  # noqa: E402
 from editkit import assets, avoid, ffmpeg, lock, overlays, probe, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
@@ -366,6 +371,78 @@ def text_size(text: str, width: float = 1600, largest: float = 120, smallest: fl
     return round(max(smallest, min(largest, width / ems)), 1)
 
 
+def own_assets(ws: Workspace, aid: str, rel: str) -> dict[str, dict] | None:
+    """This skill's registered assets by id, or None (message printed) when `aid` or the file
+    belongs to footage or to another skill's asset."""
+    every = assets.load_assets(ws)
+    taken = [a for a in every if a.get("generator") != GENERATOR and (a["id"] == aid or a["path"] == rel)]
+    if taken or aid in assets.load_footage_ids(ws):
+        by = taken[0].get("generator", "?") if taken else "video-ingest"
+        print(f"asset id '{aid}' is already used ({by}) — pick another, e.g. {aid}-2")
+        return None
+    return {a["id"]: a for a in every if a.get("generator") == GENERATOR}
+
+
+def cmd_photo(args, ws: Workspace, tmpl: dict) -> int:
+    """The user's own still as a full-frame shot (template photo, drawn by photo.py)."""
+    errors = []
+    image = Path(args.image).expanduser() if args.image else None
+    if image is not None and not image.is_absolute():
+        image = (Path.cwd() / image) if (Path.cwd() / image).exists() else ws.root / image
+    if image is None:
+        errors.append("no --image (the photo to show)")
+    elif not image.is_file():
+        errors.append(f"--image {args.image}: no such file")
+    seconds = float(args.duration or tmpl["duration"])
+    if not (tmpl["min_duration"] <= seconds <= tmpl["max_duration"]):
+        errors.append(f"--seconds {seconds:g}: {tmpl['min_duration']:g}–{tmpl['max_duration']:g} s")
+    motion = args.motion or "push"
+    if motion not in P.MOTIONS:
+        errors.append(f"--motion {motion}: {' or '.join(P.MOTIONS)}")
+    if errors:
+        for e in errors:
+            print(f"ERROR: {e}")
+        return 1
+    if motion == "none" and seconds > P.FREEZE_MIN:
+        print(f"warning: --motion none for {seconds:g} s: video-qc reports more than {P.FREEZE_MIN:g} s of a "
+              "still picture as frozen (leave the push-in on, or keep it under 2 s)")
+    w, h, fps = output_settings(ws)
+    out = ws.assets_dir / "photo" / f"{args.id}.mp4"
+    rel = os.path.relpath(out, ws.root)
+    mine = own_assets(ws, args.id, rel)
+    if mine is None:
+        return 1
+    image = image.resolve()
+    sha = P.file_hash(image)
+    shown = os.path.relpath(image, ws.root.resolve()) if image.is_relative_to(ws.root.resolve()) else str(image)
+    params = {"template": "photo", "image": shown, "image_sha1": sha, "seconds": seconds, "motion": motion}
+    key = P.fingerprint(image, sha, params, w, h, fps_arg(fps))
+    old = mine.get(args.id)
+    if old and old.get("fingerprint") == key and (ws.root / old["path"]).exists():
+        print(f"{old['path']}: unchanged ({old['title']})")
+        return 0
+    work = ws.edit / "cache" / "graphics" / f"photo-{key}"
+    print(f"rendering {args.id} ({image.name}, {seconds:g} s, {motion}) …", file=sys.stderr)
+    try:
+        frames, black = P.render(image, out, w, h, fps, fps_arg(fps), seconds, motion, work,
+                                 ffmpeg.require("ffmpeg"))
+    except (OSError, ValueError, RuntimeError) as ex:
+        print(f"ERROR: {ex}")
+        return 1
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    if black:
+        print("warning: the photo is so dark that video-qc may read the shot as a black picture")
+    entry = {"id": args.id, "path": rel, "title": f"照片：{image.name}",
+             "duration": round(frames / fps, 4), "fps": fps, "width": w, "height": h,
+             "display_width": w, "display_height": h, "audio": None, "fingerprint": key, "params": params}
+    mine[args.id] = entry
+    assets.register(ws, GENERATOR, list(mine.values()))
+    print(f"{entry['path']}: {entry['duration']:.2f}s  {w}x{h} @ {fps:g} fps  {image.name} ({motion})")
+    print(f'registered in {os.path.relpath(ws.assets_index, ws.root)} — cut it in with {{"asset": "{args.id}"}} (vlog-director).')
+    return 0
+
+
 def cmd_asset(args, ws: Workspace) -> int:
     tmpls = C.templates("asset")
     if args.template not in tmpls:
@@ -375,6 +452,8 @@ def cmd_asset(args, ws: Workspace) -> int:
     if not re.fullmatch(r"[A-Za-z0-9_.:-]+", args.id):
         print(f"asset id '{args.id}': letters, digits and _ . : - only")
         return 1
+    if args.template == "photo":
+        return cmd_photo(args, ws, tmpl)
     params, errors, warnings = title_params(tmpl, args.text, args.sub, args.duration, args.background)
     errors += avoid.describe(avoid.find({"--text": params["text"], "--sub": params["sub"]}, avoid.load(ws.root)))
     for w in warnings:
@@ -388,13 +467,9 @@ def cmd_asset(args, ws: Workspace) -> int:
     card = {"title": params["text"], "text_subtitle": params["sub"], "duration": params["seconds"]}
     key = card_key(tmpl, {**card, "text_subtitle": f"{params['sub']}|{params['background']}"}, w, h, fps, font)
     out = ws.assets_dir / args.template / f"{args.id}.mp4"
-    every = assets.load_assets(ws)
-    mine = {a["id"]: a for a in every if a.get("generator") == GENERATOR}
     rel = os.path.relpath(out, ws.root)
-    taken = [a for a in every if a.get("generator") != GENERATOR and (a["id"] == args.id or a["path"] == rel)]
-    if taken or args.id in assets.load_footage_ids(ws):
-        by = taken[0].get("generator", "?") if taken else "video-ingest"
-        print(f"asset id '{args.id}' is already used ({by}) — pick another, e.g. {args.id}-2")
+    mine = own_assets(ws, args.id, rel)
+    if mine is None:
         return 1
     old = mine.get(args.id)
     if old and old.get("fingerprint") == key and (ws.root / old["path"]).exists():
@@ -446,10 +521,13 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["check", "render", "asset"])
     ap.add_argument("id", nargs="?", help="asset: the asset id, e.g. title-01")
-    ap.add_argument("--template", default="title", help="asset: a full-frame template (title)")
+    ap.add_argument("--template", default="title", help="asset: a full-frame template (title, photo)")
     ap.add_argument("--text", help="asset: the line in large type")
     ap.add_argument("--sub", default="", help="asset: an optional smaller second line")
-    ap.add_argument("--duration", type=float, help="asset: seconds (default: the template's, 3)")
+    ap.add_argument("--duration", "--seconds", dest="duration", type=float,
+                    help="asset: seconds (default: the template's — title 3, photo 7)")
+    ap.add_argument("--image", help="asset --template photo: the photo to show (JPEG, PNG, HEIC)")
+    ap.add_argument("--motion", choices=list(P.MOTIONS), help="asset --template photo: push (default) or none")
     ap.add_argument("--background", help="asset: #RRGGBB (default #222222; never pure black)")
     ap.add_argument("--root")
     args = ap.parse_args()

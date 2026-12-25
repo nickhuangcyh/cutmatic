@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/publish.schema.json",
+  "title": "publish",
+  "description": "What youtube-publish sent to YouTube (`.edit/publish/publish.json`): the video, the fingerprints of what was sent (so only changes are sent again) and every call's outcome. Read by youtube-analytics and vlog-director's status.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "channel": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "video_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "url": {
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "upload",
+        "attach"
+      ]
+    },
+    "playlists": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Playlist ids by title that youtube-publish made or found, for the video and the Shorts. Reused instead of searching by title: a playlist made moments ago may not be listed yet, and searching again would make a second one."
+    },
+    "sent": {
+      "type": "object",
+      "properties": {
+        "metadata_hash": {
+          "type": "string"
+        },
+        "privacy": {
+          "type": "string"
+        },
+        "publish_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "thumbnail": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "sha": {
+              "type": "string"
+            }
+          }
+        },
+        "captions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "sha": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "playlist": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "video_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "step": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "step",
+          "ok"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "sent",
+    "history"
+  ]
+}

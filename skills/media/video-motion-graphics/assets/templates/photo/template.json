@@ -1,0 +1,11 @@
+{
+  "name": "photo",
+  "kind": "asset",
+  "renderer": "pillow",
+  "description": "The user's own photo as a full-frame shot (a hiking-app stats screenshot, a summit photo from a friend): the photo fitted inside the frame with a small margin over a blurred, darkened copy of itself, a short fade-in from black and a slow linear push-in. Drawn by scripts/photo.py (Pillow + ffmpeg), not HyperFrames.",
+  "fields": ["image", "seconds", "motion"],
+  "duration": 7.0,
+  "min_duration": 1.5,
+  "max_duration": 20.0,
+  "notes": "The push-in (about 1% zoom per second, end zoom 1.03–1.10) keeps video-qc's freezedetect (2 s of an unchanging picture) from calling the shot frozen. --motion none makes a still picture: fine under 2 s, frozen to video-qc above that. EXIF orientation is applied, so a portrait phone photo stays upright."
+}

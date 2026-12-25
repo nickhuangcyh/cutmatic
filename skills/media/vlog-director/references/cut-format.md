@@ -76,8 +76,9 @@ so "c041" always means the same clip to the user.
    "broll": [{"shot": "DJI_0183:s001", "at": 0, "len": 4},
              {"shot": "DJI_0187:s001", "at_word": "泡芙", "len": 3}]}
   ```
-- `gain_db`: optional level change (dB). `levels.py speech` suggests one for each
-  quiet item and `--apply` writes it (revisions.md, "Voices and levels").
+- `gain_db`: optional level change (dB), negative to turn an item down. `levels.py speech`
+  suggests one for each item too quiet or too loud and `--apply` writes it (revisions.md,
+  "Voices and levels").
 
 **Picture item** — `shot`: one shot id.
 - `len` seconds (default 3), centred on video-quality's best range; or `in`/`out`
@@ -93,6 +94,8 @@ so "c041" always means the same clip to the user.
   "往南峰前進") or announces the next stop, before the walking starts.
 - A title card (`title-01` from video-motion-graphics `graphics.py asset`: a question
   or chapter title on a dark full-frame card) is cut in the same way, e.g. after the teaser.
+- So is a photo the user gives (`end-01` from `graphics.py asset --template photo`: their
+  still over a blurred copy with a slow push-in), e.g. the app's stats screenshot as the last item.
 
 **Both:** `why` (one line, shown at gate 2 and in the review file); `transition` on
 an item = how it begins: `xfade`, `dip_black`, `dip_white`, `wipe` (`transition_len`,

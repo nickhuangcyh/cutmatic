@@ -7,6 +7,8 @@ and the thumbnail texts — translated by the agent, checked here.
 
     uv run scripts/localize.py audience                 facts for choosing languages
     uv run scripts/localize.py prepare en ja            files to translate, per language
+    uv run scripts/localize.py prepare                  the languages saved for the series / channel
+    uv run scripts/localize.py channel-save             keep the glossary, footers and languages for the next video
     uv run scripts/localize.py apply en                 check + write the SRT, metadata, thumbnail texts
     uv run scripts/localize.py status
 
@@ -92,8 +94,8 @@ def thumbnail_source(ws: Workspace) -> dict:
     if not p.exists():
         return {}
     plan = read_json(p)
-    return {v["id"]: {k: v[k] for k in ("text", "subtext", "badge") if v.get(k)}
-            for v in plan.get("variants", []) if any(v.get(k) for k in ("text", "subtext", "badge"))}
+    keys = ("text", "subtext", "badge", "pill")
+    return {v["id"]: {k: v[k] for k in keys if v.get(k)} for v in plan.get("variants", []) if any(v.get(k) for k in keys)}
 
 
 # ------------------------------------------------------------------ audience
@@ -183,7 +185,25 @@ def prefill_text(text: dict, conv, ws: Workspace) -> list[str]:
     return done
 
 
+def channel_terms(ws: Workspace, cues: list[dict], extra: list[str]) -> dict:
+    """The channel glossary's terms that this video uses (in its captions, title or thumbnail texts)."""
+    d, _ = channel.load(ws)
+    terms = channel.glossary(d).get("terms") or {}
+    blob = "\n".join([c["text"] for c in cues] + extra)
+    return {t: v for t, v in terms.items() if t and t in blob}
+
+
 def cmd_prepare(ws: Workspace, a) -> int:
+    if not a.langs:
+        _, ch = channel.load(ws)
+        s, _ = channel.series_of(ws)
+        a.langs = [lg for lg in channel.languages(ch, s) if lg != original_language(ws)]
+        if not a.langs:
+            print("which languages? none saved for this series or channel — run `audience`, ask the user, then "
+                  "prepare en ja …")
+            return 1
+        print(f"languages saved for {'series ' + s['id'] if s and s.get('languages') else 'the channel'}: "
+              f"{' '.join(a.langs)} (confirm with the user; give others to change)")
     data = load_cues(ws)
     cues = data["cues"]
     stamp = cues_stamp(cues)
@@ -196,6 +216,20 @@ def cmd_prepare(ws: Workspace, a) -> int:
             [o.get("params", {}).get("title", "") for o in tl.get("overlays") or []]
     for term in filter(None, seeds):
         gl["terms"].setdefault(term, {})
+    msrc0 = metadata_source(ws)
+    reused = channel_terms(ws, cues, [msrc0.get("title", "")] +
+                           [t for f in thumbnail_source(ws).values() for t in f.values()])
+    filled = 0
+    for term, names in reused.items():
+        mine = gl["terms"].setdefault(term, {})
+        for lg, name in names.items():
+            if name and not mine.get(lg):
+                mine[lg] = name
+                filled += 1
+    if filled:
+        print(f"channel glossary: {filled} name(s) filled from earlier videos ({', '.join(list(reused)[:8])}"
+              f"{' …' if len(reused) > 8 else ''}) — check they fit this video")
+    _, ch_ = channel.load(ws)
     for lang in a.langs:
         for term in gl["terms"]:
             gl["terms"][term].setdefault(lang, "")
@@ -237,6 +271,8 @@ def cmd_prepare(ws: Workspace, a) -> int:
                 "notes": old.get("notes", ""), "prefilled": list(old.get("prefilled") or [])}
         if old.get("footer"):
             text["footer"] = old["footer"]
+        elif isinstance((ch_ or {}).get("description_footer"), dict) and ch_["description_footer"].get(lang):
+            text["footer"] = ch_["description_footer"][lang]          # the channel's footer in this language
         if conv and L.is_simplified(lang):
             text["prefilled"] += [k for k in prefill_text(text, conv, ws) if k not in text["prefilled"]]
         if not text["prefilled"]:
@@ -377,12 +413,47 @@ def cmd_apply(ws: Workspace, a) -> int:
         print("next: youtube-metadata `metadata.py check` (composes and checks this language; the user approves again)")
     if entry["thumbnails"]:
         print(f"next: video-thumbnail `thumbnail.py render --lang {lang}`")
+    budget = tag_budget(ws)
+    for i, line in enumerate(budget):
+        print(("warn  " if i else "") + line)
     if text.get("notes"):
         print(f"\nnotes (tell the user): {text['notes']}")
     print("\nspot checks — back-translate these for the user:")
     for c in L.spot_checks(out):
         print(f"  {c['id']} {L.tc(c['start'])}  {' / '.join(c['source'])}  →  {' / '.join(c['lines'])}")
     return 1 if terrs else 0
+
+
+def tags_length(tags: list[str]) -> int:
+    """YouTube's count (as youtube-metadata counts it): a tag with a space is quoted, tags joined by commas."""
+    return sum(len(t) + (2 if " " in t else 0) for t in tags) + max(0, len(tags) - 1)
+
+
+TAGS_MAX = 500
+
+
+def tag_budget(ws: Workspace) -> list[str]:
+    """Every language's tags share one 500-character budget on YouTube: what is used, by whom."""
+    if not ws.metadata.exists():
+        return []
+    m = read_json(ws.metadata)
+    tags = list(dict.fromkeys(t.strip() for t in m.get("tags") or [] if t.strip()))
+    main = tags_length(tags)
+    per = {}
+    for code, loc in (m.get("localizations") or {}).items():
+        new = [t.strip() for t in loc.get("tags") or [] if t.strip() and t.strip() not in tags]
+        before = tags_length(tags)
+        tags += new
+        per[code] = tags_length(tags) - before
+    total = tags_length(tags)
+    line = (f"tags: {total}/{TAGS_MAX} characters for every language together (original {main}, "
+            + ", ".join(f"{c} {n}" for c, n in per.items()) + ")")
+    if total <= TAGS_MAX:
+        return [line]
+    n = max(1, len(per))
+    quota = max(0, (TAGS_MAX - main) // n)
+    return [line, f"over YouTube's limit — keep 2–5 of each language's most searched tags (about {quota} "
+                  "characters per language), or drop weak original tags; youtube-metadata `check` refuses it"]
 
 
 def original_language(ws: Workspace) -> str:
@@ -393,6 +464,51 @@ def original_language(ws: Workspace) -> str:
             return lang
     _, ch = channel.load(ws)
     return (ch or {}).get("language") or "zh-TW"
+
+
+def cmd_channel_save(ws: Workspace, a) -> int:
+    """Keep what the next video of the channel reuses: the glossary's filled names, each language's
+    footer and the languages themselves (in the series when the video has one, else the channel)."""
+    d, ch = channel.require(ws)
+    rec = load_record(ws)
+    langs = a.langs or [lg for lg, e in rec["languages"].items() if e.get("applied_at")]
+    if not langs:
+        print("no language applied yet — apply first")
+        return 1
+    gl = read_json(glossary_path(ws)) if glossary_path(ws).exists() else {"terms": {}}
+    cg = channel.glossary(d)
+    added = 0
+    for term, names in (gl.get("terms") or {}).items():
+        keep = {lg: n for lg, n in names.items() if n and lg in langs}
+        if not keep or (a.terms and term not in a.terms):
+            continue
+        mine = cg["terms"].setdefault(term, {})
+        for lg, n in keep.items():
+            if mine.get(lg) != n and (a.overwrite or not mine.get(lg)):
+                mine[lg] = n
+                added += 1
+    f = channel.save_glossary(d, cg)
+    print(f"{f}: {added} name(s) saved, {len(cg['terms'])} terms in all")
+    foot = ch.get("description_footer") or ""
+    if not isinstance(foot, dict):
+        foot = {ch.get("language") or original_language(ws): foot} if foot else {}
+    nf = 0
+    for lg in langs:
+        tj = ws.localize_dir / lg / "text.json"
+        t = json.loads(tj.read_text(encoding="utf-8")) if tj.exists() else {}
+        if t.get("footer") and (a.overwrite or not foot.get(lg)):
+            foot[lg] = t["footer"]
+            nf += 1
+    if foot:
+        ch["description_footer"] = foot
+    s, _ = channel.series_of(ws)
+    target = s if s is not None else ch.setdefault("localize", {})
+    target["languages"] = list(dict.fromkeys(list(target.get("languages") or []) + langs))
+    write_json(d / channel.CHANNEL_FILE, ch, "channel")
+    print(f"channel.json: {nf} footer(s) saved; languages {' '.join(target['languages'])} saved "
+          f"{'for series ' + s['id'] if s is not None else 'for the channel'}")
+    print("the next video: `localize.py prepare` (no languages) starts from these")
+    return 0
 
 
 def cmd_status(ws: Workspace, a) -> int:
@@ -431,7 +547,12 @@ def main() -> int:
     s.add_argument("--choose", nargs="+", help="record the languages the user chose")
     s.add_argument("--note", help="record why (one paragraph)")
     s = sub.add_parser("prepare")
-    s.add_argument("langs", nargs="+", help="YouTube language codes: en ja ko zh-Hans es …")
+    s.add_argument("langs", nargs="*", help="YouTube language codes: en ja ko zh-Hans es … (default: the ones saved "
+                   "for the series or channel)")
+    s = sub.add_parser("channel-save", help="keep glossary names, footers and languages in the channel folder")
+    s.add_argument("langs", nargs="*", help="default: every applied language")
+    s.add_argument("--terms", nargs="+", help="save only these glossary terms (default: all filled ones)")
+    s.add_argument("--overwrite", action="store_true", help="replace names / footers the channel already has")
     s = sub.add_parser("apply")
     s.add_argument("lang")
     sub.add_parser("status")
@@ -442,8 +563,9 @@ def main() -> int:
         if orig in a.langs:
             ap.error(f"{orig} is the video's own language — translate into others")
     try:
-        return {"audience": cmd_audience, "prepare": cmd_prepare, "apply": cmd_apply, "status": cmd_status}[a.cmd](ws, a)
-    except (FileNotFoundError, ValueError) as e:
+        return {"audience": cmd_audience, "prepare": cmd_prepare, "apply": cmd_apply, "status": cmd_status,
+                "channel-save": cmd_channel_save}[a.cmd](ws, a)
+    except (FileNotFoundError, ValueError, channel.ChannelError) as e:
         print(e)
         return 1
 

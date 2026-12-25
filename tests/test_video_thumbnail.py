@@ -193,10 +193,11 @@ def test_plan_errors(ws):
     add_candidates(ws, 1)
     W(ws.edit / "plan" / "thumbnails.json", {"version": 1, "variants": [
         {"id": "T1", "frame": "F09", "text": "x"}, {"id": "T2", "frame": "F01", "template": "fancy", "text": "x"},
-        {"id": "T3", "frame": "F01"}, {"id": "T4", "frame": "F01", "cutout": True, "text": "x"}]})
+        {"id": "T3", "frame": "F01"}, {"id": "T4", "frame": "F01", "cutout": True, "text": "x"},
+        *({"id": f"T{i}", "frame": "F01", "text": "x"} for i in range(5, 8))]})
     r = run(ws, "render")
     assert r.returncode == 1
-    for bit in ("T1: frame F09", "no template 'fancy'", "T3: no text", "4 variants"):
+    for bit in ("T1: frame F09", "no template 'fancy'", "T3: no text", "7 variants — draw at most 6"):
         assert bit in r.stdout, r.stdout
 
 

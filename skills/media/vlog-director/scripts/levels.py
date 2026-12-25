@@ -7,14 +7,25 @@ or (`speech`) measure how loud each talking item of the cut is and suggest its g
 
     uv run scripts/levels.py DJI_0106                 # media id (short or full) or a file path
     uv run scripts/levels.py DJI_0106 --from 2 --to 12 --step 0.25 [--json] [--root DIR]
-    uv run scripts/levels.py speech [--target -19] [--items c011,c041] [--apply] [--json] [--root DIR]
+    uv run scripts/levels.py speech [--target -19] [--items c011,c041] [--apply [--replace]] [--json] [--root DIR]
 
-`speech` (before showing a rough cut): the integrated loudness (EBU R128, ffmpeg ebur128)
-of each speech item's main-track clips in the current timeline, read from the clip's
-source file at the clip's in/out. Items more than 4.5 LU under the target get a suggested
-`gain_db` = min(16, round(target − I)), so a quiet selfie can be judged next to a close
-voiceover (−18 LUFS against −26…−38 is common). `--apply` writes it into the cut.json
-items that have no `gain_db` yet; then run build.py. Only raises, never lowers.
+`speech` (before showing every rough cut — viewers hear a level jump between two clips at
+once): the integrated loudness (EBU R128, ffmpeg ebur128) and true peak of each speech
+item's main-track clips in the current timeline, read from the clip's source file at the
+clip's in/out. Items more than 4.5 LU (`--slack`) under the target get a suggested
+`gain_db` = min(16, round(target − I)), held down so the item's peak stays ≤ −1 dBFS; items
+more than 1.5 LU (`--lower-over`) over the target get a negative one, round(target − I)
+(`--no-lower` to only raise). So the items end within −4.5…+1.5 LU of the target — at most
+6 LU apart. It also prints the spread (loudest − quietest item) now and after the
+suggested gains, with a warning over 6 dB. `--apply` writes the suggestions into the
+cut.json items that have no `gain_db` yet (`--replace`: also into items whose present
+gain still leaves them too quiet or too loud); then run build.py.
+
+Lowering is on by default: a loud item jumps out as much as a quiet one drops away (a
+real edit needed +2…+14.5 dB on quiet selfies and −1.5…−5 dB on a few loud clips to put
+every scene within −19.8…−21.0 LUFS), and turning a voice down costs nothing — it adds no
+noise and can't clip. For a tighter match than the default ±, pass `--slack 1.5
+--lower-over 1.5`.
 
 `--from`/`--to` only narrow what is shown; the levels are always judged on the whole clip.
 
@@ -44,6 +55,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import subprocess
 import sys
@@ -178,28 +190,50 @@ def bar(db: float, lo: float = -70.0, hi: float = -10.0, width: int = 30) -> str
 
 TARGET_LUFS = -19.0     # where a talking item should sit in the rough cut (a close voiceover is about −18)
 SLACK = 4.5             # LU under the target that is still fine
+LOWER_OVER = 1.5        # LU over the target that is still fine; louder items are turned down
 MAX_GAIN = 16.0         # dB; more than this only raises the noise
+PEAK_CEIL = -1.0        # dBFS; a raise never takes an item's peak above this
+SPREAD_WARN = 6.0       # dB between the loudest and the quietest item that viewers hear as a jump
 MIN_CLIP = 0.4          # s; shorter clips don't give a loudness reading
+
+
+def loudness_peak(path: Path, start: float, end: float) -> tuple[float | None, float | None]:
+    """(integrated loudness in LUFS, true peak in dBFS) of [start, end) s of a file's sound;
+    the loudness is None when silent or unreadable, the peak None when not reported."""
+    cmd = [ffmpeg.require("ffmpeg"), "-hide_banner", "-nostdin", "-nostats", "-ss", f"{start:.3f}",
+           "-t", f"{max(0.0, end - start):.3f}", "-i", str(path), "-vn", "-af", "ebur128=peak=true",
+           "-f", "null", "-"]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    found = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
+    peaks = re.findall(r"Peak:\s+(-?[\d.]+|-inf) dBFS", r.stderr)
+    peak = float(peaks[-1]) if peaks and peaks[-1] != "-inf" else None
+    if not found:
+        return None, peak
+    v = float(found[-1])
+    return (v if v > -70 else None), peak
 
 
 def loudness(path: Path, start: float, end: float) -> float | None:
     """Integrated loudness (LUFS) of [start, end) s of a file's sound; None when silent or unreadable."""
-    cmd = [ffmpeg.require("ffmpeg"), "-hide_banner", "-nostdin", "-nostats", "-ss", f"{start:.3f}",
-           "-t", f"{max(0.0, end - start):.3f}", "-i", str(path), "-vn", "-af", "ebur128", "-f", "null", "-"]
-    r = subprocess.run(cmd, capture_output=True, text=True)
-    found = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
-    if not found:
-        return None
-    v = float(found[-1])
-    return v if v > -70 else None
+    return loudness_peak(path, start, end)[0]
 
 
 def suggest_gain(lufs: float | None, target: float = TARGET_LUFS, slack: float = SLACK,
-                 max_gain: float = MAX_GAIN) -> int:
-    """dB to add so an item `lufs` loud reaches the target; 0 when close enough (or silent)."""
-    if lufs is None or lufs >= target - slack:
+                 max_gain: float = MAX_GAIN, lower_over: float | None = LOWER_OVER,
+                 peak: float | None = None) -> int:
+    """dB to add so an item `lufs` loud reaches the target: positive when it is more than
+    `slack` under (at most `max_gain`, and no more than keeps `peak` ≤ PEAK_CEIL), negative
+    when it is more than `lower_over` over (None: never lower); 0 when close enough or silent."""
+    if lufs is None:
         return 0
-    return int(min(max_gain, round(target - lufs)))
+    if lufs < target - slack:
+        g = min(max_gain, round(target - lufs))
+        if peak is not None:
+            g = min(g, math.floor(PEAK_CEIL - peak + 1e-9))
+        return int(max(0, g))
+    if lower_over is not None and lufs > target + lower_over:
+        return int(max(-max_gain, round(target - lufs)))
+    return 0
 
 
 def talking_items(cut: dict) -> dict[str, dict]:
@@ -209,10 +243,12 @@ def talking_items(cut: dict) -> dict[str, dict]:
 
 
 def measure(tl: dict, cut: dict, source: Callable[[str], Path | None],
-            loud: Callable[[Path, float, float], float | None] = loudness, target: float = TARGET_LUFS,
-            slack: float = SLACK, max_gain: float = MAX_GAIN, only: set[str] | None = None) -> list[dict]:
+            loud: Callable[[Path, float, float], float | None | tuple] = loudness_peak,
+            target: float = TARGET_LUFS, slack: float = SLACK, max_gain: float = MAX_GAIN,
+            only: set[str] | None = None, lower_over: float | None = LOWER_OVER) -> list[dict]:
     """One row per talking item: its loudness (duration-weighted over its clips, before its
-    current gain), the gain it has, and the gain suggested on top of nothing."""
+    current gain), its peak (the highest of its clips), the gain it has, and the gain
+    suggested on top of nothing. `loud` returns LUFS, or (LUFS, peak dBFS)."""
     items = talking_items(cut)
     clips: dict[str, list[dict]] = {}
     for c in tl.get("clips", []):
@@ -223,32 +259,64 @@ def measure(tl: dict, cut: dict, source: Callable[[str], Path | None],
     rows = []
     for iid, cs in clips.items():
         total = acc = 0.0
+        peaks = []
         for c in cs:
             path = source(c["media"])
-            v = loud(path, c["in"], c["out"]) if path else None
+            got = loud(path, c["in"], c["out"]) if path else None
+            v, pk = got if isinstance(got, tuple) else (got, None)
+            if pk is not None:
+                peaks.append(pk)
             if v is not None:
                 d = c["out"] - c["in"]
                 total, acc = total + d, acc + d * v
         lufs = round(acc / total, 1) if total else None
+        peak = round(max(peaks), 1) if peaks else None
         has = items[iid].get("gain_db")
         heard = None if lufs is None else lufs + float(has or 0)
+        sug = suggest_gain(lufs, target, slack, max_gain, lower_over, peak)
+        free = suggest_gain(lufs, target, slack, max_gain, lower_over)
+        now = suggest_gain(heard, target, slack, max_gain, lower_over)
         rows.append({"id": iid, "why": items[iid].get("why", ""), "seconds": round(sum(c["out"] - c["in"] for c in cs), 1),
-                     "lufs": lufs, "gain_db": has, "suggest": suggest_gain(lufs, target, slack, max_gain),
-                     "still_quiet": has is not None and suggest_gain(heard, target, slack, max_gain) > 0})
+                     "lufs": lufs, "peak_db": peak, "gain_db": has, "suggest": sug, "peak_limited": sug < free,
+                     "still_quiet": has is not None and now > 0, "still_loud": has is not None and now < 0})
     return rows
 
 
-def apply_gains(cut_path: Path, gains: dict[str, int]) -> list[str]:
-    """Write `gain_db` into the cut.json items that have none; keeps ids, order and indentation."""
+def planned_gain(row: dict, replace: bool = False) -> float:
+    """The gain an item ends with after `--apply` (`--replace`)."""
+    if row["gain_db"] is None or (replace and (row["still_quiet"] or row["still_loud"])):
+        return row["suggest"]
+    return float(row["gain_db"])
+
+
+def spread(rows: list[dict], gains: dict[str, float] | None = None) -> dict | None:
+    """Loudest − quietest item (LU), as heard now or with `gains` (id → total gain_db)."""
+    lv = {r["id"]: r["lufs"] + (gains[r["id"]] if gains is not None else float(r["gain_db"] or 0))
+          for r in rows if r["lufs"] is not None}
+    if len(lv) < 2:
+        return None
+    hi, lo = max(lv, key=lv.get), min(lv, key=lv.get)
+    return {"db": round(lv[hi] - lv[lo], 1), "loudest": hi, "loudest_lufs": round(lv[hi], 1),
+            "quietest": lo, "quietest_lufs": round(lv[lo], 1)}
+
+
+def apply_gains(cut_path: Path, gains: dict[str, int], replace: set[str] | None = None) -> list[str]:
+    """Write `gain_db` into the cut.json items that have none (and over the present one for
+    the ids in `replace`); keeps ids, order and indentation. A zero gain is not written to
+    an item without one."""
     text = cut_path.read_text(encoding="utf-8")
     cut = json.loads(text)
     m = re.search(r"\n([ \t]+)\S", text)
     indent = None if m is None else ("\t" if "\t" in m.group(1) else len(m.group(1)))
+    replace = replace or set()
     done = []
     for it in talking_items(cut).values():
-        if it["id"] in gains and gains[it["id"]] > 0 and "gain_db" not in it:
-            it["gain_db"] = gains[it["id"]]
-            done.append(it["id"])
+        iid = it["id"]
+        if iid not in gains:
+            continue
+        if ("gain_db" not in it and gains[iid] != 0) or (iid in replace and it.get("gain_db") != gains[iid]):
+            it["gain_db"] = gains[iid]
+            done.append(iid)
     if done:
         cut_path.write_text(json.dumps(cut, ensure_ascii=False, indent=indent) + "\n", encoding="utf-8")
     return done
@@ -256,15 +324,21 @@ def apply_gains(cut_path: Path, gains: dict[str, int]) -> list[str]:
 
 def speech_main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="levels.py speech",
-                                 description="Loudness of each talking item of the cut, and the gain_db to raise the quiet ones.")
+                                 description="Loudness of each talking item of the cut, and the gain_db that evens them out.")
     ap.add_argument("--target", type=float, default=TARGET_LUFS, help=f"LUFS (default {TARGET_LUFS:g})")
     ap.add_argument("--slack", type=float, default=SLACK, help=f"LU under the target that is fine (default {SLACK:g})")
+    ap.add_argument("--lower-over", type=float, default=LOWER_OVER,
+                    help=f"LU over the target that is fine; louder items get a negative gain (default {LOWER_OVER:g})")
+    ap.add_argument("--no-lower", action="store_true", help="only raise quiet items, never lower loud ones")
     ap.add_argument("--max-gain", type=float, default=MAX_GAIN, help=f"dB (default {MAX_GAIN:g})")
     ap.add_argument("--items", help="only these item ids, comma-separated")
     ap.add_argument("--apply", action="store_true", help="write the suggested gain_db into cut.json items that have none")
+    ap.add_argument("--replace", action="store_true",
+                    help="with --apply: also overwrite a gain_db that still leaves its item too quiet or too loud")
     ap.add_argument("--root", default=None, help="footage folder (default: find .edit/ upward)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
+    lower_over = None if a.no_lower else a.lower_over
 
     ws = Workspace(a.root)
     cut_path = ws.edit / "plan" / "cut.json"
@@ -284,29 +358,50 @@ def speech_main(argv: list[str]) -> int:
         return None
 
     only = set(a.items.split(",")) if a.items else None
-    rows = measure(tl, cut, source, target=a.target, slack=a.slack, max_gain=a.max_gain, only=only)
+    rows = measure(tl, cut, source, target=a.target, slack=a.slack, max_gain=a.max_gain, only=only,
+                   lower_over=lower_over)
+    before = spread(rows)
+    after = spread(rows, {r["id"]: planned_gain(r, a.replace) for r in rows})
     if a.json:
-        print(json.dumps({"target": a.target, "items": rows}, ensure_ascii=False, indent=2))
+        print(json.dumps({"target": a.target, "items": rows, "spread_now": before, "spread_after": after},
+                         ensure_ascii=False, indent=2))
     else:
-        print(f"target {a.target:g} LUFS; items under {a.target - a.slack:g} get a gain (at most +{a.max_gain:g} dB)\n")
-        print(f"{'item':<7}{'sec':>6}{'LUFS':>8}{'gain now':>10}{'suggest':>9}  why")
+        over = "never lowered" if lower_over is None else f"over {a.target + lower_over:g} are turned down"
+        print(f"target {a.target:g} LUFS; items under {a.target - a.slack:g} are raised (at most +{a.max_gain:g} dB, "
+              f"peak ≤ {PEAK_CEIL:g} dBFS), {over}\n")
+        print(f"{'item':<7}{'sec':>6}{'LUFS':>8}{'peak':>7}{'gain now':>10}{'suggest':>11}  why")
         for r in rows:
             lu = "silent" if r["lufs"] is None else f"{r['lufs']:.1f}"
+            pk = "—" if r["peak_db"] is None else f"{r['peak_db']:.1f}"
             now = "—" if r["gain_db"] is None else f"{r['gain_db']:+g}"
-            sug = (f"+{r['suggest']}" if r["suggest"] and r["gain_db"] is None else
-                   "still low" if r["still_quiet"] else "")
-            print(f"{r['id']:<7}{r['seconds']:>6.1f}{lu:>8}{now:>10}{sug:>9}  {r['why'][:40]}")
+            sug = (f"{r['suggest']:+d}" + (" pk" if r["peak_limited"] else "") if r["suggest"] and r["gain_db"] is None
+                   else "still low" if r["still_quiet"] else "still loud" if r["still_loud"] else "")
+            print(f"{r['id']:<7}{r['seconds']:>6.1f}{lu:>8}{pk:>7}{now:>10}{sug:>11}  {r['why'][:40]}")
+        if any(r["peak_limited"] for r in rows):
+            print(f"\npk: the raise is held down so the item's peak stays ≤ {PEAK_CEIL:g} dBFS (a bump or a shout in it); "
+                  "trim the loud moment out of the item to raise it further")
+        for label, sp in (("spread now", before), ("spread after the suggested gains", after)):
+            if sp:
+                warn = (f"  WARNING: over {SPREAD_WARN:g} dB — viewers hear the level jump between clips"
+                        if sp["db"] > SPREAD_WARN else "")
+                print(f"{label}: {sp['db']:.1f} dB (loudest {sp['loudest']} {sp['loudest_lufs']:.1f}, "
+                      f"quietest {sp['quietest']} {sp['quietest_lufs']:.1f} LUFS){warn}")
     todo = {r["id"]: r["suggest"] for r in rows if r["suggest"] and r["gain_db"] is None}
+    redo = {r["id"]: r["suggest"] for r in rows if r["still_quiet"] or r["still_loud"]}
     if not a.apply:
-        if todo:
-            print(f"\n{len(todo)} quiet items. --apply writes their gain_db into cut.json; then build.py and render.")
+        if todo or redo:
+            print(f"\n{len(todo)} items to raise or lower" + (f", {len(redo)} whose gain is still off" if redo else "")
+                  + ". --apply writes their gain_db into cut.json" + (" (--replace for those that have one)" if redo else "")
+                  + "; then build.py and render.")
         return 0
     if (tl.get("lock") or {}).get("picture"):
         print("The picture is locked: cut.json is not changed. audio-master evens the voice in the mix; "
               "to change gain_db here, release the lock first (the user agrees).")
         return 1
-    done = apply_gains(cut_path, todo)
-    print(f"\nwrote gain_db to {len(done)} items: {', '.join(done) or '—'}" + ("; now run build.py" if done else ""))
+    gains = {**todo, **(redo if a.replace else {})}
+    done = apply_gains(cut_path, gains, set(redo) if a.replace else None)
+    print(f"\nwrote gain_db to {len(done)} items: " + (", ".join(f"{i} {gains[i]:+d}" for i in done) or "—")
+          + ("; now run build.py" if done else ""))
     return 0
 
 
