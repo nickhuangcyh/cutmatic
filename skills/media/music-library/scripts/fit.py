@@ -3,7 +3,9 @@
 Lengthen: repeat a stretch between two matching bar boundaries (a loop). Shorten: jump
 over such a stretch, or start the track later under a short fade-in. Either way the
 ending section is played intact and lands exactly on the block's last frame, and every
-join sits on a downbeat with a short crossfade.
+join sits on a downbeat with a short crossfade. A track whose file runs on in silence
+after its last sound (a fade-out padded to a round length) counts as ending at its last
+sound: the silence is dropped, so the music is heard to the block's last frame.
 
 `plan()` is pure (works on the analysis dict); `render()` assembles the audio with numpy.
 """
@@ -14,13 +16,27 @@ import math
 
 import numpy as np
 
-VERSION = 3           # bump when a plan or its rendering changes: placed blocks are refitted
+VERSION = 4           # bump when a plan or its rendering changes: placed blocks are refitted
 XFADE = 0.04          # seconds of crossfade at a seam
 FADE_IN = 0.8         # when the track starts later than its own beginning
 MAX_OFFSET = 0.45     # start at most this share into the track
 SHORT = 25.0          # blocks shorter than this take the track's last seconds (teasers)
 EDGE = 0.03           # s; click-free edge of an excerpt cut on a downbeat
 PAD_MAX = 0.5         # s of silence allowed after the ending instead of one more repeat
+SILENT_TAIL = 0.5     # s; more silence than this after the last sound is dropped …
+DECAY = 0.4           # … keeping this much after the last sound (its last breath of reverb)
+SILENT_DB = -50.0     # dBFS RMS: quieter than this counts as silence in a rendered block
+SILENT_MIN = 2.0      # s; a silent stretch this long in a rendered block is a fault
+
+
+def audible_end(track: dict) -> float:
+    """Where the track is last heard (`ending.last_sound` + a short decay); the file's end
+    when there is no trailing silence to speak of or no `last_sound` in the analysis."""
+    T = track["duration"]
+    last = (track.get("ending") or {}).get("last_sound")
+    if last is None or T - last <= SILENT_TAIL:
+        return T
+    return min(T, round(last + DECAY, 3))
 
 
 def plan(track: dict, length: float, last: bool = False) -> dict:
@@ -32,9 +48,9 @@ def plans(track: dict, length: float, top: int = 4, last: bool = False) -> list[
     """Ways to make the track last `length` seconds, best first: spans of the source to play
     in order. The ranking uses the analysis only; `library.py fit` re-ranks the first few by
     measuring their seams in the rendered audio."""
-    T = track["duration"]
-    beats = track.get("beats") or []
-    end_start = (track.get("ending") or {}).get("start") or T
+    T = audible_end(track)               # trailing silence never counts: spans stop here
+    beats = [b for b in track.get("beats") or [] if b < T]
+    end_start = min((track.get("ending") or {}).get("start") or T, T)
     loops = track.get("loops") or []
     found: list[dict] = []
 
@@ -99,10 +115,11 @@ def plans(track: dict, length: float, top: int = 4, last: bool = False) -> list[
     # a plan that repeats one short stretch many times is never clean, however smooth its
     # seams: rank those after every plan that isn't, so a longer loop still gets rendered
     found.sort(key=lambda b: (not _not_repetitive(b["spans"], length), b["cost"]))
-    return [_finish(b, length, beats, T) for b in found[:top]]
+    dropped = round(track["duration"] - T, 3)
+    return [_finish(b, length, beats, dropped) for b in found[:top]]
 
 
-def _finish(best, length, beats, T) -> dict:
+def _finish(best, length, beats, dropped=0.0) -> dict:
     spans = [list(s) for s in best["spans"]]
     off = best["offset"]
     if off > 0:                          # start on the nearest beat, not mid-beat
@@ -119,6 +136,8 @@ def _finish(best, length, beats, T) -> dict:
     if best["how"].startswith("repeat"):
         spans[-1][1] = spans[-1][0] + (length - sum(b - a for a, b in spans[:-1]))
         fade_out, tail = 2.0, 0.0
+    if dropped and not fade_out:         # cut in the decay after the last sound: no click
+        fade_out = min(0.3, DECAY)
     if "fade_in" in best:                # an excerpt starts and stops on the beat: no long fades
         return {
             "length": round(length, 3), "how": best["how"], "spans": [[round(a, 3), round(b, 3)] for a, b in spans],
@@ -134,6 +153,7 @@ def _finish(best, length, beats, T) -> dict:
         "pad_end": round(max(0.0, tail), 3),
         "seam_scores": [round(s, 3) for s in best["seams"]],
         "cost": round(best["cost"], 3),
+        **({"dropped_silence": dropped} if dropped else {}),
         "clean": best["cost"] < 3 and all(s >= 0.8 for s in best["seams"]) and _not_repetitive(spans, length),
     }
 
@@ -197,6 +217,35 @@ def render(stereo: np.ndarray, sr: int, p: dict) -> np.ndarray:
     if len(out) < want:
         out = np.concatenate([out, np.zeros((want - len(out), out.shape[1]), np.float32)])
     return out[:want]
+
+
+def silent_stretches(audio: np.ndarray, sr: int, db: float = SILENT_DB,
+                     min_len: float = SILENT_MIN) -> list[list[float]]:
+    """Stretches of at least `min_len` s quieter than `db` dBFS RMS (0.1 s windows) in rendered
+    audio (frames × channels, or mono): [[start, end], …] in seconds from its start."""
+    x = audio.mean(axis=1) if audio.ndim > 1 else audio
+    win = max(1, int(0.1 * sr))
+    n = len(x) // win
+    if not n:
+        return []
+    frames = x[:n * win].astype(np.float64).reshape(n, win)
+    quiet = 20 * np.log10(np.sqrt((frames ** 2).mean(axis=1)) + 1e-12) < db
+    if len(x) > n * win:                 # the last partial window
+        rest = x[n * win:].astype(np.float64)
+        quiet = np.r_[quiet, 20 * np.log10(np.sqrt((rest ** 2).mean()) + 1e-12) < db]
+    out, i = [], 0
+    while i < len(quiet):
+        if not quiet[i]:
+            i += 1
+            continue
+        j = i
+        while j < len(quiet) and quiet[j]:
+            j += 1
+        a, b = i * win / sr, min(j * win, len(x)) / sr
+        if b - a >= min_len - 1e-6:
+            out.append([round(a, 2), round(b, 2)])
+        i = j
+    return out
 
 
 def seam_jumps(mono: np.ndarray, sr: int, p: dict, bars_out: list[float] | None = None) -> list[float]:

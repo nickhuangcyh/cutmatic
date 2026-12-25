@@ -1,7 +1,7 @@
 ---
 name: video-motion-graphics
-description: Animated on-screen cards for a vlog — a place card in the lower left when the video arrives somewhere (the place name with one line of detail such as "海拔 1092 m · 第 3.5 km", numbers filled from the hike's GPX), rendered with a transparent background at the video's own size and frame rate and laid on the locked edit, so the preview and final show them; also full-frame title cards (a big question on a dark card after the teaser) cut in like footage. Use this whenever the user wants text cards over the footage — "加地點卡", "標一下這是哪裡", "山頂打上海拔", "地名字卡", "lower third", "location title", "put the place name on screen", "做一張問句字卡", "title card", or as the cards step of gate 4 in the vlog pipeline. Not for captions / subtitles (video-captions), not for animated route maps (video-route-map), not for cutting the edit (vlog-director).
-compatibility: Needs uv, ffmpeg and Node.js ≥ 22.19 (npx fetches the pinned HyperFrames CLI, Apache-2.0, which renders HTML in headless Chrome). Noto Sans TC (OFL) recommended. Reads `.edit/timeline.json` (captions locked), `.edit/plan/graphics.json`, and a GPX if the cards show numbers.
+description: Animated on-screen cards for a vlog — a place card in the lower left when the video arrives somewhere (the place name with one line of detail such as "海拔 1092 m · 第 3.5 km", numbers filled from the hike's GPX), rendered with a transparent background at the video's own size and frame rate and laid on the locked edit, so the preview and final show them; also full-frame title cards (a big question on a dark card after the teaser) and the user's own photo as a shot (a hiking-app stats screenshot over a blurred copy of itself, slowly pushing in), cut in like footage. Use this whenever the user wants text cards or a still photo in the video — "加地點卡", "標一下這是哪裡", "山頂打上海拔", "地名字卡", "lower third", "location title", "做一張問句字卡", "title card", "把這張截圖放在最後面", "加這張照片", or as the cards step of gate 4 in the vlog pipeline. Not for captions / subtitles (video-captions), not for animated route maps (video-route-map), not for cutting the edit (vlog-director).
+compatibility: Needs uv, ffmpeg and Node.js ≥ 22.19 (npx fetches the pinned HyperFrames CLI, Apache-2.0, which renders HTML in headless Chrome); photo assets need only ffmpeg and Pillow. Noto Sans TC (OFL) recommended. Reads `.edit/timeline.json` (captions locked), `.edit/plan/graphics.json`, and a GPX if the cards show numbers.
 ---
 
 # video-motion-graphics
@@ -10,7 +10,7 @@ Draws cards over the picture. It never moves a cut: the director proposes the ca
 the user approves them, this skill renders them and puts them on the timeline, and
 video-render draws them into the preview and final.
 
-Two templates:
+Three templates:
 
 - **place card** (`assets/templates/place`), over the picture: a translucent dark box
   (the user's choice — it stays readable over bright, busy footage) rises in with a green
@@ -20,6 +20,9 @@ Two templates:
 - **title card** (`assets/templates/title`), a picture of its own: one line of large
   white text (a question after the teaser, "能順利登上台北第一高峰嗎？", or a chapter
   title) centred on an opaque #222222 card, 3 s, fading in and out. See "Title cards".
+- **photo** (`assets/templates/photo`), a picture of its own: the user's still fitted in
+  the frame over a blurred, darkened copy of itself, fading in and pushing in slowly,
+  7 s. See "Photo shots".
 
 ## Steps
 
@@ -138,12 +141,40 @@ with `{"asset": "title-01"}`. Long text shrinks to fit one line. The background 
 pure black: video-qc would report a #000000 card as an unintended black picture. Running
 it again with the same text does nothing; new text re-renders the same id.
 
+## Photo shots
+
+When the user wants one of their own stills in the film — the hiking app's stats
+screenshot as the last shot ("放在最後面就好"), a summit photo a friend took, a ticket or
+a sign — make it a shot of its own instead of hand-writing ffmpeg:
+
+```bash
+uv run scripts/graphics.py asset end-01 --template photo --image ~/Downloads/IMG_4386.jpg \
+    [--seconds 7] [--motion push|none]
+```
+
+- **Look at the photo first** (open the image) and check it belongs to this trip: the
+  date, distance, time or place on a stats screenshot should match this hike (the GPX,
+  the footage dates). On a real edit the user first sent last episode's screenshot; the
+  numbers gave it away. If anything doesn't match, ask before rendering.
+- It renders at the timeline's size and frame rate to `.edit/assets/photo/end-01.mp4`
+  (H.264, no sound): the photo fitted inside the frame with a margin and a soft shadow,
+  over a blurred, darkened copy of itself filling the 16:9 frame (a portrait phone
+  screenshot fills the frame without black bars). EXIF orientation is applied; HEIC is
+  converted first.
+- A 0.5 s fade-in from black, then a slow linear push-in (about 1% per second, at most
+  10%). The motion is there on purpose: video-qc calls more than 2 s of an unchanging
+  picture frozen. `--motion none` makes it still — only for inserts under 2 s.
+- It is registered in `.edit/assets/index.json` (fingerprint: the photo's content hash,
+  size and mtime, the seconds and motion, the output size); the director cuts it in with
+  `{"asset": "end-01"}` — as the last item of the last scene for an end shot. Running it
+  again with the same photo does nothing; a different photo under the same id re-renders.
+
 ## Files
 
 - `.edit/plan/graphics.json` — the cards (schema `references/schemas/graphics-plan.schema.json`).
 - `.edit/graphics/<card>-<key>.mov` — ProRes 4444 with alpha, the timeline's size and fps.
-- `.edit/assets/title/<id>.mp4` — title cards, in `.edit/assets/index.json` (generator
-  `video-motion-graphics`).
+- `.edit/assets/title/<id>.mp4` — title cards, and `.edit/assets/photo/<id>.mp4` — photo
+  shots, both in `.edit/assets/index.json` (generator `video-motion-graphics`).
 - `.edit/graphics/placement.json` — which plan the cards were made from; video-render and
   video-qc use it to tell when the cards are out of date.
 - `timeline.json` `overlays[]` — `id`, `scene`, `template`, `params` (the final text),
@@ -156,4 +187,5 @@ it again with the same text does nothing; new text re-renders the same id.
   HyperFrames' own agent skills into the user's skills folders.
 - A new template is a folder in `assets/templates/` with `index.html` (CSS animations on
   a 1920-wide stage; HyperFrames seeks them frame by frame) and `template.json` (fields,
-  default duration, text limits; `"kind": "asset"` for a full-frame picture).
+  default duration, text limits; `"kind": "asset"` for a full-frame picture). The photo
+  template has no index.html: `scripts/photo.py` draws it with Pillow.

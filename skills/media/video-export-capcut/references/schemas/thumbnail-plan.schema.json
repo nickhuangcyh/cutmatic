@@ -86,6 +86,22 @@
           },
           "why": {
             "type": "string"
+          },
+          "series": {
+            "type": "boolean",
+            "description": "Draw the channel's series label (channel.json series[].label with the episode number, in brand.label's colours) in a top corner."
+          },
+          "label": {
+            "type": "string",
+            "description": "The series label text, when it should differ from the channel's."
+          },
+          "pill": {
+            "type": "string",
+            "description": "A short fact in a coloured pill above the bottom-right corner (攻頂九五峯 375m)."
+          },
+          "pill_color": {
+            "type": "string",
+            "description": "#RRGGBB of the pill; default red #DC2626."
           }
         },
         "required": [
@@ -93,7 +109,7 @@
           "frame"
         ]
       },
-      "description": "1–3 variants (YouTube's Test & Compare takes 3; render checks it)."
+      "description": "1–6 variants; `choose` takes up to 3 (YouTube's Test & Compare)."
     },
     "localized": {
       "type": "object",
@@ -114,6 +130,14 @@
             "badge": {
               "type": "string",
               "description": "badge template: the short label in the pill (1120m, 1 小時)."
+            },
+            "pill": {
+              "type": "string",
+              "description": "A short fact in a coloured pill above the bottom-right corner (攻頂九五峯 375m)."
+            },
+            "label": {
+              "type": "string",
+              "description": "The series label in this language, when channel.json series[].label_localized has none."
             }
           }
         }

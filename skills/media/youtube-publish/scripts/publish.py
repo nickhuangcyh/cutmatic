@@ -7,6 +7,7 @@
 
     uv run scripts/publish.py setup                       sign in (browser), show the channel
     uv run scripts/publish.py plan attach VIDEO [--privacy unlisted] [--publish-at 2026-12-20T20:00+08:00]
+    uv run scripts/publish.py plan attach VIDEO --publish-at next   the series' (or channel's) next release slot
     uv run scripts/publish.py plan upload [--privacy private] [--publish-at …]
     uv run scripts/publish.py send --confirmed            run the plan the user agreed to
     uv run scripts/publish.py shorts attach S1 https://youtube.com/shorts/ID   which YouTube video is Short S1
@@ -100,9 +101,44 @@ def build_plan(ws: Workspace, mode: str, target: str | None, privacy, publish_at
     return plan, inputs
 
 
+def resolve_publish_at(ws: Workspace, value: str | None) -> str | None:
+    """`next` → the next release slot of the video's series (else the channel's), as ISO with its zone."""
+    if (value or "").lower() != "next":
+        return value
+    _, ch = channel.load(ws)
+    s, _ = channel.series_of(ws)
+    slot = channel.release_slot(s, ch)
+    if not slot:
+        raise channel.ChannelError("--publish-at next needs a release slot: channel.json → series[].release or "
+                                   "release {weekday, time, timezone} — ask the user when they publish, save it, "
+                                   "or give the time itself")
+    return channel.next_release(slot).isoformat()
+
+
+def record_episode(ws: Workspace, rec: dict) -> None:
+    """Add the sent video to its series' episodes in channel.json (the next episode's description and end
+    screen link to it)."""
+    d, ch = channel.load(ws)
+    s, n = channel.series_of(ws)
+    if not (d and ch and s and rec.get("url")):
+        return
+    title = (P.load_json(ws.metadata) or {}).get("title", "")
+    when = (rec.get("sent") or {}).get("publish_at") or ""
+    if channel.add_episode(ch, s["id"], n, title, rec["url"], when):
+        write_json(d / channel.CHANNEL_FILE, ch, "channel")
+        print(f"recorded in channel.json: {s['id']} episode {n if n is not None else '?'} → {rec['url']}")
+
+
 def cmd_plan(ws: Workspace, a) -> int:
+    try:
+        a.publish_at = resolve_publish_at(ws, a.publish_at)
+    except channel.ChannelError as e:
+        print(f"ERROR {e}")
+        return 1
     plan, _ = build_plan(ws, a.mode, a.video, a.privacy, a.publish_at, a.force)
     show(plan)
+    if a.publish_at:
+        print(f"goes public at {a.publish_at} (tell the user this time in their zone, not the UTC one above)")
     if plan["errors"]:
         plan_file(ws).unlink(missing_ok=True)
         return 1
@@ -149,6 +185,7 @@ def cmd_send(ws: Workspace, a) -> int:
         print(f"\n{'done' if ok else 'stopped — the steps above it were sent'}: {rec.get('url')}  "
               f"(Studio: https://studio.youtube.com/video/{rec['video_id']}/edit)")
     if ok:
+        record_episode(ws, rec)
         print("\n" + STUDIO_VIDEO)
     return 0 if ok else 1
 
@@ -345,7 +382,8 @@ def main() -> int:
     s.add_argument("mode", choices=["attach", "upload"])
     s.add_argument("video", nargs="?", help="attach: the video's id or URL (default: the one sent before)")
     s.add_argument("--privacy", choices=list(P.PRIVACY))
-    s.add_argument("--publish-at", help="schedule: ISO date-time with zone; the video stays private until then")
+    s.add_argument("--publish-at", help="schedule: ISO date-time with zone, or `next` for the series' release slot; the video stays "
+                        "private until then")
     s.add_argument("--force", action="store_true", help="send everything again, not only what changed")
     s = sub.add_parser("send")
     s.add_argument("--confirmed", action="store_true", help="the user agreed to the plan")

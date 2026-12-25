@@ -28,9 +28,11 @@ out, or you ask about it.
 ## 1. The channel (once, then reused)
 
 `uv run scripts/metadata.py channel show`. If the project isn't linked to a channel folder
-yet, ask the user where their channel folder is, or where they want one (for example
-`~/YouTube/<channel>`). Then run `channel use "<folder>" --name "<channel name>"`. On first
-use, fill `channel.json` with the user. Ask what you can't see, in one message:
+yet, the error names the folder linked last (kept in `~/.config/cutmatic/defaults.json`):
+confirm it with the user, or ask where their channel folder is or should be (for example
+`~/YouTube/<channel>`). Then run `channel use "<folder>" --name "<channel name>"`. Never
+go looking through the user's other footage folders for it. On first use, fill
+`channel.json` with the user. Ask what you can't see, in one message:
 
 - what the channel is about and who watches it (age, interests, where they live)
 - the voice of titles and descriptions (calm and informative? playful?)
@@ -41,6 +43,18 @@ use, fill `channel.json` with the user. Ask what you can't see, in one message:
 
 Skip anything they don't care about. If `insights.md` exists in the folder (youtube-analytics
 writes it), read it. It holds what earlier videos taught about titles, hooks and length.
+
+**Series.** When the video is one episode of a series (sections of a long trail, days of a
+trip), the series lives in `channel.json` → `series` (references/metadata-format.md,
+"Series"): the thumbnail label (`台北大縱走第{n_zh}段`, and per language), the playlist,
+the release slot (`thu 19:00 Asia/Taipei`), the languages it is translated into and the
+episodes already out. Link the video once: `metadata.py series use <id> --n 6`.
+`metadata.py series` then shows the label per language, the next release time and the
+earlier episodes with their links. Use them for the description's series list, the end
+screen and the pinned comment, instead of asking for links the channel already has.
+`draft` fills in the playlist. youtube-publish adds each episode it sends; record older
+ones with `series episode --n 4 --url …`. When the user says "跟上一集一樣" (same playlist,
+same day and time, same languages), save it to the series so the next episode starts from it.
 
 `channel.json` → `edit` holds the series' editing preferences, which vlog-director and
 audio-master read for every video. Change them with `channel edit` and dotted keys under
@@ -53,6 +67,8 @@ uv run scripts/metadata.py channel edit --set mix.duck_db=22 --set mix.music_up_
   --set teaser_title_card.enabled=true --set cards.heights=official
 uv run scripts/metadata.py channel edit --unset mix.ambience_db
 ```
+
+Reply in the user's language (the channel's `language`), table headers and summaries too.
 
 ## 2. Read the film
 

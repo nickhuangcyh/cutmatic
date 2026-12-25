@@ -41,7 +41,7 @@ from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace, short_id  # noqa: E402
 from PIL import Image  # noqa: E402
 
-THUMB_VERSION = 2                 # part of a variant's cache key; bump when drawing changes
+THUMB_VERSION = 3                 # part of a variant's cache key; bump when drawing changes
 SAMPLES = 6                       # frames tried per shot for the sharpest one
 EDGE = 0.2                        # s kept clear of a cut
 CARD_MARGIN = 0.3                 # s kept clear of a place card
@@ -493,7 +493,7 @@ def cmd_burst(ws: Workspace, a) -> int:
 
 # ------------------------------------------------------------------ render
 
-TEXT_KEYS = ("text", "subtext", "badge")
+TEXT_KEYS = ("text", "subtext", "badge", "pill", "label")
 
 
 def check_plan(plan: dict, rec: dict, lang: str | None, only: set[str] | None = None,
@@ -538,17 +538,39 @@ def check_plan(plan: dict, rec: dict, lang: str | None, only: set[str] | None = 
         pos = v.get("position", "auto")
         if t in T.POSITIONS and pos not in T.POSITIONS[t]:
             errors.append(f"{vid}: template '{t}' has no '{pos}' position ({', '.join(T.POSITIONS[t])})")
-        if v.get("accent"):
-            try:
-                T.hex_rgb(v["accent"])
-            except ValueError as e:
-                errors.append(f"{vid}: accent {e}")
+        for k in ("accent", "pill_color"):
+            if v.get(k):
+                try:
+                    T.hex_rgb(v[k])
+                except ValueError as e:
+                    errors.append(f"{vid}: {k} {e}")
         out.append(v)
     if only and not out and not errors:
         errors.append(f"no variant {', '.join(sorted(only))} in the plan")
-    if len(out) > 3:
-        errors.append(f"{len(out)} variants — YouTube's Test & Compare takes 3; keep the best 3")
+    if len(out) > T.MAX_VARIANTS:
+        errors.append(f"{len(out)} variants — draw at most {T.MAX_VARIANTS}; drop the weakest ideas")
+    elif len(out) > 3 and not only:
+        notes.append(f"{len(out)} variants — fine to compare, but `choose` takes at most 3 (YouTube's Test & Compare)")
     return out, errors
+
+
+def series_labels(ws: Workspace, plan: dict, variants: list[dict], lang: str | None, errors: list[str]) -> None:
+    """Fill `label` of the variants with `series: true` from the channel's series (in `lang`), unless the
+    plan (or its localized texts) gives one."""
+    want = [v for v in variants if v.get("series") and not T.has_text(v.get("label"))]
+    if not want:
+        return
+    _, ch = channel.load(ws)
+    s, n = channel.series_of(ws)
+    text = channel.series_label(s, n, lang or (ch or {}).get("language"))
+    if not text:
+        errors.append("series: true but no label — link the video to its series and episode "
+                      "(youtube-metadata: metadata.py series use ID --n N; the series needs a label in channel.json)"
+                      if not s or not s.get("label") or n is None else
+                      f"series: true but channel.json series {s['id']} has no label for {lang}")
+        return
+    for v in want:
+        v["label"] = text
 
 
 def variant_key(v: dict, frame_file: Path, mask: Path | None, font: Path | None, brand: dict) -> str:
@@ -581,6 +603,7 @@ def cmd_render(ws: Workspace, a) -> int:
     notes: list[str] = []
     only = {x.strip() for x in a.only.split(",") if x.strip()} if a.only else None
     variants, errors = check_plan(plan, rec, a.lang, only, notes)
+    series_labels(ws, plan, variants, a.lang, errors)
     _, ch = channel.load(ws)
     brand = (ch or {}).get("brand") or {}
     for c in (brand.get("colors") or [])[:1]:

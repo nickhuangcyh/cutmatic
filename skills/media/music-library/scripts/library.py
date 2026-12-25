@@ -6,7 +6,7 @@
 
     uv run scripts/library.py scan [DIR]            analyse new/changed files, report gaps
     uv run scripts/library.py list [--mood calm] [--genre country] [--min-len 120] [--bed] [--json]
-    uv run scripts/library.py fit TRACK SECONDS [--render out.wav] [--json]
+    uv run scripts/library.py fit TRACK SECONDS [--render out.wav] [--last] [--json]
     uv run scripts/library.py place [--dry-run]     (in a footage folder) fit .edit/plan/music.json's blocks
     uv run scripts/library.py credits TRACK …       attribution lines for a video description
     uv run scripts/library.py attribution TRACK (--required [--text T] | --not-required)
@@ -33,7 +33,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
 import numpy as np  # noqa: E402
-from editkit import ffmpeg  # noqa: E402
+from editkit import channel, ffmpeg  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace, find_root  # noqa: E402
 
@@ -67,6 +67,10 @@ CC_BY = {"kevin macleod": "{title} by Kevin MacLeod is licensed under a Creative
                           "license. https://creativecommons.org/licenses/by/4.0/\nArtist: http://incompetech.com/"}
 
 
+PLACE_SR = 48000          # the timeline's audio rate (video-render, audio-master)
+SILENT_MSG = ("silence of 2 s or more inside the block (times above): the video has no music there. "
+              "Pick another track for those blocks (or a longer one), then place again.")
+
 PRIVACY_HINT = ("macOS may hide ~/Music and ~/Documents from the terminal app — give it Full Disk Access "
                 "(System Settings → Privacy & Security), quit it completely and open it again")
 
@@ -83,8 +87,9 @@ def library_dir(arg: str | None) -> Path:
     proj = Workspace(find_root()).project
     lib = (read_json(proj).get("music") or {}).get("library") if proj.exists() else None
     if not lib:
+        last = channel.defaults().get("music_library")
         raise SystemExit("Which folder is the music library? Pass it (library.py scan DIR), or link the project: "
-                         "library.py use DIR")
+                         "library.py use DIR" + (f" — the one used last is {last} (confirm with the user)" if last else ""))
     return Path(lib).expanduser()
 
 
@@ -383,11 +388,21 @@ def best_fit(stereo: np.ndarray, sr: int, detail: dict, length: float,
         mono = librosa.resample(audio.mean(axis=1), orig_sr=sr, target_sr=22050)
         p["seam_jumps"] = ft.seam_jumps(mono, 22050, p, ft.bars_out(p["spans"], detail.get("bars", [])))
         worst = max(p["seam_jumps"], default=0.0)
-        p["clean"] = p["clean"] and worst <= 1.8
+        p["silent"] = ft.silent_stretches(audio, sr)
+        p["clean"] = p["clean"] and worst <= 1.8 and not p["silent"]
         rank = (not p["clean"], worst > 1.5, p["cost"])
         if best is None or rank < best[0]:
             best = (rank, p, audio)
     return best[1], best[2]
+
+
+def silence_note(silent: list[list[float]], length: float, at: float | None = None) -> str:
+    """'silent 54.2–61.4 s (the last 7.2 s)' for the stretches silent_stretches() found."""
+    parts = []
+    for a, b in silent:
+        where = f"{a:.1f}–{b:.1f} s" + (f" (video {fmt_len(at + a)}–{fmt_len(at + b)})" if at is not None else "")
+        parts.append(where + (f", the last {b - a:.1f} s" if b >= length - 0.05 else ""))
+    return "silent " + "; ".join(parts)
 
 
 def write_audio(out: Path, audio: np.ndarray, sr: int) -> None:
@@ -398,14 +413,17 @@ def write_audio(out: Path, audio: np.ndarray, sr: int) -> None:
     tmp.replace(out)
 
 
-def fit_track(lib: Path, tid: str, length: float, render_to: str | None, as_json: bool, last: bool = False) -> int:
+def fit_track(lib: Path, tid: str, length: float, render_to: str | None, as_json: bool, last: bool = False,
+              sr: int | None = None) -> int:
+    sr = sr or PLACE_SR                  # the timeline's rate: a rendered preview drops straight in
     entry, detail = load_track(lib, tid)
-    stereo = decode(lib / entry["file"], channels=2, sr=44100)
-    p, audio = best_fit(stereo, 44100, detail, length, last)
+    stereo = decode(lib / entry["file"], channels=2, sr=sr)
+    p, audio = best_fit(stereo, sr, detail, length, last)
     p = {"track": tid, "file": entry["file"], **p}
     if render_to:
-        write_audio(Path(render_to), audio, 44100)
+        write_audio(Path(render_to), audio, sr)
         p["rendered"] = str(render_to)
+        p["sample_rate"] = sr
     if as_json:
         print(json.dumps(p, ensure_ascii=False, indent=1))
         return 0
@@ -415,14 +433,19 @@ def fit_track(lib: Path, tid: str, length: float, render_to: str | None, as_json
           + (f", fade out {p['fade_out']} s" if p["fade_out"] else ""))
     if p["seam_jumps"]:
         print(f"  seams (1.0 = as smooth as a bar line): {', '.join(map(str, p['seam_jumps']))}")
-    if not p["clean"]:
+    if p.get("dropped_silence"):
+        print(f"  the file runs on {p['dropped_silence']:.1f} s in silence after its last sound: dropped, "
+              "so the last sound lands on the last frame")
+    if p.get("silent"):
+        print(f"  NOT clean — {silence_note(p['silent'], length)}: no music there; pick another track")
+    elif not p["clean"]:
         print("  NOT clean — audible loop or seam; pick a longer track or another block length")
     elif p["how"].startswith("excerpt"):
         print("  clean — a stretch from a bar line, stopping on the beat (short block: not the track's own ending)")
     else:
         print("  clean — ends on the track's own ending")
     if render_to:
-        print(f"→ {render_to} (listen to the seams)")
+        print(f"→ {render_to} ({sr} Hz; listen to the seams)")
     return 0
 
 
@@ -471,14 +494,13 @@ def use(lib: Path) -> int:
     proj.setdefault("music", {})["library"] = str(lib)
     write_json(ws.project, proj, schema="project")
     print(f"{ws.project}: music.library = {lib}")
+    channel.remember("music_library", str(lib))
     if not (meta_dir(lib) / "index.json").exists():
         print("  not scanned yet — run: library.py scan")
     return 0
 
 
 # ------------------------------------------------------------------ place (a video's music blocks)
-
-PLACE_SR = 48000          # the timeline's audio rate (video-render, audio-master)
 
 
 def place_cmd(lib_arg: str | None, dry_run: bool) -> int:
@@ -520,7 +542,7 @@ def place_cmd(lib_arg: str | None, dry_run: bool) -> int:
 
     state_path = ws.music_dir / "placement.json"
     old = {b["id"]: b for b in (read_json(state_path).get("blocks", []) if state_path.exists() else [])}
-    state, entries, rough = [], [], []
+    state, entries, rough, quiet = [], [], [], []
     for b in blocks:
         t = tracks[b["track"]]
         last = b is blocks[-1]                           # ends the video: end on the track's own ending
@@ -535,6 +557,11 @@ def place_cmd(lib_arg: str | None, dry_run: bool) -> int:
             stereo = decode(lib / t["file"], channels=2, sr=PLACE_SR)
             p, audio = best_fit(stereo, PLACE_SR, detail, b["length"], last)
             write_audio(out, audio, PLACE_SR)
+        # measure the file as it will play: a block that goes silent (a track that fades out
+        # early, a gap) must never pass as clean
+        p["silent"] = ft.silent_stretches(decode(out, channels=2, sr=PLACE_SR), PLACE_SR)
+        if p["silent"]:
+            p["clean"] = False
         state.append({"id": b["id"], "track": b["track"], "key": key, "file": out.name, "fit": p})
         entries.append({"block": b["id"], "source": b["track"], "track": str(out.relative_to(ws.root)),
                         "at": round(b["start"], 4), "in": 0.0, "out": b["length"],
@@ -543,7 +570,12 @@ def place_cmd(lib_arg: str | None, dry_run: bool) -> int:
         seams = f", seams {', '.join(map(str, p['seam_jumps']))}" if p.get("seam_jumps") else ""
         print(f"  {b['id']}: {b['track']} {fmt_len(t['duration'])} → {b['length']:.1f} s by {p['how']}{seams}"
               + ("" if p["clean"] else "  ← NOT clean"))
-        if not p["clean"]:
+        if p.get("dropped_silence"):
+            print(f"      dropped {p['dropped_silence']:.1f} s of silence after the track's last sound")
+        if p["silent"]:
+            print(f"      {b['id']} is {silence_note(p['silent'], b['length'], b['start'])} — no music there")
+            quiet.append(b["id"])
+        elif not p["clean"]:
             rough.append(b["id"])
     for gone in {o["file"] for o in old.values()} - {s["file"] for s in state}:
         (ws.music_dir / gone).unlink(missing_ok=True)
@@ -563,6 +595,8 @@ def place_cmd(lib_arg: str | None, dry_run: bool) -> int:
     if rough:
         print(f"NOT clean: {', '.join(rough)} — an audible loop or seam. Pick a longer track for "
               "those blocks, or move a block boundary to another scene cut, then place again.")
+    if quiet:
+        print(f"NOT clean: {', '.join(quiet)} — {SILENT_MSG}")
     print("Next: audio-master mixes voice, ambience and these blocks (ducked under talking).")
     return 0
 
@@ -586,6 +620,7 @@ def main() -> int:
     s.add_argument("--render")
     s.add_argument("--json", action="store_true")
     s.add_argument("--last", action="store_true", help="the block ends the video: end on the track's own ending")
+    s.add_argument("--sr", type=int, help=f"sample rate of --render (default {PLACE_SR}, the timeline's)")
     s = sub.add_parser("place", help="fit and lay the music blocks of .edit/plan/music.json on the timeline")
     s.add_argument("--library")
     s.add_argument("--dry-run", action="store_true", help="show the blocks and check the plan, fit nothing")
@@ -611,7 +646,7 @@ def main() -> int:
     if a.cmd == "list":
         return listing(lib, a.mood, a.min_len, a.bed, a.json, a.genre)
     if a.cmd == "fit":
-        return fit_track(lib, a.track, a.seconds, a.render, a.json, a.last)
+        return fit_track(lib, a.track, a.seconds, a.render, a.json, a.last, a.sr)
     if a.cmd == "place":
         return place_cmd(a.library, a.dry_run)
     if a.cmd == "credits":

@@ -416,3 +416,123 @@ def test_avoid_terms_never_go_on_screen(tmp_path, capsys):
     args = argparse.Namespace(id="title-02", template="title", text="能順利到嗎？", sub="某某旅行社 主辦",
                               duration=None, background=None)
     assert graphics.cmd_asset(args, ws) == 1 and "--sub: contains 「某某旅行社」" in capsys.readouterr().out
+
+
+def _photo(path: Path, w: int, h: int, orientation: int | None = None) -> None:
+    """A mostly white 'screenshot' with a few dark bars (flat, the worst case for freezedetect).
+    With `orientation`, the pixels are stored turned and EXIF says how to stand them up."""
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", (w, h), (245, 245, 245))
+    d = ImageDraw.Draw(img)
+    for i in range(1, 6):
+        d.rectangle((w // 8, i * h // 7, w * 7 // 8, i * h // 7 + max(2, h // 40)), fill=(30, 30, 30))
+    if orientation:
+        img = img.rotate(90, expand=True)                    # stored on its side …
+        exif = Image.Exif()
+        exif[0x0112] = orientation                           # … 6: rotate 90° clockwise to view
+        img.save(path, quality=92, exif=exif)
+    else:
+        img.save(path, quality=92)
+
+
+def _gray_frames(video: Path, w: int, h: int) -> np.ndarray:
+    raw = subprocess.run([ffmpeg.require("ffmpeg"), "-v", "error", "-i", str(video), "-f", "rawvideo",
+                          "-pix_fmt", "gray", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.uint8).reshape(-1, h, w).astype(float)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("shape", ["portrait", "landscape"])
+def test_photo_asset_is_a_moving_full_frame_shot(tmp_path, capsys, shape):
+    import argparse
+
+    import graphics
+    from editkit.paths import Workspace
+    edit = tmp_path / ".edit"
+    (edit / "assets").mkdir(parents=True)
+    (edit / "timeline.json").write_text(json.dumps({"version": 1, "settings": {"width": 320, "height": 180,
+                                                                              "fps": 30000 / 1001}, "clips": []}))
+    (edit / "assets" / "index.json").write_text(json.dumps({"version": 1, "assets": [
+        {"id": "title-01", "path": ".edit/assets/title/title-01.mp4", "generator": "video-motion-graphics",
+         "duration": 3, "fps": 29.97, "width": 320, "height": 180,
+         "params": {"template": "title", "text": "x", "sub": "", "seconds": 3, "background": "#222222"}},
+        {"id": "route-01", "path": ".edit/assets/route/route-01.mp4", "generator": "video-route-map",
+         "duration": 5, "fps": 29.97, "width": 320, "height": 180}]}))
+    img = tmp_path / "IMG_4386.jpg"
+    if shape == "portrait":
+        _photo(img, 300, 600, orientation=6)                 # a phone screenshot, upright only via EXIF
+    else:
+        _photo(img, 600, 300)
+    args = argparse.Namespace(id="end-01", template="photo", image=str(img), duration=4, motion=None,
+                              text=None, sub="", background=None)
+    ws = Workspace(tmp_path)
+    assert graphics.cmd_asset(args, ws) == 0
+    index = json.loads((edit / "assets" / "index.json").read_text())["assets"]
+    a = next(x for x in index if x["id"] == "end-01")
+    assert a["generator"] == "video-motion-graphics" and a["path"] == ".edit/assets/photo/end-01.mp4"
+    assert (a["width"], a["height"], a["fps"], a["audio"]) == (320, 180, pytest.approx(29.97, abs=0.01), None)
+    assert a["duration"] == pytest.approx(4.004, abs=0.04) and a["title"] == "照片：IMG_4386.jpg"
+    assert a["params"]["image"] == "IMG_4386.jpg" and a["params"]["motion"] == "push"
+    assert {x["id"] for x in index} >= {"title-01", "route-01"}  # the others' and own title kept
+    out = tmp_path / a["path"]
+    info = json.loads(subprocess.run([ffmpeg.require("ffprobe"), "-v", "error", "-show_streams", "-show_format",
+                                      "-of", "json", str(out)], capture_output=True, text=True).stdout)
+    v = info["streams"][0]
+    assert [s["codec_type"] for s in info["streams"]] == ["video"] and v["codec_name"] == "h264"
+    assert (v["width"], v["height"], v["r_frame_rate"]) == (320, 180, "30000/1001")
+    assert float(info["format"]["duration"]) == pytest.approx(4.0, abs=0.05)
+
+    f = _gray_frames(out, 320, 180)
+    assert len(f) == 120 and f[0].mean() < 20 < f[30].mean()    # fades in from black
+    diffs = np.abs(np.diff(f[20:], axis=0)).mean(axis=(1, 2))
+    assert (diffs > 0).all()                                     # every frame moves: never frozen
+    mid = f[60]
+    left, centre = mid[40:140, 5:60].mean(), mid[40:140, 140:180].mean()
+    if shape == "portrait":                                      # upright: narrow photo, blurred sides
+        assert left < 0.75 * centre
+    else:                                                        # wide photo reaches the sides
+        assert left > 0.75 * centre
+    # video-qc's own freeze and black checks find nothing
+    qc = sys.modules.get("qc") or _load_qc()
+    log = subprocess.run([ffmpeg.require("ffmpeg"), "-hide_banner", "-i", str(out), "-vf",
+                          f"blackdetect=d={qc.BLACK_MIN}:pix_th={qc.BLACK_PIX}:pic_th={qc.BLACK_PIC},"
+                          f"freezedetect=n={qc.FREEZE_NOISE}:d={qc.FREEZE_MIN}", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    assert qc.parse_events(log, 4.0) == ([], [])
+
+    capsys.readouterr()
+    before = out.stat().st_mtime_ns
+    assert graphics.cmd_asset(args, ws) == 0 and "unchanged" in capsys.readouterr().out
+    assert out.stat().st_mtime_ns == before                     # same photo, same params: nothing to do
+    still = argparse.Namespace(**{**vars(args), "duration": 1.5, "motion": "none"})
+    assert graphics.cmd_asset(still, ws) == 0 and out.stat().st_mtime_ns != before   # new params: re-made
+    a = next(x for x in json.loads((edit / "assets" / "index.json").read_text())["assets"] if x["id"] == "end-01")
+    assert a["duration"] == pytest.approx(1.5, abs=0.04) and a["params"]["motion"] == "none"
+
+
+def _load_qc():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("qc", REPO / "skills/media/video-qc/scripts/qc.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(REPO / "skills/media/video-qc/scripts/_shared"))
+    spec.loader.exec_module(mod)
+    sys.modules["qc"] = mod
+    return mod
+
+
+def test_photo_asset_refuses_bad_input(tmp_path, capsys):
+    import argparse
+
+    import graphics
+    from editkit.paths import Workspace
+    (tmp_path / ".edit").mkdir()
+    ws = Workspace(tmp_path)
+    base = dict(id="end-01", template="photo", image=str(tmp_path / "nope.jpg"), duration=None, motion=None,
+                text=None, sub="", background=None)
+    assert graphics.cmd_asset(argparse.Namespace(**base), ws) == 1 and "no such file" in capsys.readouterr().out
+    assert graphics.cmd_asset(argparse.Namespace(**{**base, "image": None}), ws) == 1
+    assert "no --image" in capsys.readouterr().out
+    _photo(tmp_path / "a.jpg", 40, 80)
+    assert graphics.cmd_asset(argparse.Namespace(**{**base, "image": str(tmp_path / "a.jpg"), "duration": 60}), ws) == 1
+    assert "--seconds 60" in capsys.readouterr().out
+    assert "photo" in cards.templates("asset") and "photo" not in cards.templates()

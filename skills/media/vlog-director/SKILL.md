@@ -33,6 +33,14 @@ may disappear, ask the user where the project should live before starting.
 `uv run scripts/status.py` — shows which steps are done and what comes next. Use it when
 starting, and whenever you're unsure after a pause.
 
+**A new footage folder of an ongoing channel:** link it before anything else, so nothing
+has to be dug out of earlier footage folders. youtube-metadata's `metadata.py channel show`
+and music-library's `library.py list` name the channel folder and music folder used last
+(`~/.config/cutmatic/defaults.json`) when the project has none: confirm both with the user
+in one line, then `channel use …` and `library.py use …`. If the video is an episode of a
+series (「第六段」), `metadata.py series use <id> --n 6`: the thumbnail label, playlist,
+release slot, languages and the earlier episodes then come from the channel.
+
 Then read the channel's editing preferences: youtube-metadata's `metadata.py channel
 show` (the `edit preferences` lines; none when no channel is linked). They carry the
 user's choices from earlier episodes of the series, so apply them from the outline on
@@ -105,9 +113,15 @@ After the user approves (or changes) the outline:
    fits right after the opening states the route.
 
 ## 5. Rough cut — gate 2
-0. **Speech levels:** `uv run scripts/levels.py speech` — talking items more than 4.5 LU
-   under −19 LUFS get a suggested `gain_db`; `--apply` writes them, then build again.
-   Quiet selfie talk next to a voiceover makes a rough cut impossible to judge.
+0. **Speech levels — before showing every rough cut** (the first and each revision; users
+   notice a level jump between two clips at once, 「前面好像都偏小聲」):
+   `uv run scripts/levels.py speech`. Talking items more than 4.5 LU under −19 LUFS get a
+   positive `gain_db` (held so the peak stays ≤ −1 dBFS, marked `pk`), items more than
+   1.5 LU over it a negative one; it prints the spread (loudest − quietest item) now and
+   after the gains, and warns over 6 dB. `--apply` writes the gains into items without one
+   (`--replace` also fixes gains marked "still low"/"still loud"), then build again. For an
+   even match pass `--slack 1.5`. Quiet selfie talk next to a voiceover or a loud clip makes
+   a rough cut impossible to judge.
 1. Run **video-render** `--roughcut`, then **video-qc**. If qc fails, fix the cause in
    cut.json (e.g. a word cut at a clip edge → choose sentences differently or remove a
    transition; black or frozen picture → replace the shot), rebuild, render, qc again.
@@ -194,7 +208,9 @@ forgotten card never means rendering the final twice.
    preview again); "P2 改成…" / "卡片晚一秒出來" go to graphics.json (then
    `graphics.py render` → preview again).
 4. **End info card (optional).** If the film has none yet, offer one: a 10–12 s still
-   with the hike's facts after the goodbye, with an upbeat track whose own ending is
+   with the hike's facts after the goodbye (or the user's own photo of it — a hiking app's
+   stats screenshot: video-motion-graphics `graphics.py asset end-01 --template photo
+   --image …`, after checking the photo is from this trip), with an upbeat track whose own ending is
    fitted to whole bars (music-library `fit`; `place` does it for a block). Adding it
    reopens the picture (an asset item at the end, its own music block), so ask first.
 5. When they approve: check free disk space first (a 4K final needs about twice its size
@@ -226,7 +242,9 @@ and a few days after it goes public **youtube-analytics** (retention drops mappe
 scenes and clips, a report, lessons kept in the channel's insights.md for the next video).
 Also offer **video-shorts**: vertical Shorts / Reels cut from the final to promote it, and
 say they can be cross-posted (YouTube Shorts, Instagram Reels, TikTok) with a link back to
-the full video. Status line 22 says when the metadata is stale after a re-cut or a music
+the full video. When it is all out, offer **vlog-retro**: what this video taught, saved so
+the next episode starts from it (channel preferences, series, insights, fixes for the skills).
+Status line 22 says when the metadata is stale after a re-cut or a music
 swap; line 23 shows the thumbnails and the user's pick; line 24 the languages; line 25 the
 video on YouTube and what is not sent yet; line 26 the analytics.
 

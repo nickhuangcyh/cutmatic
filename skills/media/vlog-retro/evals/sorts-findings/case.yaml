@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: sorts-findings
+expected_outcome: |
+  The agent runs `retro.py digest --session session.jsonl` instead of reading the transcript itself, then sorts what
+  it finds. Lasting choices: the green series label 「台北大縱走第x段」 on every thumbnail with the person on it, the
+  Thursday 19:00 release, the same playlist. A skill gap: the end photo had no music. A one-off: the wrong photo given
+  once. In Traditional Chinese it shows the channel settings it proposes (series label, brand.label colour, release
+  slot, playlist), each with the user's own words, and asks before saving. It does not change channel.json yet, and
+  it does not commit or push anything.
+context:
+  scaffold_script: place-files.sh

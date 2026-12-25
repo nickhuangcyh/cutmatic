@@ -41,9 +41,12 @@ changes. A footage folder points to its library with `.edit/project.json` → `m
    the track's last seconds when it ends on a real final hit, else its loudest stretch from
    a downbeat — renders the best few, measures each seam against the track's own bar lines
    (1.0 = as smooth as a bar line) and keeps the cleanest. The ending is always played
-   intact and lands on the block's last frame. If it says **NOT clean** (a short stretch
-   repeated many times, or a rough seam), choose a longer track or a different block length
-   rather than accepting it. Offer the rendered wav to the user to listen to — the numbers
+   intact and lands on the block's last frame. A file that runs on in silence after its last
+   sound (common after a fade-out) counts as ending at that sound: the silence is dropped, so
+   the music is heard to the last frame. If it says **NOT clean** (a short stretch
+   repeated many times, a rough seam, or 2 s or more of silence), choose a longer track or a
+   different block length rather than accepting it. `--render` writes 48 kHz, the
+   timeline's rate (`--sr` to change it); don't trim or resample it by hand. Offer the rendered wav to the user to listen to — the numbers
    don't replace an ear.
 
 5. **Credits**: `uv run scripts/library.py credits <track> …` prints the lines for the video
@@ -61,7 +64,9 @@ changes. A footage folder points to its library with `.edit/project.json` → `m
    prints each block's exact length. Otherwise it fits every block like `fit`, renders
    `.edit/music/<block>-<track>.wav` (48 kHz, as it will play), writes `timeline.music`
    (one entry per block; the timeline revision does not change) and
-   `.edit/music/credits.txt`. Unchanged blocks are reused, so swapping one track refits
+   `.edit/music/credits.txt`. Each rendered block is measured: 2 s or more below −50 dBFS
+   anywhere in it (e.g. the last block's track fading out before the end photo) makes it
+   NOT clean, with the block and the time range named. Unchanged blocks are reused, so swapping one track refits
    only that block. The video's last block always ends on its track's own ending, even when it
    is short (a short teaser elsewhere may take a punchier stretch). Report NOT clean blocks and the
    unchecked attributions to the user.
