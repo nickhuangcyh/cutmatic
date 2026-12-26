@@ -21,7 +21,7 @@ Vous validez chaque étape en parlant, comme avec un assistant monteur.
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-24-8b5cf6)](#-les-24-skills-vidéo)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-25-8b5cf6)](#-les-25-skills-vidéo)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-commencez-ici)
 
 </div>
@@ -118,6 +118,7 @@ Ces remarques sont réelles, traduites de la session qui a produit le film.
 ## ✨ Ce que vous obtenez
 
 - **Des remarques en parlant, autant d'allers-retours que nécessaire.** Ce n'est pas de la génération en un clic. Vous dites ce qui ne va pas avec vos propres mots, et le montage suivant le corrige. Les coupes tombent entre les mots. Les tics de langage, bégaiements et reprises disparaissent (la dernière prise reste). Le B-roll couvre les passages parlés, et un teaser ouvre le film.
+- **Les petites retouches, sans attendre.** Ouvrez le montage dans le navigateur : allongez un clip, corrigez un sous-titre, baissez la musique, et la lecture suit aussitôt. Ou dites-le, et l’agent modifie la même timeline sous vos yeux. L’annulation est commune, et rien n’est rendu avant l’export.
 - **Votre film, votre logiciel.** Exportez à tout moment un projet précis à l'image près, avec des stems séparés, vers DaVinci Resolve, Final Cut Pro, Premiere Pro ou CapCut. Finissez-le là-bas si vous le souhaitez.
 - **Sur votre ordinateur, sans abonnement supplémentaire.** Pas de crédits, pas de filigrane, pas de mise en ligne. Le gros du travail tourne en local.
 - **Toute la chaîne, des rushes à la vidéo suivante.**
@@ -160,7 +161,7 @@ Ces remarques sont réelles, traduites de la session qui a produit le film.
 
 La transcription (Whisper sur Apple Silicon), la génération de musique (ACE-Step 1.5, MIT), ffmpeg, OpenCV et librosa tournent tous sur votre ordinateur. Pas d'abonnement, pas de crédits, pas de filigrane. Vos fichiers vidéo sont traités en local. Le modèle de votre agent voit des transcriptions et de petites planches contact, jamais les fichiers vidéo. Les services cloud (transcription Groq ou OpenAI, l'API YouTube) sont facultatifs.
 
-## 📚 Les 24 skills vidéo
+## 📚 Les 25 skills vidéo
 
 Chaque skill fonctionne seul et partage de simples fichiers JSON dans un dossier `.edit/` : vous pouvez en utiliser un, plusieurs ou tous.
 
@@ -182,6 +183,7 @@ Chaque skill fonctionne seul et partage de simples fichiers JSON dans un dossier
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | Cartons de lieu animés (nom plus altitude ou distance issues du GPX), rendus avec transparence via HyperFrames |
 | | [`video-route-map`](skills/media/video-route-map) | Animations d'itinéraire sur relief 3D à partir d'un GPX, une par étape plus une vue d'ensemble, avec compteur de distance et d'altitude en direct |
 | | [`video-redact`](skills/media/video-redact) | Pixellise les visages (et les cadres que vous tracez pour des plaques ou des badges) dans les plans choisis ; suit les visages, montre d'abord une planche de contrôle, et le reste de la chaîne utilise la copie floutée |
+| | [`video-studio`](skills/media/video-studio) | Lit le montage dans le navigateur, tout de suite et sans rendu, et vous laisse le modifier sur place : déplacer les clips, corriger les sous-titres, baisser la musique, changer de plan. Votre agent travaille sur la même timeline, avec une annulation commune ; l’export se fait une seule fois, quand tout est bon. Fonctionne uniquement sur votre ordinateur (Chrome) |
 | Livrer | [`video-render`](skills/media/video-render) | Premier montage, aperçu 1080p ou version finale en pleine résolution ; ne refait le rendu que des segments modifiés |
 | | [`video-qc`](skills/media/video-qc) | Recette technique : loudness, true peak, écrêtage, images noires ou figées, durée, longueur et vitesse de lecture des sous-titres ; ne modifie rien |
 | | [`video-export-otio`](skills/media/video-export-otio) | `.otio` pour DaVinci Resolve, `.fcpxml` pour Final Cut Pro, `.xml` pour Premiere Pro, avec stems, J/L cuts, marqueurs et SRT |

@@ -4,6 +4,12 @@ The user watches `.edit/render/roughcut.mp4`, which shows the scene, clip id and
 timecodes on screen, and says what to change. Turn each note into a cut.json edit,
 rebuild, render, qc, and report back.
 
+If video-studio is installed, most notes need none of this: change the timeline with its
+`studio.py op` (see its SKILL.md) and the user sees it at once and can undo it, no render, no qc
+until the export. Its `context` says what "this one" is, `find` where a word or a time is. Use the
+rounds below for a new structure, for notes on a rendered file, or without the Studio. Once clips
+were edited there, `build.py` refuses to build over them; ask the user before `--discard-edits`.
+
 ## Locate
 - Timecodes ("02:14 那段", "兩分多那個"): `uv run scripts/locate.py 02:14` — it prints
   the clip there, what is said or shown, and the clips before/after.
@@ -57,8 +63,9 @@ Keep each item's `id`: it is how the next rough cut stays recognisable to the us
   好像都偏小聲?"). `--apply` writes the gains into items that have none; `--replace` also
   rewrites a gain that still leaves its item "still low" or "still loud". `--slack 1.5`
   evens them out tighter. Run it before **every** rough cut, the first and each revision,
-  then build and render. The gain carries into audio-master's mix; check those clips again
-  in the preview.
+  then build and render. (Once the cut was edited in the Studio or is locked, `--apply`
+  changes the clips on the timeline itself: nothing to build.) The gain carries into
+  audio-master's mix; check those clips again in the preview.
 
 ## Each round
 1. Edit cut.json, `uv run scripts/build.py` (read its warnings).

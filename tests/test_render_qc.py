@@ -21,7 +21,7 @@ def test_output_size_and_frames():
     assert render.output_size({"width": 3840, "height": 2160}, "roughcut") == (1280, 720)
     assert render.output_size({"width": 1080, "height": 1920}, "roughcut") == (406, 720)
     spans = [{"start": 0.0, "end": 1.01}, {"start": 1.01, "end": 2.0}, {"start": 2.0, "end": 2.01}]
-    fs = render.frame_spans(spans, 30)
+    fs = timemap.frame_spans(spans, 30)
     assert [s["frames"] for s in fs] == [30, 30]          # 2.0-2.01 rounds to zero frames: dropped
     assert sum(s["frames"] for s in fs) == 60
     assert render.fps_arg(29.97) == "30000/1001" and render.fps_arg(25) == "25"
@@ -38,7 +38,7 @@ def test_sound_fades_crossfade_on_transitions():
 
 def _segment_keys(tl, mode, burn_ok):
     fps = tl["settings"]["fps"]
-    spans = render.frame_spans(timemap.picture_spans(tl), fps)
+    spans = timemap.frame_spans(timemap.picture_spans(tl), fps)
     return [render.segment_key(mode, s["media"], "fp", {**s, "f0_time": s["f0"] / fps}, 1920, 1080, fps, "", burn_ok,
                                None, []) for s in spans]
 

@@ -9,7 +9,8 @@ of bobbing up in every breath.
 from __future__ import annotations
 
 import numpy as np
-from editkit import audio, timemap
+
+from . import audio, timemap
 
 PRE = 0.15      # s the music is already down before the first word
 POST = 0.35     # s it stays down after the last word

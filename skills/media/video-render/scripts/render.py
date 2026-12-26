@@ -32,7 +32,7 @@ import os
 import shutil
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -60,16 +60,6 @@ def output_size(settings: dict, mode: str) -> tuple[int, int]:
     if cap and h > cap:
         w, h = even(w * cap / h), cap
     return even(w), even(h)
-
-
-def frame_spans(spans: list[dict], fps: float) -> list[dict]:
-    """Snap span edges to frames so segment lengths add up exactly to the total."""
-    out = []
-    for s in spans:
-        fa, fb = round(s["start"] * fps), round(s["end"] * fps)
-        if fb > fa:
-            out.append({**s, "f0": fa, "frames": fb - fa})
-    return out
 
 
 def intentional_black(timeline: dict, spans: list[dict]) -> list[list[float]]:
@@ -332,14 +322,7 @@ def main() -> int:
     graded_later = set()
 
     def source_for(mid: str) -> str:
-        e = dict(index[mid])
-        # media index `redacted`: {"path", "proxy"} — a copy with faces / plates pixelated
-        # (same length and frame rate). Its picture replaces the original's everywhere;
-        # the sound still comes from the original.
-        red = e.get("redacted") or {}
-        if red.get("path") and (ws.root / red["path"]).exists():
-            e["path"] = red["path"]
-            e["proxy"] = red.get("proxy") if red.get("proxy") and (ws.root / red["proxy"]).exists() else None
+        e = assets.picture_entry(ws, index[mid])
         if m != "roughcut":
             # original footage, unless it needs a colour transform the proxy already has
             # (HLG / log): that is video-color's job, until then the proxy stands in
@@ -360,7 +343,7 @@ def main() -> int:
 
     cache = ws.edit / "cache" / "render" / m
     cache.mkdir(parents=True, exist_ok=True)
-    spans = frame_spans(timemap.picture_spans(tl), fps)
+    spans = timemap.frame_spans(timemap.picture_spans(tl), fps)
     for s in spans:
         s["f0_time"] = s["f0"] / fps
 
@@ -374,7 +357,7 @@ def main() -> int:
             st = Path(src).stat()  # a redacted copy can be redone in place: key on the file itself
             fp = f"{fp}|{st.st_size}:{st.st_mtime_ns}"
         on = [(str((ws.root / f).resolve()), d) for f, d in overlays.span_cards(cards_on, s["f0"], s["frames"], fps)]
-        k = segment_key(m, src, fp, s, w, h, fps, label, burn_ok, font, on)
+        k = segment_key(m, src and os.path.relpath(src, ws.root), fp, s, w, h, fps, label, burn_ok, font, on)
         out = cache / f"v-{k}.mp4"
         seg_paths.append(out)
         if not out.exists() and out not in queued:      # the same picture twice (two equal gaps): render it once
@@ -396,11 +379,13 @@ def main() -> int:
 
     errors = []
     with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        for fut in [pool.submit(do_seg, j) for j in jobs]:
+        for i, fut in enumerate(as_completed([pool.submit(do_seg, j) for j in jobs]), 1):
             try:
                 fut.result()
             except Exception as ex:  # noqa: BLE001
                 errors.append(str(ex))
+            if i % max(1, len(jobs) // 20) == 0:
+                print(f"rendered {i}/{len(jobs)}", file=sys.stderr, flush=True)
     if errors:
         print("\n".join(errors[:10]))
         return 1
@@ -468,7 +453,7 @@ def rough_sound(ws: Workspace, tl: dict, index: dict, clips: dict, cache: Path, 
             continue
         src = str(ws.root / e["path"])                    # original sound, not the proxy's 128k AAC
         gain = float((clips[win.clip_id].get("audio") or {}).get("gain_db", 0.0))
-        k = key_of(RENDER_VERSION, "a", src, e.get("fingerprint"), win.src_in, win.src_out, win.speed, gain,
+        k = key_of(RENDER_VERSION, "a", e["path"], e.get("fingerprint"), win.src_in, win.src_out, win.speed, gain,
                    fades[win.clip_id])
         out = cache / f"a-{k}.wav"
         start = round(win.out_at * SR)
@@ -509,7 +494,7 @@ def finish(ws, timeline, tl, m, out_path, spans, clips, w, h, fps, burn_ok, tota
                    "clip": s["clip"], "scene": clips[s["clip"]].get("scene") if s["clip"] else None} for s in spans],
         "warnings": warnings,
         **({"audio_key": mix["audio_key"], "mix": mix["file"], "mix_made_at": mix.get("made_at", "")} if mix else {}),
-        **({"captions": os.path.relpath(srt, ws.root)} if srt else {}),
+        **({"captions": f".edit/captions/{srt.name}"} if srt else {}),
         **({"overlays_key": overlays.overlays_key(timeline), "overlays": n_cards} if m != "roughcut" else {}),
     }
     write_json(out_path.with_suffix(".json"), side, schema="render")

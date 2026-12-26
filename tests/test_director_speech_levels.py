@@ -70,6 +70,14 @@ def test_apply_writes_only_missing_gains_and_keeps_the_file_style(tmp_path):
     assert cut["last_ids"] == {"c": 5}
 
 
+def test_after_the_first_cut_gains_go_to_the_timeline():
+    tl = {"edited": True, "clips": [{"id": "c001-1"}, {"id": "c001-2", "audio": {"gain_db": 3}}, {"id": "c0011"}, {"id": "b001", "track": "overlay"}]}
+    assert levels.on_timeline(tl) and not levels.on_timeline({"lock": {"picture": False}})
+    assert levels.clip_gains(tl, {"c001": 9, "b001": 5}) == [{"op": "set_clip_audio", "clip": "c001-1", "gain_db": 9}]
+    # --replace: the clip whose gain is still off is set again, up or down
+    assert [(s["clip"], s["gain_db"]) for s in levels.clip_gains(tl, {"c001": -4}, {"c001"})] == [("c001-1", -4), ("c001-2", -4)]
+
+
 def test_loud_items_are_turned_down_and_raises_keep_the_peak_under_minus_one():
     assert levels.suggest_gain(-15.0) == -4                 # 4 LU over −19: lowered
     assert levels.suggest_gain(-17.6) == 0                  # within 1.5 LU over: left alone

@@ -7,3 +7,4 @@ __pycache__/
 tests/fixtures/out/
 *-workspace/
 skills-list.txt
+node_modules/

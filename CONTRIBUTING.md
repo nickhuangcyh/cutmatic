@@ -8,17 +8,18 @@ Thanks for helping. Bug reports, fixes and new skills are all welcome. If you ma
 cutmatic/
 ├── .claude-plugin/         marketplace.json: one plugin per category (the groups in npx skills)
 ├── skills/                 ← npx skills scans here: skills/<category>/<skill>/SKILL.md
-│   └── media/              24 video-editing skills
+│   └── media/              25 video-editing skills
 ├── shared/
 │   ├── py/editkit/         shared Python (paths, timeline maths, ffmpeg, locks…)
 │   └── schemas/            JSON schemas for every file in the .edit/ workspace
+├── studio/                 the page of video-studio (TypeScript); `npm run build` writes it into the skill
 ├── tools/                  sync_shared.py · validate_skills.py
 └── tests/                  pytest suite with synthetic footage fixtures
 ```
 
 Each skill folder stands alone: `SKILL.md`, `scripts/`, `references/`, `assets/`, plus a copy of `shared/` made by `tools/sync_shared.py`. CI checks that the copies match.
 
-Skills never call each other. They share JSON files in a `.edit/` workspace with published [schemas](shared/schemas), so each one can be used on its own or swapped for your own.
+Skills never call each other, with one exception: `video-studio` runs the mix, render and check skills when the user presses Export, because no agent is there to do it. They share JSON files in a `.edit/` workspace with published [schemas](shared/schemas), so each one can be used on its own or swapped for your own.
 
 ## 🤝 Adding a skill
 

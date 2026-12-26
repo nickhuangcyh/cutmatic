@@ -31,6 +31,7 @@
         "./skills/media/video-route-map",
         "./skills/media/video-scenes",
         "./skills/media/video-shorts",
+        "./skills/media/video-studio",
         "./skills/media/video-thumbnail",
         "./skills/media/video-transcribe",
         "./skills/media/vlog-director",

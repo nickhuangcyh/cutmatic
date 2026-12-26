@@ -28,13 +28,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
-from editkit import lock, timemap  # noqa: E402
+from editkit import cutting, lock, ops, timemap  # noqa: E402
+from editkit.cutting import GUARD, LEAD, TAIL  # noqa: E402
+from editkit.filelock import editing  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from footage import Footage  # noqa: E402
 
-LEAD = 0.10         # s of room before the first word of a sentence
-TAIL = 0.18         # s after the last word
-GUARD = 0.03        # s kept clear of a neighbouring (excluded) word
 MAX_PAUSE = 0.8     # s; longer pauses inside a spoken run are cut down to KEEP_PAUSE
 KEEP_PAUSE = 0.25
 JOIN_GAP = 1.5      # s; listed sentences this close in the same clip play as one continuous take
@@ -107,20 +106,7 @@ def run_pieces(fx: Footage, run: dict, drop_fillers: bool, tighten: bool,
 
 def bounds(fx: Footage, media: str, piece: list[dict]) -> tuple[float, float]:
     """In/out around a list of consecutive words, kept clear of the neighbouring words."""
-    all_w = fx.words.get(media, [])
-    first, last = piece[0], piece[-1]
-    before = [w for w in all_w if w["end"] <= first["start"] + 1e-6 and w["id"] != first["id"]]
-    after = [w for w in all_w if w["start"] >= last["end"] - 1e-6 and w["id"] != last["id"]]
-    lo = first["start"] - LEAD
-    hi = last["end"] + TAIL
-    if before:
-        lo = max(lo, before[-1]["end"] + GUARD)
-        lo = min(lo, first["start"])
-    if after:
-        hi = min(hi, after[0]["start"] - GUARD)
-        hi = max(hi, last["end"])
-    dur = fx.media[media].get("duration") or hi
-    return round(max(0.0, lo), 3), round(min(dur, hi), 3)
+    return cutting.bounds(fx.words.get(media, []), piece[0], piece[-1], fx.media[media].get("duration"))
 
 
 def limit_pieces(fx: Footage, pieces: list[tuple[str, float, float, list[dict]]], max_len: float):
@@ -544,6 +530,8 @@ def main() -> int:
     ap.add_argument("--root")
     ap.add_argument("--dry-run", action="store_true", help="print the result, write nothing")
     ap.add_argument("--unlock", action="store_true", help="reopen a picture-locked timeline (user agreed)")
+    ap.add_argument("--discard-edits", action="store_true",
+                    help="build over changes made to the clips in video-studio (user agreed to lose them)")
     args = ap.parse_args()
 
     fx = Footage(args.root)
@@ -556,6 +544,10 @@ def main() -> int:
     if old and lock.is_locked(old, "picture") and not args.unlock:
         print("The timeline is picture-locked (gate 2 approved). Ask the user before reopening the cut; "
               "then run with --unlock (this also unlocks captions).")
+        return 1
+    if old and old.get("edited") and not (args.discard_edits or args.dry_run):
+        print("The clips were edited in video-studio after the last build; building from cut.json would lose that. "
+              "Make the change there instead (video-studio's studio.py op), or ask the user and run with --discard-edits.")
         return 1
     ids_added = assign_ids(cut)
     try:
@@ -574,6 +566,8 @@ def main() -> int:
     tl["revision"] = (old.get("revision", 0) if same else (old or {}).get("revision", 0) + 1) if old else 1
     if old and args.unlock and lock.is_locked(old, "picture"):
         warnings.append("picture lock released (captions lock too); lock again after the user approves")
+    if old and old.get("mix"):
+        tl["mix"] = old["mix"]                             # levels, not times: they hold for any cut
     if old and old.get("music") and not same:
         warnings.append(f"the {len(old['music'])} music blocks were dropped: scene times changed. After the captions "
                         "are locked again, run music-library place (the tracks in .edit/plan/music.json are kept)")
@@ -612,7 +606,9 @@ def main() -> int:
         cut_path.write_text(json.dumps(cut, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     if not same:
         tl["built_at"] = datetime.now(UTC).isoformat(timespec="seconds")
-        write_json(fx.ws.timeline, tl, schema="timeline")
+        with editing(fx.ws):
+            write_json(fx.ws.timeline, tl, schema="timeline")
+            ops.close_log(fx.ws, tl["revision"])
         write_review(fx, tl, cut)
     print("Next: render the rough cut (video-render --roughcut), then video-qc.")
     return 0

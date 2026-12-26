@@ -13,9 +13,12 @@ timing (linger a little, never overlap, no flicker gaps).
 
 from __future__ import annotations
 
+import bisect
 import re
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 # ------------------------------------------------------------------ settings
 
@@ -115,11 +118,21 @@ def drop_word(w: dict, drop_fillers: bool) -> bool:
     return bare.lower() in HESITATIONS
 
 
-def find_occurrences(words: list[dict], ids: list[str]) -> list[int]:
+def places(words: list[dict]) -> dict[str, list[int]]:
+    """Word id -> the indexes it is heard at."""
+    out: dict[str, list[int]] = {}
+    for i, w in enumerate(words):
+        out.setdefault(w["id"], []).append(i)
+    return out
+
+
+def find_occurrences(words: list[dict], ids: list[str], where: dict[str, list[int]] | None = None) -> list[int]:
     """Start indexes where `ids` appear as consecutive words (a word can be heard twice)."""
     n = len(ids)
-    return [i for i in range(len(words) - n + 1)
-            if all(words[i + k]["id"] == ids[k] for k in range(n))]
+    if not n:
+        return []
+    return [i for i in (where if where is not None else places(words)).get(ids[0], [])
+            if i + n <= len(words) and all(words[i + k]["id"] == ids[k] for k in range(n))]
 
 
 def build_units(words: list[dict], corrections: list[dict], drop_fillers: bool = True
@@ -133,9 +146,10 @@ def build_units(words: list[dict], corrections: list[dict], drop_fillers: bool =
     # later), then newest first; the id breaks ties within the same second.
     order = sorted(corrections, reverse=True,
                    key=lambda c: (bool(c.get("clips")), c.get("at", ""), int(c["id"][1:])))
+    where = places(words)
     for c in order:
         n = len(c["words"])
-        occ = [i for i in find_occurrences(words, c["words"])
+        occ = [i for i in find_occurrences(words, c["words"], where)
                if not c.get("clips") or any(words[j].get("clip") in c["clips"] for j in range(i, i + n))]
         if not occ:
             unmatched.append(c)       # its words (or the clip it was scoped to) left the cut
@@ -212,6 +226,16 @@ def word_boundaries(text: str, cut=None, terms: tuple[str, ...] = ()) -> set[int
     """Character offsets in `text` where a word ends (jieba when available).
 
     Glossary terms (place names …) are never broken, whatever jieba thinks."""
+    return set(_known_boundaries(text, terms) if cut is None else _boundaries(text, cut, terms))
+
+
+@lru_cache(maxsize=20000)
+def _known_boundaries(text: str, terms: tuple[str, ...]) -> frozenset[int]:
+    """Kept, because changing one caption builds them all again and the others say the same as before."""
+    return frozenset(_boundaries(text, None, terms))
+
+
+def _boundaries(text: str, cut, terms: tuple[str, ...]) -> set[int]:
     if cut is None:
         cut = _jieba_cut()
         if cut is None:  # pragma: no cover - jieba is a script dependency
@@ -395,7 +419,8 @@ def _cue_cost(run, i, j, w, max_chars, wb, ends, cuts) -> float:
         if g < 0.1 and not a.mark and not b.text.startswith(CONJUNCTIONS):
             cost += 2.5                          # mid-phrase
         mid = (a.end + b.start) / 2
-        if any(abs(c - mid) <= 0.25 for c in cuts):
+        k = bisect.bisect_left(cuts, mid)
+        if any(abs(c - mid) <= 0.25 for c in cuts[max(0, k - 1):k + 1]):
             cost -= 0.8                          # the picture changes here too
     return cost
 
@@ -449,7 +474,7 @@ def make_cues(words: list[dict], corrections: list[dict], cuts: list[float], set
               duration: float | None = None, boundaries=None, terms: tuple[str, ...] = ()
               ) -> tuple[list[dict], list[dict]]:
     """Mapped words → caption cues `{id, start, end, text, words, clips, correction?, low}`."""
-    st = {**DEFAULTS, **(settings or {})}
+    st, cuts = {**DEFAULTS, **(settings or {})}, sorted(cuts)
     units, unmatched = build_units(words, corrections, st["drop_fillers"])
     expanded: list[Unit] = []
     for u in units:
@@ -486,9 +511,13 @@ def keep_ids(cues: list[dict], previous: list[dict]) -> None:
     captions get numbers after the highest one."""
     if not previous:
         return
-    pairs = sorted(((-abs(c["start"] - p["start"]), len(set(c["words"]) & set(p["words"])), -n, p["id"])
-                    for n, c in enumerate(cues) for p in previous if set(c["words"]) & set(p["words"])),
-                   reverse=True)
+    having: dict[str, list[int]] = {}
+    for k, p in enumerate(previous):
+        for w in set(p["words"]):
+            having.setdefault(w, []).append(k)
+    pairs = sorted(((-abs(c["start"] - previous[k]["start"]), shared, -n, previous[k]["id"])
+                    for n, c in enumerate(cues)
+                    for k, shared in Counter(k for w in set(c["words"]) for k in having.get(w, ())).items()), reverse=True)
     given: dict[int, str] = {}
     used: set[str] = set()
     for _, _, n, pid in pairs:

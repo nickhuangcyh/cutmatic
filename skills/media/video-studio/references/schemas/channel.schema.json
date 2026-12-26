@@ -1,0 +1,363 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/channel.schema.json",
+  "title": "channel",
+  "description": "The user's YouTube channel (`<channel folder>/channel.json`), shared by every video. Filled in with the user by youtube-metadata; read by the publishing skills.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "channel_id": {
+      "type": "string",
+      "description": "UC… id, filled in by youtube-publish / youtube-analytics after sign-in."
+    },
+    "language": {
+      "type": "string",
+      "description": "Main language of the videos and their metadata, as YouTube names it (zh-TW, en, ja …).",
+      "default": "zh-TW"
+    },
+    "niche": {
+      "type": "string",
+      "description": "What the channel is about, in the user's words."
+    },
+    "audience": {
+      "type": "string",
+      "description": "Who watches or should watch: age, interests, where they are."
+    },
+    "voice": {
+      "type": "string",
+      "description": "How titles and descriptions should sound (calm and informative, playful …)."
+    },
+    "brand": {
+      "type": "object",
+      "description": "Look of thumbnails: colours (hex), font name, series style notes.",
+      "properties": {
+        "colors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "font": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "label": {
+          "type": "object",
+          "description": "The series label video-thumbnail draws in a corner of every thumbnail of a series (a pill with the series name and episode, e.g. 台北大縱走第六段). The text comes from series.label.",
+          "properties": {
+            "fill": {
+              "type": "string",
+              "description": "Pill colour (hex)."
+            },
+            "color": {
+              "type": "string",
+              "description": "Text colour (hex), default white."
+            },
+            "border": {
+              "type": "string",
+              "description": "Outline colour (hex), or empty for none."
+            },
+            "position": {
+              "enum": [
+                "top-left",
+                "top-right"
+              ],
+              "default": "top-left"
+            }
+          },
+          "additionalProperties": false
+        },
+        "headline": {
+          "type": "string",
+          "description": "Colour of the plain words of a thumbnail headline (hex), default white; [accent] words use the variant's accent."
+        }
+      },
+      "additionalProperties": true
+    },
+    "description_footer": {
+      "description": "Fixed end of every description (links, gear, sponsorship policy). A string, or {language: text}.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "default_tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "default_hashtags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "category_id": {
+      "type": "string",
+      "description": "YouTube video category id (19 Travel & Events, 22 People & Blogs, 17 Sports …).",
+      "default": "19"
+    },
+    "made_for_kids": {
+      "type": "boolean",
+      "default": false
+    },
+    "playlists": {
+      "type": "array",
+      "description": "Series / playlists the user files videos into.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      }
+    },
+    "edit": {
+      "type": "object",
+      "description": "How this channel's videos are edited, carried from one episode to the next. Saved with `metadata.py channel edit`; read by vlog-director (outline, cut, music, cards) and audio-master (mix). Each skill's own flags still win for one video.",
+      "properties": {
+        "mix": {
+          "type": "object",
+          "description": "Default levels for audio-master when this video has no mix of its own yet; a --flag or this video's earlier mix wins.",
+          "properties": {
+            "duck_db": {
+              "type": "number",
+              "description": "Music under talking, dB below the voice (built-in 18)."
+            },
+            "music_up_db": {
+              "type": "number",
+              "description": "Music where nobody talks, dB below the voice (built-in 4)."
+            },
+            "ambience_db": {
+              "type": "number",
+              "description": "Natural sound, dB below the voice (built-in 12)."
+            },
+            "voice": {
+              "enum": [
+                "light",
+                "strong",
+                "none"
+              ],
+              "description": "Voice cleanup (built-in light)."
+            }
+          },
+          "additionalProperties": false
+        },
+        "music": {
+          "type": "object",
+          "description": "Read by vlog-director when it picks a track for each music block.",
+          "properties": {
+            "genres": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Genres or moods to look for first (country, acoustic …)."
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "never_mute_clips": {
+          "type": "boolean",
+          "description": "Read by vlog-director: never mute a whole clip's sound; pick a clean range of it instead."
+        },
+        "teaser_title_card": {
+          "type": "object",
+          "description": "Read by vlog-director: a title card (the video's question or title) right after the teaser.",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "background": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$",
+              "default": "#222222",
+              "description": "Card background colour (hex)."
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "cards": {
+          "type": "object",
+          "description": "Read by vlog-director when it proposes place cards (video-motion-graphics).",
+          "properties": {
+            "heights": {
+              "enum": [
+                "official",
+                "gps"
+              ],
+              "description": "official: the summit's published height; gps: the height from the hike's GPX."
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "notes": {
+          "type": "string",
+          "description": "Anything else the user wants in every video of this channel, in their words. Read by vlog-director."
+        }
+      },
+      "additionalProperties": false
+    },
+    "release": {
+      "$ref": "#/$defs/release",
+      "description": "The channel's usual release slot, when a series names none."
+    },
+    "localize": {
+      "type": "object",
+      "description": "Defaults for video-localize. The channel's shared glossary lives in glossary.json next to channel.json.",
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Languages every video is translated into (YouTube codes), unless a series says otherwise."
+        }
+      },
+      "additionalProperties": true
+    },
+    "series": {
+      "type": "array",
+      "description": "Series of episodes (台北大縱走 sections …): what every episode shares, so the next one starts from it.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "Thumbnail label with {n} (6) or {n_zh} (六) for the episode: 台北大縱走第{n_zh}段."
+          },
+          "label_localized": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The label per language: {\"en\": \"Taipei Grand Trail • Section {n}\"}."
+          },
+          "playlist": {
+            "type": "string",
+            "description": "Playlist title every episode is added to."
+          },
+          "release": {
+            "$ref": "#/$defs/release"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "string"
+          },
+          "episodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "n": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "published": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "url"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "required": [
+    "version",
+    "name"
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "release": {
+      "type": "object",
+      "description": "A weekly release slot: youtube-publish's --publish-at next schedules the next one.",
+      "properties": {
+        "weekday": {
+          "enum": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ]
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "IANA zone, e.g. Asia/Taipei."
+        }
+      },
+      "required": [
+        "weekday",
+        "time",
+        "timezone"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

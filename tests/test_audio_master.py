@@ -12,7 +12,7 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "skills" / "media" / "audio-master" / "scripts"
 sys.path[:0] = [str(SCRIPTS), str(SCRIPTS / "_shared")]
-duck = pytest.importorskip("duck")
+from editkit import ducking as duck  # noqa: E402
 from editkit import ffmpeg, timemap  # noqa: E402
 
 needs_ffmpeg = pytest.mark.skipif(ffmpeg.find("ffmpeg") is None, reason="ffmpeg not installed")
@@ -131,7 +131,7 @@ def test_mix_preview_and_qc_end_to_end(tmp_path):
     assert settings["duck_db"] == 22 and settings["music_up_db"] == 4 and "duck 22" in r.stderr
     # a new mix after the render makes the preview stale even though the timeline didn't change
     assert run("video-render/scripts/render.py", "--preview").returncode == 0
-    assert run("audio-master/scripts/mix.py", "--duck", "20").returncode == 0
+    assert run("audio-master/scripts/mix.py").returncode == 0
     run("video-qc/scripts/qc.py", str(edit / "render" / "preview.mp4"))
     report = json.loads((edit / "qc" / "preview.json").read_text())
     check = {c["id"]: c for c in report["checks"]}["mix_up_to_date"]

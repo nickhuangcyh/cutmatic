@@ -21,7 +21,7 @@ Von Hand hat mich derselbe Film 6 bis 18 Stunden über 2 bis 4 Tage gekostet.
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-24-8b5cf6)](#-alle-24-video-skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-25-8b5cf6)](#-alle-25-video-skills)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-hier-starten)
 
 </div>
@@ -118,6 +118,7 @@ Die Notizen oben sind echt, übersetzt aus der Session, in der der Film entstand
 ## ✨ Was du bekommst
 
 - **Notizen im Gespräch, so viele Runden wie nötig.** Das ist keine Ein-Klick-Generierung. Du sagst mit deinen eigenen Worten, was nicht passt, und der nächste Schnitt behebt es. Die Schnitte sitzen zwischen den Wörtern. Füllwörter, Stotterer und Wiederholungen fliegen raus (der letzte Take bleibt). B-Roll liegt über dem Gesprochenen, und ein Teaser eröffnet den Film.
+- **Kleine Änderungen ohne Warten.** Öffne den Schnitt im Browser: Clip verlängern, Untertitel korrigieren, Musik leiser stellen, und er spielt sofort. Oder sag es, und der Agent ändert dieselbe Timeline vor deinen Augen. Rückgängig gilt für beide, und gerendert wird erst beim Export.
 - **Dein Film, dein Schnittprogramm.** Exportiere jederzeit ein bildgenaues Projekt mit separaten Stems nach DaVinci Resolve, Final Cut Pro, Premiere Pro oder CapCut. Den Feinschliff kannst du dort machen, wenn du magst.
 - **Auf deinem Rechner, ohne zusätzliches Abo.** Keine Credits, kein Wasserzeichen, kein Upload. Die schwere Arbeit läuft lokal.
 - **Die ganze Pipeline, vom Rohmaterial bis zum nächsten Video.**
@@ -160,7 +161,7 @@ Die Notizen oben sind echt, übersetzt aus der Session, in der der Film entstand
 
 Transkription (Whisper auf Apple Silicon), Musikgenerierung (ACE-Step 1.5, MIT), ffmpeg, OpenCV und librosa laufen alle auf deinem Rechner. Kein Abo, keine Credits, kein Wasserzeichen. Deine Videodateien werden lokal verarbeitet. Das Modell deines Agenten sieht Transkripte und kleine Kontaktbögen, nie die Videodateien. Cloud-Dienste (Transkription über Groq oder OpenAI, die YouTube-API) sind optional.
 
-## 📚 Alle 24 Video-Skills
+## 📚 Alle 25 Video-Skills
 
 Jeder Skill funktioniert für sich und teilt einfache JSON-Dateien in einem `.edit/`-Ordner. Du kannst also einen, einige oder alle nutzen.
 
@@ -182,6 +183,7 @@ Jeder Skill funktioniert für sich und teilt einfache JSON-Dateien in einem `.ed
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | Animierte Ortskarten (Name plus Höhe oder Distanz aus dem GPX), mit Transparenz über HyperFrames gerendert |
 | | [`video-route-map`](skills/media/video-route-map) | 3D-Geländeanimationen der Route aus einem GPX, eine pro Etappe plus eine Übersicht, mit Live-Zähler für Distanz und Höhe |
 | | [`video-redact`](skills/media/video-redact) | Verpixelt Gesichter (und von dir gezogene Rahmen für Kennzeichen oder Namensschilder) in ausgewählten Clips; verfolgt Gesichter, zeigt zuerst einen Prüfbogen, die restliche Pipeline nutzt die verpixelte Kopie |
+| | [`video-studio`](skills/media/video-studio) | Spielt den Schnitt sofort im Browser ab, ohne Rendern, und lässt dich ihn dort ändern: Clips ziehen, Untertitel tippen, Musik leiser stellen, andere Aufnahmen einsetzen. Dein Agent bearbeitet dieselbe Timeline, mit gemeinsamem Rückgängig; exportiert wird erst, wenn alles passt. Läuft nur auf deinem Computer (Chrome) |
 | Ausliefern | [`video-render`](skills/media/video-render) | Rohschnitt, 1080p-Vorschau oder Final in voller Auflösung; rendert nur die geänderten Segmente neu |
 | | [`video-qc`](skills/media/video-qc) | Technische Abnahme: Lautheit, True Peak, Clipping, schwarze oder eingefrorene Frames, Dauer, Länge und Lesegeschwindigkeit der Untertitel; ändert nichts |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`, Final Cut Pro `.fcpxml`, Premiere Pro `.xml`, mit Stems, J/L-Cuts, Markern und SRT |

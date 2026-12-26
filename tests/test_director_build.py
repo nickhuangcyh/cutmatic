@@ -1,5 +1,7 @@
 """vlog-director build.py: where cuts land, fillers, retakes, ids, transitions, B-roll."""
 
+import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -188,3 +190,22 @@ def test_max_len_without_a_pause_says_so_and_suggests_a_length():
         {"id": "c001", "say": ["A:s0000"], "drop_fillers": False, "max_len": 1.0}]}]}
     _, warnings = build.compile_cut(fx, cut)
     assert any("mid-phrase" in w for w in warnings)
+
+
+def test_studio_edits_are_not_built_over(tmp_path):
+    """Clips changed in video-studio: build.py refuses unless told to discard; levels always stay."""
+    from editkit import ops
+    from editkit.paths import Workspace
+    ws = Workspace(tmp_path)
+    ws.timeline.parent.mkdir(parents=True)
+    tl = {"version": 1, "revision": 2, "settings": {"width": 1920, "height": 1080, "fps": 30}, "scenes": [],
+          "lock": {"picture": False, "captions": False}, "clips": [{"id": "c001", "media": "A", "in": 0, "out": 2}]}
+    ws.timeline.write_text(json.dumps(tl), encoding="utf-8")
+    (ws.edit / "plan").mkdir()
+    (ws.edit / "plan" / "cut.json").write_text('{"scenes": []}', encoding="utf-8")
+    (ws.edit / "media").mkdir()
+    ws.media_index.write_text('{"version": 1, "media": []}', encoding="utf-8")
+    ops.apply(ws, [{"op": "set_clip_audio", "clip": "c001", "gain_db": -3}, {"op": "set_mix", "duck_db": 22}], by="user")
+    build = Path(__file__).resolve().parent.parent / "skills" / "media" / "vlog-director" / "scripts" / "build.py"
+    r = subprocess.run([sys.executable, str(build), "--root", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 1 and "--discard-edits" in r.stdout, r.stdout + r.stderr

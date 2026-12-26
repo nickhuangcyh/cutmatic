@@ -48,9 +48,10 @@ music block sits — and makes one finished soundtrack.
   23-min one), so −3 in `mix.wav` keeps the rendered file under video-qc's limit of
   ≤ −1.0 dBTP, which it measures on the render, not on the mix.
 - If the user wants it different ("音樂再小聲一點", "講話時音樂再大聲一點", "人聲處理強一點"),
-  rerun with `--duck`, `--music-up`, `--ambience` or `--voice strong|none`. A setting
-  not given is taken from the previous mix of this video, so the user's choice stays;
-  give the option again to change it back.
+  rerun with `--duck`, `--music-up`, `--ambience` or `--voice strong|none`. The choice is
+  stored on the timeline (`mix`) and stays until it is changed; give the option again to
+  change it back. With video-studio installed the user sets the same levels by ear first
+  (or you do with its `studio.py op`), and one mix at the end is enough.
 - **Channel defaults**: where this video has no choice of its own, the levels come from
   the linked channel's `edit.mix` (youtube-metadata `metadata.py channel edit --set
   mix.duck_db=22`), else the table above. The script prints each level with its source

@@ -19,7 +19,9 @@ more than 1.5 LU (`--lower-over`) over the target get a negative one, round(targ
 6 LU apart. It also prints the spread (loudest − quietest item) now and after the
 suggested gains, with a warning over 6 dB. `--apply` writes the suggestions into the
 cut.json items that have no `gain_db` yet (`--replace`: also into items whose present
-gain still leaves them too quiet or too loud); then run build.py.
+gain still leaves them too quiet or too loud); then run build.py. Once the cut was edited in
+the Studio or its picture is locked, it changes the clips on the timeline instead, as one
+step the user can undo, and nothing has to be built again.
 
 Lowering is on by default: a loud item jumps out as much as a quiet one drops away (a
 real edit needed +2…+14.5 dB on quiet selfies and −1.5…−5 dB on a few loud clips to put
@@ -48,7 +50,7 @@ How it decides (a heuristic, not speaker recognition):
    loud frame. Use them as a picture item's `in`/`out`; if none is long enough, drop
    the clip.
 
-Only reads the clip; writes nothing (except `speech --apply`, which writes cut.json).
+Only reads the clip; writes nothing (except `speech --apply`).
 """
 
 from __future__ import annotations
@@ -64,7 +66,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE / "_shared")]
-from editkit import ffmpeg  # noqa: E402
+from editkit import ffmpeg, ops  # noqa: E402
 from editkit.jsonio import read_json  # noqa: E402
 from editkit.paths import Workspace, short_id  # noqa: E402
 
@@ -272,6 +274,8 @@ def measure(tl: dict, cut: dict, source: Callable[[str], Path | None],
         lufs = round(acc / total, 1) if total else None
         peak = round(max(peaks), 1) if peaks else None
         has = items[iid].get("gain_db")
+        if on_timeline(tl):
+            has = next((g for c in cs if (g := (c.get("audio") or {}).get("gain_db"))), None)
         heard = None if lufs is None else lufs + float(has or 0)
         sug = suggest_gain(lufs, target, slack, max_gain, lower_over, peak)
         free = suggest_gain(lufs, target, slack, max_gain, lower_over)
@@ -320,6 +324,22 @@ def apply_gains(cut_path: Path, gains: dict[str, int], replace: set[str] | None 
     if done:
         cut_path.write_text(json.dumps(cut, ensure_ascii=False, indent=indent) + "\n", encoding="utf-8")
     return done
+
+
+def on_timeline(tl: dict) -> bool:
+    """Is the timeline, not cut.json, what the video is made from now?"""
+    return bool(tl.get("edited") or (tl.get("lock") or {}).get("picture"))
+
+
+def clip_gains(tl: dict, gains: dict[str, int], replace: set[str] | None = None) -> list[dict]:
+    """The commands that give each talking item's clips its gain. A clip that has a gain keeps it,
+    unless its item is in `replace`."""
+    out = []
+    for c in tl["clips"]:
+        item, has = c["id"].split("-")[0], (c.get("audio") or {}).get("gain_db")
+        if c.get("track", "main") == "main" and gains.get(item) and (not has or item in (replace or ())):
+            out.append({"op": "set_clip_audio", "clip": c["id"], "gain_db": gains[item]})
+    return out
 
 
 def speech_main(argv: list[str]) -> int:
@@ -391,14 +411,19 @@ def speech_main(argv: list[str]) -> int:
     if not a.apply:
         if todo or redo:
             print(f"\n{len(todo)} items to raise or lower" + (f", {len(redo)} whose gain is still off" if redo else "")
-                  + ". --apply writes their gain_db into cut.json" + (" (--replace for those that have one)" if redo else "")
-                  + "; then build.py and render.")
+                  + ". --apply " + ("changes them on the timeline" if on_timeline(tl) else "writes their gain_db into cut.json")
+                  + (" (--replace for those that have one)" if redo else "")
+                  + ("." if on_timeline(tl) else "; then build.py and render."))
         return 0
-    if (tl.get("lock") or {}).get("picture"):
-        print("The picture is locked: cut.json is not changed. audio-master evens the voice in the mix; "
-              "to change gain_db here, release the lock first (the user agrees).")
-        return 1
     gains = {**todo, **(redo if a.replace else {})}
+    if on_timeline(tl):
+        steps = clip_gains(tl, gains, set(redo) if a.replace else None)
+        if steps:
+            ops.apply(ws, steps, by="agent", label="even out the talking")
+        print(f"\nset the gain of {len(steps)} clips on the timeline: "
+              + (", ".join(f"{s['clip']} {s['gain_db']:+d}" for s in steps) or "—")
+              + (" (one step in the Studio: undo takes it back)" if steps else ""))
+        return 0
     done = apply_gains(cut_path, gains, set(redo) if a.replace else None)
     print(f"\nwrote gain_db to {len(done)} items: " + (", ".join(f"{i} {gains[i]:+d}" for i in done) or "—")
           + ("; now run build.py" if done else ""))

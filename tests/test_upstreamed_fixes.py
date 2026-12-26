@@ -47,7 +47,7 @@ def test_note_caption_follows_its_source_moment_and_yields_to_speech():
     timeline = tl({"id": "c010", "media": "M", "in": 10.0, "out": 20.0, "at": 100.0})
     cues = [{"start": 104.0, "end": 106.0, "text": "好滑", "words": ["M:w00001"], "clips": ["c010"], "low": False}]
     notes = [{"id": "n0001", "media": "M", "src": 12.0, "len": 3.0, "text": "(滑倒了...)"}]
-    out = captions.add_notes(cues, timeline, notes)
+    out = captions.cues.add_notes(cues, timeline, notes)
     note = next(c for c in out if c.get("note"))
     assert note["start"] == pytest.approx(102.0)        # 12 s into the clip, which starts at 100 s in the cut
     assert note["end"] <= 104.0 - 0.04 + 1e-9          # cut short before the next spoken caption
@@ -57,4 +57,4 @@ def test_note_caption_follows_its_source_moment_and_yields_to_speech():
 def test_note_whose_moment_was_cut_is_skipped():
     timeline = tl({"id": "c010", "media": "M", "in": 10.0, "out": 20.0, "at": 100.0})
     notes = [{"id": "n0001", "media": "M", "src": 25.0, "len": 2.0, "text": "(沒剪進來)"}]
-    assert captions.add_notes([], timeline, notes) == []
+    assert captions.cues.add_notes([], timeline, notes) == []

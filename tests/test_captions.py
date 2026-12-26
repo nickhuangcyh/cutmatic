@@ -9,9 +9,10 @@ import pytest
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "skills" / "media" / "video-captions" / "scripts"
 sys.path[:0] = [str(SCRIPTS), str(SCRIPTS / "_shared")]
-sg = pytest.importorskip("segment")
 captions = pytest.importorskip("captions")
 pytest.importorskip("jieba")
+from editkit import captioning as sg  # noqa: E402
+from editkit import cues as cuefiles  # noqa: E402
 
 
 def words(spec, media="A", t0=0.0, clip="c001"):
@@ -157,9 +158,9 @@ def test_the_same_words_heard_twice_get_the_fix_twice():
 
 def test_review_parse_and_term_changes():
     line = "k0010 00:22.0 ?| 然後 行使自己的公平權利"
-    m = captions.LINE.match(line)
+    m = cuefiles.LINE.match(line)
     assert m and m.group(1) == "k0010" and m.group(4) == "然後 行使自己的公平權利"
-    assert captions.LINE.match("k0003 00:08.4 ✎| ")
+    assert cuefiles.LINE.match("k0003 00:08.4 ✎| ")
     ch = captions.term_changes([{"orig": "大屯山竹峰", "text": "大屯山主峰", "by": "user"},
                                 {"orig": "不愧是台北大縱", "text": "不愧是台北大縱走", "by": "agent"}])
     assert ("竹峰", "主峰", "user") in ch or ("竹", "主", "user") not in ch
@@ -287,14 +288,33 @@ def test_build_makes_a_captioned_preview_of_the_current_rough_cut(tmp_path):
     assert r.returncode == 0 and "no captioned preview" in r.stdout and not out.exists()
 
 
+def test_fixing_one_half_of_a_split_line_keeps_the_other_half():
+    ws = words(chars("行使自己的公平權利"))
+    heard = {w["id"]: w["text"] for w in ws}
+    split = {"id": "x0001", "words": list(heard), "orig": "行使自己的公平權利", "text": "行使您的 / 公平權利", "by": "agent",
+             "at": "2026-12-06T00:00:00"}
+    corr = {"version": 1, "items": [split]}
+    lines, _ = sg.make_cues(ws, corr["items"], [], {})
+    assert cuefiles.set_text(corr, lines, lines[1]["id"], "公民權利", heard, "user")
+    again, unmatched = sg.make_cues(ws, corr["items"], [], {})
+    assert texts(again) == ["行使您的", "公民權利"] and not unmatched
+    assert "".join(i["orig"] for i in corr["items"]) == "行使自己的公平權利"
+    assert [i["by"] for i in corr["items"]] == ["agent", "user"]
+    # the same with one half removed, and the same text again is no change
+    assert cuefiles.set_text(corr, again, again[0]["id"], "", heard, "user")
+    left, _ = sg.make_cues(ws, corr["items"], [], {})
+    assert texts(left) == ["公民權利"]
+    assert not cuefiles.set_text(corr, left, left[0]["id"], " 公民權利 ", heard, "user")
+
+
 def test_review_line_shows_clip_ids_and_old_lines_still_parse():
-    m = captions.LINE.match("k0006 00:12.0 [c006] ✎| 達成 九五峯")
+    m = cuefiles.LINE.match("k0006 00:12.0 [c006] ✎| 達成 九五峯")
     assert m and m.group(1) == "k0006" and m.group(3) == "✎" and m.group(4) == "達成 九五峯"
-    m = captions.LINE.match("k0007 00:14.2 [c006-2,c007] | 山當裡的農民")
+    m = cuefiles.LINE.match("k0007 00:14.2 [c006-2,c007] | 山當裡的農民")
     assert m and m.group(4) == "山當裡的農民"
-    assert captions.LINE.match("k0008 00:16.0 ?| 舊格式")                 # review.md from before clip ids
-    assert captions.clip_label({"clips": ["c006", "c006", "c007"]}) == " [c006,c007]"
-    assert captions.clip_label({"clips": []}) == ""
+    assert cuefiles.LINE.match("k0008 00:16.0 ?| 舊格式")                 # review.md from before clip ids
+    assert cuefiles.clip_label({"clips": ["c006", "c006", "c007"]}) == " [c006,c007]"
+    assert cuefiles.clip_label({"clips": []}) == ""
 
 
 def test_single_character_captions_are_stubs():
@@ -342,13 +362,24 @@ def test_apply_prints_every_new_caption_and_flags_a_leftover(tmp_path):
     srt = (edit / "captions" / "captions.srt").read_text(encoding="utf-8")
     assert "大家好今天要去大屯山主" in srt and "峰" not in srt
     corr = json.loads((edit / "captions" / "corrections.json").read_text(encoding="utf-8"))["items"]
-    assert [(c["text"], len(c["history"])) for c in corr] == [("大家好今天要去大屯山主", 1)]
+    # each half has a fix of its own now, and the leftover is recorded as removed
+    assert corr[0]["text"] == "大家好今天要去大屯山主" and corr[-1]["text"] == "" and corr[-1]["orig"] == "峰"
+
+
+def test_changing_one_piece_when_another_is_cut_out_keeps_the_rest_of_the_fix():
+    ws = words(chars("行使自己的公平權利"))
+    heard = {w["id"]: w["text"] for w in ws}
+    fix = {"id": "x0001", "words": list(heard), "orig": "行使自己的公平權利", "text": "行使您的 / 公平權利", "by": "agent"}
+    corr = {"version": 1, "items": [fix]}
+    lines, _ = sg.make_cues(ws, corr["items"], [], {})
+    assert cuefiles.set_text(corr, lines[1:], lines[1]["id"], "公民權利", heard, "user")     # only the second half is on screen
+    assert [(i["text"], len(i["history"])) for i in corr["items"]] == [("行使您的 / 公民權利", 1)]
 
 
 def test_replace_piece_of_a_split_fix():
-    assert captions.replace_piece("大屯山主 / 峰", "峰", "") == "大屯山主"
-    assert captions.replace_piece("大屯山主 / 峰", "大屯山主", "大屯山主峰") == "大屯山主峰 / 峰"
-    assert captions.replace_piece("很長的一句話 後面還有", "後面還有", "") == "很長的一句話"
+    assert cuefiles.replace_piece("大屯山主 / 峰", "峰", "") == "大屯山主"
+    assert cuefiles.replace_piece("大屯山主 / 峰", "大屯山主", "大屯山主峰") == "大屯山主峰 / 峰"
+    assert cuefiles.replace_piece("很長的一句話 後面還有", "後面還有", "") == "很長的一句話"
 
 
 def test_jieba_syntax_warnings_are_silenced(tmp_path):
@@ -358,8 +389,8 @@ def test_jieba_syntax_warnings_are_silenced(tmp_path):
         're_x = "\\d+\\.\\d"\n'                         # an invalid escape, as in jieba's source
         "def setLogLevel(n):\n    pass\n"
         "def lcut(t):\n    return list(t)\n", encoding="utf-8")
-    code = (f"import sys; sys.path[:0] = [{str(fake)!r}, {str(SCRIPTS)!r}]\n"
-            "import segment; print(sorted(segment.word_boundaries('台北')))")
+    code = (f"import sys; sys.path[:0] = [{str(fake)!r}, {str(SCRIPTS / '_shared')!r}]\n"
+            "from editkit import captioning; print(sorted(captioning.word_boundaries('台北')))")
     r = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout.strip() == "[0, 1, 2]", r.stderr
     assert "Warning" not in r.stderr, r.stderr

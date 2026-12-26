@@ -36,6 +36,18 @@ jobs:
         run: python3 tools/sync_shared.py --check
       - name: SKILL.md files are valid
         run: python3 tools/validate_skills.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+      - name: Studio page is tested and its build is up to date
+        working-directory: studio
+        run: |
+          npm ci --no-fund --no-audit
+          npm test
+          npm run build
+          git diff --exit-code -- ../skills/media/video-studio/assets/app
       - name: Lint
         run: uv run --group dev ruff check .
       - name: Unit tests

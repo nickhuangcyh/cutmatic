@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/studio-op.schema.json",
+  "title": "studio-op",
+  "description": "One edit command. The Studio page, the command line and the MCP server all send these; editkit.ops applies them to the project and logs them so they can be undone.",
+  "type": "object",
+  "required": ["op"],
+  "oneOf": [
+    {
+      "title": "set_mix",
+      "description": "Levels of the whole video, in dB below the voice (bigger = quieter). Only the ones given change; null goes back to the channel's or the built-in level.",
+      "properties": {
+        "op": {"const": "set_mix"},
+        "music_up_db": {"type": ["number", "null"], "minimum": 0, "maximum": 60, "description": "Music where nobody talks."},
+        "duck_db": {"type": ["number", "null"], "minimum": 0, "maximum": 60, "description": "Music while someone talks."},
+        "ambience_db": {"type": ["number", "null"], "minimum": 0, "maximum": 60, "description": "Natural sound (wind, steps)."},
+        "voice": {"enum": ["light", "strong", "none", null], "description": "Voice clean-up."}
+      },
+      "minProperties": 2,
+      "additionalProperties": false
+    },
+    {
+      "title": "set_clip_audio",
+      "description": "One clip's own sound: gain_db louder (+) or quieter (−) than it was recorded; role 'mute' silences it, 'ambience' treats it as natural sound, 'voice' as talking.",
+      "properties": {
+        "op": {"const": "set_clip_audio"},
+        "clip": {"type": "string"},
+        "gain_db": {"type": "number", "minimum": -60, "maximum": 40},
+        "role": {"enum": ["voice", "ambience", "mute"]}
+      },
+      "required": ["clip"],
+      "minProperties": 3,
+      "additionalProperties": false
+    },
+    {
+      "title": "set_music_gain",
+      "description": "One music block louder (+) or quieter (−) than the other blocks.",
+      "properties": {
+        "op": {"const": "set_music_gain"},
+        "block": {"type": "string"},
+        "gain_db": {"type": "number", "minimum": -60, "maximum": 24}
+      },
+      "required": ["block", "gain_db"],
+      "additionalProperties": false
+    },
+    {
+      "title": "set_caption",
+      "description": "A caption's text. '' removes the caption; ' / ' splits it there. The same words get the same fix wherever they are heard.",
+      "properties": {
+        "op": {"const": "set_caption"},
+        "id": {"type": "string", "pattern": "^k\\d{4,}$"},
+        "text": {"type": "string", "maxLength": 400}
+      },
+      "required": ["id", "text"],
+      "additionalProperties": false
+    },
+    {
+      "title": "trim_clip",
+      "description": "Make a clip longer or shorter, up to the whole of its source. Give `in` / `out` (source seconds; `find` and `get_context` show them, with the words before and after), or `start_by` / `end_by` (seconds to add, minus to take away, at that end). Everything after it moves along.",
+      "properties": {
+        "op": {"const": "trim_clip"},
+        "clip": {"type": "string"},
+        "in": {"type": "number", "minimum": 0},
+        "out": {"type": "number", "minimum": 0},
+        "start_by": {"type": "number"},
+        "end_by": {"type": "number"},
+        "snap": {"type": "boolean", "description": "Default true: never cut inside a word."}
+      },
+      "required": ["clip"],
+      "minProperties": 3,
+      "additionalProperties": false
+    },
+    {
+      "title": "split_clip",
+      "description": "Cut a clip in two at a moment of the video (output seconds). The second half gets a new id.",
+      "properties": {
+        "op": {"const": "split_clip"},
+        "clip": {"type": "string"},
+        "at": {"type": "number", "minimum": 0},
+        "snap": {"type": "boolean", "description": "Default true: never cut inside a word."}
+      },
+      "required": ["clip", "at"],
+      "additionalProperties": false
+    },
+    {
+      "title": "cut_out",
+      "description": "Take a stretch out of the middle of a clip, such as one sentence: `in` / `out` in source seconds, as in the clip's `source_in` / `source_out`. What comes before and after it stays, as two clips.",
+      "properties": {
+        "op": {"const": "cut_out"},
+        "clip": {"type": "string"},
+        "in": {"type": "number", "minimum": 0},
+        "out": {"type": "number", "minimum": 0},
+        "snap": {"type": "boolean", "description": "Default true: never cut inside a word."}
+      },
+      "required": ["clip", "in", "out"],
+      "additionalProperties": false
+    },
+    {
+      "title": "delete_clips",
+      "description": "Take clips out; what follows closes the gap. B-roll laid over a deleted clip goes with it.",
+      "properties": {
+        "op": {"const": "delete_clips"},
+        "clips": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": true}
+      },
+      "required": ["clips"],
+      "additionalProperties": false
+    },
+    {
+      "title": "move_clip",
+      "description": "A main clip: play it right after the clip `after` ('' = first). A B-roll clip: show it from `at` (output seconds).",
+      "properties": {
+        "op": {"const": "move_clip"},
+        "clip": {"type": "string"},
+        "after": {"type": "string"},
+        "at": {"type": "number", "minimum": 0}
+      },
+      "required": ["clip"],
+      "minProperties": 3,
+      "maxProperties": 3,
+      "additionalProperties": false
+    },
+    {
+      "title": "replace_clip",
+      "description": "Show another shot in a clip's place, as long as the clip was. `find` lists the shots of the footage.",
+      "properties": {
+        "op": {"const": "replace_clip"},
+        "clip": {"type": "string"},
+        "shot": {"type": "string", "description": "DJI_0655:s001, or a media id."},
+        "in": {"type": "number", "minimum": 0, "description": "Source seconds; default: the shot's best part."},
+        "out": {"type": "number", "minimum": 0}
+      },
+      "required": ["clip", "shot"],
+      "additionalProperties": false
+    },
+    {
+      "title": "add_clip",
+      "description": "Add a shot: over the picture as B-roll from `at` (output seconds, 3 s unless `out` says otherwise), or between the main clips after the clip `after` ('' = first).",
+      "properties": {
+        "op": {"const": "add_clip"},
+        "shot": {"type": "string", "description": "DJI_0655:s001, or a media id."},
+        "at": {"type": "number", "minimum": 0},
+        "after": {"type": "string"},
+        "in": {"type": "number", "minimum": 0, "description": "Source seconds; default: the shot's best part."},
+        "out": {"type": "number", "minimum": 0},
+        "role": {"enum": ["voice", "ambience", "mute"], "description": "Its sound. Default: B-roll mute; a main clip voice when somebody talks in it, else ambience."}
+      },
+      "required": ["shot"],
+      "additionalProperties": false
+    },
+    {
+      "title": "set_card",
+      "description": "Change a place card's text, when it shows (output seconds) or for how long.",
+      "properties": {
+        "op": {"const": "set_card"},
+        "card": {"type": "string"},
+        "title": {"type": "string", "maxLength": 60},
+        "subtitle": {"type": "string", "maxLength": 80},
+        "at": {"type": "number", "minimum": 0},
+        "duration": {"type": "number", "exclusiveMinimum": 0, "maximum": 20}
+      },
+      "required": ["card"],
+      "minProperties": 3,
+      "additionalProperties": false
+    },
+    {
+      "title": "add_card",
+      "description": "Add a place card: a name and one line of detail, for 4 s unless told otherwise.",
+      "properties": {
+        "op": {"const": "add_card"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 60},
+        "subtitle": {"type": "string", "maxLength": 80},
+        "at": {"type": "number", "minimum": 0},
+        "duration": {"type": "number", "exclusiveMinimum": 0, "maximum": 20}
+      },
+      "required": ["title", "at"],
+      "additionalProperties": false
+    },
+    {
+      "title": "delete_card",
+      "description": "Take a place card away.",
+      "properties": {
+        "op": {"const": "delete_card"},
+        "card": {"type": "string"}
+      },
+      "required": ["card"],
+      "additionalProperties": false
+    }
+  ]
+}
