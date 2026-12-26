@@ -194,6 +194,7 @@ Each skill works on its own and shares plain JSON files in a `.edit/` folder, so
 | | [`video-shorts`](skills/media/video-shorts) | Directs 2–3 vertical Shorts / Reels from the finished film: one hook each, boxed 4:3 / 16:9 framing, burned-in title and captions, an end line pointing to the full video, covers and an Instagram version |
 | | [`youtube-publish`](skills/media/youtube-publish) | Writes the approved metadata, languages, thumbnail, captions and playlist to your YouTube video; shows every API call and its quota first; also pushes and schedules your Shorts |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | Maps each drop in audience retention back to the scene, clip and words; keeps lessons for the next video |
+| | [`vlog-retro`](skills/media/vlog-retro) | Reads the editing session (your corrections, errors, steps done by hand) and keeps the lessons: channel and series settings for the next episode, fixes for the skills |
 
 </details>
 

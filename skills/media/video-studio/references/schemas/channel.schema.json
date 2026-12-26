@@ -50,6 +50,36 @@
         },
         "notes": {
           "type": "string"
+        },
+        "label": {
+          "type": "object",
+          "description": "The series label video-thumbnail draws in a corner of every thumbnail of a series (a pill with the series name and episode, e.g. 台北大縱走第六段). The text comes from series.label.",
+          "properties": {
+            "fill": {
+              "type": "string",
+              "description": "Pill colour (hex)."
+            },
+            "color": {
+              "type": "string",
+              "description": "Text colour (hex), default white."
+            },
+            "border": {
+              "type": "string",
+              "description": "Outline colour (hex), or empty for none."
+            },
+            "position": {
+              "enum": [
+                "top-left",
+                "top-right"
+              ],
+              "default": "top-left"
+            }
+          },
+          "additionalProperties": false
+        },
+        "headline": {
+          "type": "string",
+          "description": "Colour of the plain words of a thumbnail headline (hex), default white; [accent] words use the variant's accent."
         }
       },
       "additionalProperties": true
@@ -201,11 +231,133 @@
         }
       },
       "additionalProperties": false
+    },
+    "release": {
+      "$ref": "#/$defs/release",
+      "description": "The channel's usual release slot, when a series names none."
+    },
+    "localize": {
+      "type": "object",
+      "description": "Defaults for video-localize. The channel's shared glossary lives in glossary.json next to channel.json.",
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Languages every video is translated into (YouTube codes), unless a series says otherwise."
+        }
+      },
+      "additionalProperties": true
+    },
+    "series": {
+      "type": "array",
+      "description": "Series of episodes (台北大縱走 sections …): what every episode shares, so the next one starts from it.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "Thumbnail label with {n} (6) or {n_zh} (六) for the episode: 台北大縱走第{n_zh}段."
+          },
+          "label_localized": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The label per language: {\"en\": \"Taipei Grand Trail • Section {n}\"}."
+          },
+          "playlist": {
+            "type": "string",
+            "description": "Playlist title every episode is added to."
+          },
+          "release": {
+            "$ref": "#/$defs/release"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "string"
+          },
+          "episodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "n": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "published": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "url"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": true
+      }
     }
   },
   "required": [
     "version",
     "name"
   ],
-  "additionalProperties": true
+  "additionalProperties": true,
+  "$defs": {
+    "release": {
+      "type": "object",
+      "description": "A weekly release slot: youtube-publish's --publish-at next schedules the next one.",
+      "properties": {
+        "weekday": {
+          "enum": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ]
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "IANA zone, e.g. Asia/Taipei."
+        }
+      },
+      "required": [
+        "weekday",
+        "time",
+        "timezone"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

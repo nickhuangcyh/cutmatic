@@ -42,7 +42,8 @@ A new source clip always starts a new caption (teaser bites don't run together).
    - split an awkward line with ` / `.
    Don't rephrase, shorten or "improve" what was said — the user chose spoken wording.
    When unsure, leave it and list it for the user. Then:
-   `uv run scripts/captions.py apply --by agent` (records fixes, rebuilds).
+   `uv run scripts/captions.py apply --by agent` (records fixes, rebuilds, and lists every
+   new / changed / removed caption — read it, see step 5).
 
 3. **Check**: video-qc `uv run scripts/qc.py --captions` (sibling skill). Failures (line
    too long, overlap, stale) must be fixed; warnings (fast lines, captions across a cut)
@@ -53,12 +54,24 @@ A new source clip always starts a new caption (teaser bites don't run together).
    review lines' times match the player's). Say how many captions, what you
    fixed (a short list), what you were unsure about (with ids), and the reading-speed
    warnings. Tell them how to edit: change the text after `|`, ` / ` splits, empty
-   removes, then say they're done. They can also just tell you ("k0039 的竹峰改主峰").
+   removes, then say they're done. They can also just tell you ("k0039 的竹峰改主峰"), or
+   name the rough cut's clip id they saw on screen ("c006 達成 九五峯"): every line shows
+   its clips as `[c006]`, so `grep '\[c006' review.md` finds the lines to edit.
 
 5. **Apply their edits**: `uv run scripts/captions.py apply --by user` (if they told you
    instead, edit review.md yourself and still use `--by user`), qc again, and say what
    changed — the preview video is already updated; a player that had it open must reopen it.
    Repeat until they approve.
+
+   **Read every line `apply` prints** — it lists each caption that is new (`+`), changed
+   (`~ old → new`) or gone (`-`) since the previous build, with id, time and clip. Check
+   that only the lines you meant changed and that nothing unexpected is new. A caption of
+   one character (`WARNING k0117 02:50.0 [c006] | 峰`, also listed at the top of
+   review.md) is almost always a word a fix left behind — e.g. 「馬城 秋五」 →
+   「達成 九五峯」 leaving 「峰」 on its own line. Fix it before showing the user, by
+   clearing that line or folding the word into the fixed line; a leftover found after the
+   captions are locked and translated means releasing the lock and redoing everything.
+   Clearing one piece of a split fix (`…主 / 峰`) edits that fix and keeps the rest of it.
 
    When the user says they edited review.md themselves, that is all it takes: run
    `captions.py apply` (`--by user` is the default). Don't run `build` first (it would
@@ -90,7 +103,8 @@ new or changed lines need review.
 
 ## Files
 
-- `review.md` — what the user edits. Lines: `k0012 00:29.2 ?| text`. The `build …` stamp
+- `review.md` — what the user edits. Lines: `k0012 00:29.2 [c006] ?| text` (`[c006]`: the
+  rough cut's clip ids the line is heard in; review files without it still apply). The `build …` stamp
   in its header must match `cues.json`; `apply` refuses a review from an older build.
   Ids are kept across rebuilds — removing or splitting a line doesn't renumber the rest
   (a split's second half and new lines get the next free number), so ids the user already

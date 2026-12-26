@@ -194,6 +194,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | | [`video-shorts`](skills/media/video-shorts) | 完成した本編から縦型の Shorts / リールを 2〜3 本演出：1 本に 1 つのフック、4:3・16:9 の枠に収めた映像、焼き込みのタイトルと字幕、本編へ誘導する締めの一言、カバー画像と Instagram 版 |
 | | [`youtube-publish`](skills/media/youtube-publish) | 承認済みのメタデータ、他言語版、サムネイル、字幕、再生リストを YouTube の動画に書き込みます。先にすべての API 呼び出しとそのクォータを見せます。Shorts の情報更新と予約投稿も |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | 視聴維持率が落ちた箇所を、シーン・クリップ・セリフに対応づけます。次の動画への教訓を残します |
+| | [`vlog-retro`](skills/media/vlog-retro) | 編集セッション（あなたの修正、エラー、手作業になった工程）を振り返り、学びを残す：次回のためのチャンネル・シリーズ設定と、スキルの修正 |
 
 </details>
 

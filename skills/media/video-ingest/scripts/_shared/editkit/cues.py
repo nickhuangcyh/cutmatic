@@ -17,7 +17,9 @@ from . import timemap
 from .jsonio import read_json, write_json
 from .paths import Workspace
 
-LINE = re.compile(r"^(k\d{4})\s+(\S+)\s*([?✎]*)\s*\|\s?(.*)$")
+# `k0012 00:29.2 [c006] ?| text` — groups: id, time, marks, text. The `[c006]` (the rough
+# cut's clip ids, as burned in on screen) is optional, so older review.md files still parse.
+LINE = re.compile(r"^(k\d{4})\s+(\S+)(?:\s+\[[^\]|]*\])?\s*([?✎]*)\s*\|\s?(.*)$")
 
 
 def now() -> str:
@@ -157,6 +159,19 @@ Edit the text after `|` on each line, save, and tell me you're done.
 }
 
 
+def clip_label(cue: dict) -> str:
+    """The rough cut's clip ids a caption is heard in (`[c006]`, `[c006,c007]`), so a note
+    given by clip id ("c006 達成 九五峯") maps straight to its lines."""
+    ids = list(dict.fromkeys(cue.get("clips") or []))
+    return f" [{','.join(ids)}]" if ids else ""
+
+
+def stubs(cues: list[dict]) -> list[dict]:
+    """Captions with at most one real character (「峰」, 「…」): almost always what was left
+    over after a fix moved words around, rarely something that was really said alone."""
+    return [c for c in cues if sg.is_stub(c["text"])]
+
+
 def write_review(ws: Workspace, tl: dict, data: dict, proj: dict) -> None:
     titles = {s["id"]: s.get("title", s["id"]) for s in tl.get("scenes", [])}
     out = [REVIEW_HEAD[zh(proj)].format(rev=tl.get("revision"), dur=tc(tl["settings"]["duration"]),
@@ -166,13 +181,19 @@ def write_review(ws: Workspace, tl: dict, data: dict, proj: dict) -> None:
                            else "These corrections no longer match the cut (re-cut) and were not applied:") + "**")
         out += [f"- {d['orig']} → {d['text']}" for d in data["dropped_corrections"]]
         out.append("")
+    if stubs(data["cues"]):
+        out.append("**" + ("這些字幕只有一個字（多半是改字後留下的殘字）：確認真的有人只說這個字，否則清空："
+                           if zh(proj) else "These captions have a single character (usually left over after a "
+                           "fix): keep them only if that is really all that was said, otherwise clear them:") + "**")
+        out += [f"- {c['id']} {tc(c['start'])}{clip_label(c)} 「{c['text']}」" for c in stubs(data["cues"])]
+        out.append("")
     scene = object()
     for c in data["cues"]:
         if c.get("scene") != scene:
             scene = c.get("scene")
             out.append(f"\n## {scene} {titles.get(scene, '')}".rstrip())
         mark = ("✎" if c.get("correction") else "") + ("?" if c.get("low") else "")
-        out.append(f"{c['id']} {tc(c['start'])} {mark}| {c['text']}".replace("  |", " |"))
+        out.append(f"{c['id']} {tc(c['start'])}{clip_label(c)} {mark}| {c['text']}".replace("  |", " |"))
     (ws.captions_dir / "review.md").write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
@@ -242,7 +263,11 @@ def set_text(corr: dict, cues: list[dict], cue_id: str, text: str, heard: dict[s
             items.remove(owner)
             for c in pieces:
                 add(words=c["words"], orig=machine(c["words"]), text=c["text"], by=owner["by"], at=owner.get("at", stamp),
-                    **({"clips": owner["clips"]} if owner.get("clips") else {}))
+                    **{k: list(owner[k]) for k in ("clips", "history") if owner.get(k)})
+        elif not owner.get("clips"):          # not every piece is on screen: change this one inside the fix
+            owner.setdefault("history", []).append({"by": owner["by"], "text": owner["text"], "at": owner.get("at", "")})
+            owner.update(text=replace_piece(owner["text"], cue["text"], text), by=by, at=stamp)
+            return True
     if not text:                              # removing a line removes it here only, not where
         add(words=cue["words"], orig=cue["text"], text="", by=by, at=stamp, clips=cue["clips"])   # the same words recur
         return True
@@ -257,6 +282,17 @@ def set_text(corr: dict, cues: list[dict], cue_id: str, text: str, heard: dict[s
         items.remove(i)
     add(words=cue["words"], orig=orig, text=text, by=by, at=stamp)
     return True
+
+
+def replace_piece(text: str, piece: str, new: str) -> str:
+    """`text` (a fix, pieces split by ' / ') with `piece` replaced by `new`, or dropped when
+    `new` is empty. A piece that came from wrapping a long fix is replaced where it occurs."""
+    pieces = [p.strip() for p in re.split(r"\s*/\s*", text)]
+    if piece in pieces:
+        k = pieces.index(piece)
+        pieces[k:k + 1] = [new] if new else []
+        return " / ".join(pieces)
+    return re.sub(r"\s{2,}", " ", text.replace(piece, new, 1)).strip()
 
 
 def machine_text(cue: dict, inner: list[dict]) -> str:

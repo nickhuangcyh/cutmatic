@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/engage.schema.json",
+  "title": "engage",
+  "description": "Texts that invite viewers to interact (`.edit/publish/engage.json`): a pinned comment, a community-post quiz about the film and a poll. youtube-metadata's `engage prepare` starts it, the agent writes the words, `engage check` checks it and writes `engage.md` for the user to paste by hand (the API cannot create community posts).",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "pinned_comment": {
+      "type": "string",
+      "description": "The creator's own comment, pinned under the video. Ends with a question."
+    },
+    "quiz": {
+      "type": "array",
+      "description": "2–3 questions whose answers are facts said or shown in the film.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "description": "Exactly 3 choices.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "answer": {
+            "type": "string",
+            "description": "The correct option, written exactly as in options."
+          },
+          "at": {
+            "type": [
+              "string",
+              "number"
+            ],
+            "description": "Where the film gives the answer: m:ss, h:mm:ss or seconds."
+          },
+          "keywords": {
+            "type": "array",
+            "description": "Words said in the captions around `at`, to check the time.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "explain": {
+            "type": "string",
+            "description": "One line for the answer post."
+          }
+        }
+      }
+    },
+    "poll": {
+      "type": "object",
+      "description": "Optional: what viewers want next.",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "description": "2–4 choices.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "checked": {
+      "type": "object",
+      "description": "Written by `engage check`.",
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "errors": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "required": [
+    "version"
+  ]
+}

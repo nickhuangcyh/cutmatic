@@ -194,6 +194,7 @@ Jeder Skill funktioniert für sich und teilt einfache JSON-Dateien in einem `.ed
 | | [`video-shorts`](skills/media/video-shorts) | Inszeniert 2–3 vertikale Shorts / Reels aus dem fertigen Film: je ein Aufhänger, Bild im 4:3- oder 16:9-Rahmen, eingebrannter Titel und Untertitel, ein Schlusssatz, der zum ganzen Video führt, Cover und eine Instagram-Version |
 | | [`youtube-publish`](skills/media/youtube-publish) | Schreibt die freigegebenen Metadaten, Sprachen, Thumbnail, Untertitel und Playlist auf dein YouTube-Video; zeigt vorher jeden API-Aufruf und sein Kontingent; aktualisiert und plant auch deine Shorts |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | Ordnet jeden Einbruch der Zuschauerbindung Szene, Clip und Worten zu; behält Lehren fürs nächste Video |
+| | [`vlog-retro`](skills/media/vlog-retro) | Liest die Schnittsitzung (deine Korrekturen, Fehler, Handarbeit) und behält das Gelernte: Kanal- und Serieneinstellungen für die nächste Folge, Korrekturen an den Skills |
 
 </details>
 

@@ -59,6 +59,10 @@ video's current privacy is kept.
 
 - **Privacy:** ask, never assume. `--publish-at` schedules it: the video stays private until
   that time, then turns public.
+- **A series' usual slot:** when the user says "一樣週四晚上 7 點" and the series (or channel)
+  has a `release` slot, `--publish-at next` takes the next one (at least 2 h ahead); the plan
+  prints it with its zone. If no slot is saved yet, give the time itself and offer to save
+  the slot in `channel.json` (youtube-metadata, "Series") for the next episode.
 - If anything changes after the plan (a metadata edit, a new thumbnail), `send` refuses.
   Run plan again and show it again.
 
@@ -68,7 +72,10 @@ After the user agrees: `uv run scripts/publish.py send --confirmed`. It sends th
 order and stops at the first failure. Steps already sent are kept in the record, so fixing
 the problem and running plan and send again continues from there.
 
-- Tell the user what was sent, the link, and the Studio link.
+- Tell the user what was sent, the link, and the Studio link, in their language.
+- When the video belongs to a series, `send` records it in `channel.json` → the series'
+  `episodes` (number, title, link, publish time): the next episode's description, end screen
+  and pinned comment link to it from there.
 - Go through **What only Studio can do** (below) with them.
 - Remind them that YouTube processes captions and thumbnails within minutes.
 

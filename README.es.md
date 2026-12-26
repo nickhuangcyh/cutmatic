@@ -194,6 +194,7 @@ Cada skill funciona por sí solo y comparte archivos JSON sencillos en una carpe
 | | [`video-shorts`](skills/media/video-shorts) | Dirige 2–3 Shorts / Reels verticales a partir de la película terminada: un gancho cada uno, imagen enmarcada en 4:3 o 16:9, título y subtítulos incrustados, un cierre que lleva al vídeo completo, portadas y una versión para Instagram |
 | | [`youtube-publish`](skills/media/youtube-publish) | Escribe en tu vídeo de YouTube los metadatos aprobados, los idiomas, la miniatura, los subtítulos y la lista de reproducción; antes muestra cada llamada a la API y su cuota; también actualiza y programa tus Shorts |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | Lleva cada caída en la retención de audiencia a la escena, el clip y las palabras; guarda lecciones para el próximo vídeo |
+| | [`vlog-retro`](skills/media/vlog-retro) | Repasa la sesión de edición (tus correcciones, errores, pasos hechos a mano) y guarda lo aprendido: ajustes del canal y la serie para el próximo episodio, mejoras de las skills |
 
 </details>
 

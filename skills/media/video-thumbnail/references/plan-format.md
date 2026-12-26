@@ -21,7 +21,7 @@
 
 | field | meaning |
 |---|---|
-| `id` | `T1`–`T3` (YouTube's Test & Compare takes 3) |
+| `id` | `T1`–`T6`; `choose` takes up to 3 (YouTube's Test & Compare) |
 | `frame` | a candidate id from the sheet: `F..` film, `P..` photo, `A..` AI version |
 | `template` | `bold` (huge outlined text on a shaded side, optional subtext in an accent pill), `band` (a colour band with the text), `badge` (a pill with a short label + text at the bottom), `clean` (picture only). `bold` and `band` need `text`; `badge` needs `text` or `badge` |
 | `text` | headline. ` / ` or a newline breaks the line (otherwise one long line is wrapped once). `[word]` is drawn in the accent colour |
@@ -32,7 +32,11 @@
 | `crop` | `x`, `y`: centre of the 16:9 window as fractions of the frame; `zoom` ≥ 1 to go closer |
 | `enhance` | 0–2: the contrast, colour and sharpness lift (default 1; 0 leaves the picture as shot) |
 | `cutout` | `true` puts the subject in front of the text, `"outline"` adds a white edge. Needs `scripts/cutout.py <frame>` first |
+| `series` | `true`: the channel's series label in a top corner (`channel.json` → `series[].label` with this episode's number from `.edit/project.json` → `series`, coloured by `brand.label`). The headline moves below it |
+| `label` | the label's text, when it should differ from the channel's (rare) |
+| `pill` | a short fact in a pill above the bottom-right corner, clear of the length badge (「攻頂九五峯 375m」) |
+| `pill_color` | `#RRGGBB`, default red `#DC2626` |
 | `why` | one line for the user |
 
-`localized.<lang>.<id>` replaces `text`, `subtext` and `badge` for `render --lang <lang>`: a key it leaves out is left off that language's thumbnail (render warns), never drawn in the original language. The font must have the language's characters, or render stops and names them.
+`localized.<lang>.<id>` replaces `text`, `subtext`, `badge` and `pill` for `render --lang <lang>`; the series label comes from `series[].label_localized.<lang>` (or a `label` here): a key it leaves out is left off that language's thumbnail (render warns), never drawn in the original language. The font must have the language's characters, or render stops and names them.
 Everything else (frame, template, crop) is shared, so every language gets the same design.

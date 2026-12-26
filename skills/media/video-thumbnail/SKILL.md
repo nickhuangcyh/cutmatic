@@ -27,13 +27,23 @@ and nothing the video doesn't contain.
   title in `.edit/publish/metadata.json`, if it exists yet. The thumbnail and the title are
   designed together: the title carries the place and keywords, the thumbnail carries the
   feeling or the payoff (「一小時登頂」, 「差點放棄」, a number).
-- The channel's `brand` (colours, font) and `insights.md` come from the channel folder
-  (`metadata.py channel show`).
+- **The thumbnail text must make sense on its own.** Most people decide from the picture and
+  its words before they read the title. 「下午[再走一段]」 only means something next to the
+  title; 「挑戰一天 / [走兩段？]」 is a promise anyone gets. If the best words are already in
+  the title, change the title (youtube-metadata) rather than weaken the thumbnail.
+- The channel's `brand` (colours, font, `label`), its series (`metadata.py series`: the
+  label of this episode) and `insights.md` come from the channel folder
+  (`metadata.py channel show`). Look at the channel's earlier thumbnails too (the user's
+  folder or the episodes' links): a series keeps one look, and a viewer of episode 4
+  should recognise episode 6.
 - **Ask the user, in one message, only what you can't tell:**
   - what someone should feel or learn at a glance (the view, the struggle, the achievement,
     a tip)
-  - whether their face should be on it, and if so, which expression
-  - whether the channel has a series look to keep
+  - whether their face should be on it, and if so, which expression. A vlog where the
+    person talks to the camera usually wants them on it: propose a frame with their face
+    unless they say otherwise
+  - whether the channel has a series look to keep (if the series has a `label`, it does:
+    use `"series": true`)
   - words they want, or words they never use
 
   Suggest answers from the digest so they can simply agree.
@@ -62,13 +72,18 @@ contrast, room for text on one side.
 ## 3. Propose 2–3 variants
 
 Write `.edit/plan/thumbnails.json` (`references/plan-format.md`). Each variant is a
-different idea, not a different colour. For example:
+different idea, not a different colour (up to 6 can be drawn to compare; `choose` takes 3).
+For example:
 - **T1**: the payoff in big text (`bold`, 「一小時[登頂]」 with the accent word)
 - **T2**: a number badge with a reaction (`badge`, 1120m + 「我低估了[七星山]」)
 - **T3**: the view alone with a short `band`
+- **A series episode**: `"series": true` draws the channel's label (「台北大縱走第六段」 in its
+  green pill) in the top corner, the headline below it, and `pill` a short fact above the
+  bottom-right corner (「攻頂九五峯 375m」, `pill_color` red by default). Never shorten the
+  series label to make it bigger: it is the series' mark, not the headline
 
 Rules (`references/design.md`):
-- **2–6 words** (Chinese ≤ 8 characters), never the title again
+- **2–6 words** (Chinese ≤ 8 characters) in the headline, never the title again
 - never a word from `.edit/project.json` → `avoid_terms` (an organisation's name, how the trip
   was booked): `render` stops with an ERROR, in every language
 - one accent word in `[brackets]`

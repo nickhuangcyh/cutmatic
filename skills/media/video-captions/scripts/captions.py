@@ -70,10 +70,13 @@ def note(ws: Workspace, media: str, src: float, length: float, text: str, by: st
 
 def build(ws: Workspace, quiet: bool = False) -> dict:
     tl = load_timeline(ws)
-    data = cues.rebuild(ws, tl)
+    path = ws.captions_dir / "cues.json"
+    before = read_json(path)["cues"] if path.exists() else []
+    data = cues.rebuild(ws, tl, before)
     note = preview(ws, data, cues.project(ws))
     if not quiet:
         report(ws, data, timemap.cut_points(tl))
+        show_changes(before, data["cues"])
         print(note)
     return data
 
@@ -122,6 +125,32 @@ def report(ws: Workspace, data: dict, cuts: list[float]) -> None:
               + ", ".join(c["id"] for c in long_[:10]))
     if data["dropped_corrections"]:
         print(f"  {len(data['dropped_corrections'])} corrections no longer match the cut (listed at the top of review.md)")
+    for c in cues.stubs(lines):
+        print(f"  WARNING {c['id']} {cues.tc(c['start'])}{cues.clip_label(c)} | {c['text']}  ← a single character: "
+              "a leftover from a fix? Clear it in review.md unless it was really said alone")
+
+
+def show_changes(before: list[dict], after: list[dict]) -> None:
+    """Every caption that is new, changed or gone since the previous build, one per line —
+    a count alone ("117 captions") hides a leftover word that became its own caption."""
+    if not before:
+        return
+    old = {c["id"]: c for c in before}
+    new_ids = {c["id"] for c in after}
+    added = [c for c in after if c["id"] not in old]
+    changed = [c for c in after if c["id"] in old and c["text"] != old[c["id"]]["text"]]
+    gone = [c for c in before if c["id"] not in new_ids]
+    if not (added or changed or gone):
+        print("  no caption text changed since the previous build")
+        return
+    print(f"  since the previous build: {len(added)} new, {len(changed)} changed, {len(gone)} removed")
+    for c in changed:
+        print(f"  ~ {c['id']} {cues.tc(c['start'])}{cues.clip_label(c)} | {old[c['id']]['text']} → {c['text']}")
+    for c in added:
+        warn = "   ← NEW single-character caption: a leftover?" if sg.is_stub(c["text"]) else ""
+        print(f"  + {c['id']} {cues.tc(c['start'])}{cues.clip_label(c)} | {c['text']}{warn}")
+    for c in gone:
+        print(f"  - {c['id']} {cues.tc(c['start'])}{cues.clip_label(c)} | {c['text']}")
 
 
 # ------------------------------------------------------------------ apply
