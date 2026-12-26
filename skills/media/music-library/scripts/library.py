@@ -487,6 +487,7 @@ def place_cmd(lib_arg: str | None, dry_run: bool) -> int:
     import fit as ft
     import place as pl
     from editkit import lock, timemap
+    from editkit.filelock import editing
     ws = Workspace(find_root())
     if not ws.timeline.exists():
         print("No .edit/timeline.json here — run this in the footage folder after the cut is built.")
@@ -548,8 +549,16 @@ def place_cmd(lib_arg: str | None, dry_run: bool) -> int:
     for gone in {o["file"] for o in old.values()} - {s["file"] for s in state}:
         (ws.music_dir / gone).unlink(missing_ok=True)
     write_json(state_path, {"version": 1, "library": str(lib), "blocks": state})
-    raw["music"] = entries
-    write_json(ws.timeline, raw, schema="timeline")
+    with editing(ws):                                    # fitting took a while: change only the music of the cut as it is now
+        now = read_json(ws.timeline, schema="timeline")
+        if [now.get("clips"), now.get("scenes")] != [raw.get("clips"), raw.get("scenes")]:
+            print("The cut changed while the music was being fitted: run place again.")
+            return 1
+        levels = {b["id"]: float(b.get("gain_db", 0.0)) for b in read_json(ws.music_plan)["blocks"]}
+        for x in entries:
+            x["gain_db"] = levels.get(x["block"], x["gain_db"])
+        raw = {**now, "music": entries}
+        write_json(ws.timeline, raw, schema="timeline")
 
     lines, assumed = credit_lines(lib, [b["track"] for b in blocks])
     (ws.music_dir / "credits.txt").write_text(("\n\n".join(lines) or "(no credit needed)") + "\n", encoding="utf-8")

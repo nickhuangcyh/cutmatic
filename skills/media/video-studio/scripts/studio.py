@@ -1,20 +1,28 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["jsonschema>=4.22", "numpy>=1.26", "starlette>=1.0,<2", "uvicorn>=0.30"]
+# dependencies = ["jsonschema>=4.22", "numpy>=1.26", "starlette>=1.0,<2", "uvicorn>=0.30", "jieba>=0.42",
+#                 "opencc-python-reimplemented>=0.1.7"]
 # ///
-"""Open the edit in a browser and play it at once, nothing rendered.
+"""Open the edit in a browser and play it at once, nothing rendered; change it from here too.
 
     uv run scripts/studio.py open   [--root DIR] [--no-browser]   # start (or find) the Studio, open it
     uv run scripts/studio.py status [--root DIR]
     uv run scripts/studio.py stop   [--root DIR]
 
+    uv run scripts/studio.py context                    # where the user is, what is there, levels, last steps
+    uv run scripts/studio.py find "2:14" | c012 | "words said or shown"
+    uv run scripts/studio.py op '[{"op": "set_mix", "duck_db": 22}]' --label "講話時配樂小聲"
+    uv run scripts/studio.py undo | redo | commands
+
 The page plays `.edit/timeline.json` straight from the proxies and the clips' own sound, and
-follows every change to the project's files by itself.
+follows every change to the project's files by itself. `op` works with the page open or closed;
+one call is one undo step. `commands` lists what there is.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import secrets
@@ -30,6 +38,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
+from editkit import ops, schemas  # noqa: E402
+from editkit.filelock import Busy  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
 FIRST_PORT = 4750
@@ -37,6 +47,13 @@ FIRST_PORT = 4750
 
 def state_file(ws: Workspace) -> Path:
     return ws.edit / "studio" / "server.json"
+
+
+def forget(ws: Workspace, pid: int) -> None:
+    """Remove the state of the server that ended, unless a newer one wrote its own."""
+    with contextlib.suppress(OSError, ValueError):
+        if json.loads(state_file(ws).read_text(encoding="utf-8")).get("pid") == pid:
+            state_file(ws).unlink()
 
 
 def running(ws: Workspace) -> dict | None:
@@ -77,7 +94,7 @@ def serve(ws: Workspace) -> int:
         uvicorn.run(make_app(ws, key, port), host="127.0.0.1", port=port, log_level="warning",
                     timeout_graceful_shutdown=1)
     finally:
-        path.unlink(missing_ok=True)
+        forget(ws, os.getpid())
     return 0
 
 
@@ -96,6 +113,31 @@ def start(ws: Workspace) -> dict:
     raise SystemExit(f"The Studio did not start:\n{log.read_text(encoding='utf-8')[-1500:]}")
 
 
+def edit(ws: Workspace, args) -> int:
+    """The commands that read or change the edit, for an agent or a script."""
+    import context
+    try:
+        if args.cmd == "context":
+            print(context.show(context.get(ws)))
+        elif args.cmd == "find":
+            print(context.show(context.find(ws, args.text)))
+        elif args.cmd == "op":
+            text = sys.stdin.read() if args.json == "-" else args.json
+            try:
+                asked = json.loads(text)
+            except ValueError as ex:
+                raise ops.OpError(f"that is not JSON: {ex}") from None
+            step = ops.apply(ws, asked if isinstance(asked, list) else [asked], by=args.by, label=args.label)
+            print(context.show(ops.summary(step)) if step else "nothing changed: it is already so")
+        else:
+            step = (ops.undo if args.cmd == "undo" else ops.redo)(ws, by=args.by)
+            print(f"{args.cmd}: {context.show(ops.summary(step))}")
+    except (ops.OpError, schemas.SchemaError, Busy) as ex:
+        print(ex)
+        return 1
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -104,13 +146,28 @@ def main() -> int:
         p.add_argument("--root")
         if name == "open":
             p.add_argument("--no-browser", action="store_true", help="print the address only")
+    for name in ("context", "find", "op", "undo", "redo", "commands"):
+        p = sub.add_parser(name)
+        p.add_argument("--root")
+        if name == "find":
+            p.add_argument("text")
+        if name == "op":
+            p.add_argument("json", help="one command or a list of them; - reads it from stdin")
+            p.add_argument("--label", help="what this step does, in the user's words (shown next to Undo)")
+        if name in ("op", "undo", "redo"):
+            p.add_argument("--by", choices=ops.BY, default="agent")
     args = ap.parse_args()
+    if args.cmd == "commands":
+        print(json.dumps(schemas.load("studio-op")["oneOf"], ensure_ascii=False, indent=1))
+        return 0
     ws = Workspace(args.root)
-    if args.cmd in ("open", "serve") and not ws.timeline.exists():
+    if args.cmd not in ("status", "stop") and not ws.timeline.exists():
         print("No .edit/timeline.json — the first cut comes before the Studio (vlog-director).")
         return 1
     if args.cmd == "serve":
         return serve(ws)
+    if args.cmd in ("context", "find", "op", "undo", "redo"):
+        return edit(ws, args)
     s = running(ws)
     if args.cmd == "status":
         print(f"running on port {s['port']} for {ws.root}" if s else "not running")
@@ -118,6 +175,11 @@ def main() -> int:
     if args.cmd == "stop":
         if s:
             os.kill(s["pid"], signal.SIGTERM)
+            for _ in range(80):                       # gone before we say so: an `open` right after must start a new one
+                if not running(ws):
+                    break
+                time.sleep(0.05)
+            forget(ws, s["pid"])
         print("stopped" if s else "not running")
         return 0
     s = s or start(ws)

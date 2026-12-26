@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 # ------------------------------------------------------------------ settings
 
@@ -206,6 +207,16 @@ def word_boundaries(text: str, cut=None, terms: tuple[str, ...] = ()) -> set[int
     """Character offsets in `text` where a word ends (jieba when available).
 
     Glossary terms (place names …) are never broken, whatever jieba thinks."""
+    return set(_known_boundaries(text, terms) if cut is None else _boundaries(text, cut, terms))
+
+
+@lru_cache(maxsize=20000)
+def _known_boundaries(text: str, terms: tuple[str, ...]) -> frozenset[int]:
+    """Kept, because changing one caption builds them all again and the others say the same as before."""
+    return frozenset(_boundaries(text, None, terms))
+
+
+def _boundaries(text: str, cut, terms: tuple[str, ...]) -> set[int]:
     if cut is None:
         try:
             import jieba  # type: ignore

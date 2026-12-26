@@ -9,7 +9,8 @@ import copy
 import json
 from pathlib import Path
 
-from editkit import assets, audio, channel, ducking, lock, mixing, overlays, timemap
+from editkit import assets, audio, channel, ducking, lock, mixing, ops, overlays, timemap
+from editkit.cues import load_words
 from editkit.jsonio import read_json
 from editkit.paths import Workspace, short_id
 
@@ -17,20 +18,11 @@ HERE = Path(__file__).resolve().parent
 CARD_TEMPLATES = HERE.parent.parent / "video-motion-graphics" / "assets" / "templates"
 
 
-def load_words(ws: Workspace, ids) -> dict[str, list[dict]]:
-    out = {}
-    for mid in ids:
-        p = ws.analysis(mid) / "transcript.json"
-        if p.exists():
-            out[mid] = [w for seg in read_json(p).get("segments", []) for w in seg.get("words", [])]
-    return out
-
-
-def mix_settings(ws: Workspace) -> dict:
-    """The levels audio-master would use now (this video's earlier mix, the channel's, the defaults)."""
+def mix_settings(ws: Workspace, timeline: dict) -> dict:
+    """The levels audio-master would use now (the timeline's own, an earlier mix's, the channel's, the defaults)."""
     side = ws.edit / "audio" / "mix.json"
     prev = (read_json(side).get("settings") or {}) if side.exists() else {}
-    values, _ = mixing.resolve_settings({}, prev, channel.edit_prefs(ws).get("mix") or {})
+    values, _ = mixing.resolve_settings({}, prev, channel.edit_prefs(ws).get("mix") or {}, timeline.get("mix"))
     return values
 
 
@@ -129,6 +121,12 @@ def describe(ws: Workspace, shots: set[str]) -> dict[str, str]:
     return out
 
 
+def history(ws: Workspace) -> dict:
+    """The step Undo would take back and the one Redo would do again."""
+    done, undone = ops.stacks(ops.log(ws))
+    return {"undo": ops.summary(done[-1]) if done else None, "redo": ops.summary(undone[-1]) if undone else None}
+
+
 def build(ws: Workspace) -> dict:
     timeline = read_json(ws.timeline, schema="timeline")
     tl = timemap.normalize(copy.deepcopy(timeline))
@@ -161,17 +159,19 @@ def build(ws: Workspace) -> dict:
         "clips": [{"id": c["id"], "scene": c.get("scene"), "track": c["track"], "media": c["media"],
                    "label": short_id(c["media"]), "at": c["at"], "duration": round(timemap.clip_duration(c), 6),
                    "in": c["in"], "out": c["out"], "speed": c["speed"], "role": audio.role_of(c),
+                   "has_sound": bool((index.get(c["media"]) or {}).get("audio")),
                    "media_duration": (index.get(c["media"]) or {}).get("duration"),
                    "text": text.get(c["id"], ""), "summary": shots.get(c.get("shot", ""), ""),
                    "reason": c.get("reason", "")} for c in tl["clips"]],
         "spans": spans, "sounds": sounds(tl, index), "music": music(ws, tl), "duck": duck_curve(tl, words),
-        "cues": cues, "cards": cards(tl), "mix": mix_settings(ws), "warnings": warnings,
+        "cues": cues, "cards": cards(tl), "mix": mix_settings(ws, timeline),
+        "history": history(ws), "warnings": warnings,
     }
 
 
 def watched(ws: Workspace) -> list[Path]:
     """Files whose change means the page must look again, whoever changed them."""
-    return [ws.timeline, ws.captions_dir / "cues.json", ws.edit / "audio" / "mix.json", ws.media_index,
+    return [ws.timeline, ops.log_path(ws), ws.captions_dir / "cues.json", ws.edit / "audio" / "mix.json", ws.media_index,
             ws.assets_index, ws.graphics_plan, ws.graphics_dir / "placement.json", ws.project]
 
 

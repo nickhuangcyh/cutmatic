@@ -9,9 +9,10 @@ import pytest
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "skills" / "media" / "video-captions" / "scripts"
 sys.path[:0] = [str(SCRIPTS), str(SCRIPTS / "_shared")]
-sg = pytest.importorskip("segment")
 captions = pytest.importorskip("captions")
 pytest.importorskip("jieba")
+from editkit import captioning as sg  # noqa: E402
+from editkit import cues as cuefiles  # noqa: E402
 
 
 def words(spec, media="A", t0=0.0, clip="c001"):
@@ -157,9 +158,9 @@ def test_the_same_words_heard_twice_get_the_fix_twice():
 
 def test_review_parse_and_term_changes():
     line = "k0010 00:22.0 ?| 然後 行使自己的公平權利"
-    m = captions.LINE.match(line)
+    m = cuefiles.LINE.match(line)
     assert m and m.group(1) == "k0010" and m.group(4) == "然後 行使自己的公平權利"
-    assert captions.LINE.match("k0003 00:08.4 ✎| ")
+    assert cuefiles.LINE.match("k0003 00:08.4 ✎| ")
     ch = captions.term_changes([{"orig": "大屯山竹峰", "text": "大屯山主峰", "by": "user"},
                                 {"orig": "不愧是台北大縱", "text": "不愧是台北大縱走", "by": "agent"}])
     assert ("竹峰", "主峰", "user") in ch or ("竹", "主", "user") not in ch
@@ -285,3 +286,22 @@ def test_build_makes_a_captioned_preview_of_the_current_rough_cut(tmp_path):
     (render / "roughcut.json").write_text(json.dumps(dict(meta, timeline_revision=0)), encoding="utf-8")
     r = _run(SCRIPTS / "captions.py", "build", root=tmp_path)
     assert r.returncode == 0 and "no captioned preview" in r.stdout and not out.exists()
+
+
+def test_fixing_one_half_of_a_split_line_keeps_the_other_half():
+    ws = words(chars("行使自己的公平權利"))
+    heard = {w["id"]: w["text"] for w in ws}
+    split = {"id": "x0001", "words": list(heard), "orig": "行使自己的公平權利", "text": "行使您的 / 公平權利", "by": "agent",
+             "at": "2026-12-06T00:00:00"}
+    corr = {"version": 1, "items": [split]}
+    lines, _ = sg.make_cues(ws, corr["items"], [], {})
+    assert cuefiles.set_text(corr, lines, lines[1]["id"], "公民權利", heard, "user")
+    again, unmatched = sg.make_cues(ws, corr["items"], [], {})
+    assert texts(again) == ["行使您的", "公民權利"] and not unmatched
+    assert "".join(i["orig"] for i in corr["items"]) == "行使自己的公平權利"
+    assert [i["by"] for i in corr["items"]] == ["agent", "user"]
+    # the same with one half removed, and the same text again is no change
+    assert cuefiles.set_text(corr, again, again[0]["id"], "", heard, "user")
+    left, _ = sg.make_cues(ws, corr["items"], [], {})
+    assert texts(left) == ["公民權利"]
+    assert not cuefiles.set_text(corr, left, left[0]["id"], " 公民權利 ", heard, "user")

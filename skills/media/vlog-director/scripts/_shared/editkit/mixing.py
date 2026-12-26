@@ -46,9 +46,9 @@ def loud_part(path: Path) -> float | None:
     return float(np.percentile(st, 90)) if st else loudness(path)["integrated_lufs"]
 
 
-def resolve_settings(flags: dict, prev: dict, chan: dict) -> tuple[dict, dict]:
-    """Each level from: the command-line flag → this video's earlier mix → the channel's
-    `edit.mix` → the built-in default. Returns (values, where each came from) keyed like
+def resolve_settings(flags: dict, prev: dict, chan: dict, mine: dict | None = None) -> tuple[dict, dict]:
+    """Each level from: the command-line flag → `mine`, the timeline's own `mix` (set in the Studio
+    or by an earlier flag) → this video's earlier mix → the channel's `edit.mix` → the built-in default. Returns (values, where each came from) keyed like
     DEFAULTS. An earlier mix only counts where the user chose the value for this video
     (an old mix.json without sources: where it differs from the default)."""
     src = prev.get("source") or {}
@@ -58,6 +58,8 @@ def resolve_settings(flags: dict, prev: dict, chan: dict) -> tuple[dict, dict]:
         earlier = name in prev and (src.get(name) in CHOSEN if src else prev[name] != default)
         if flags.get(k) is not None:
             values[k], sources[k] = flags[k], "flag"
+        elif (mine or {}).get(name) is not None:
+            values[k], sources[k] = mine[name], "video"
         elif earlier:
             values[k], sources[k] = prev[name], "video"
         elif chan.get(name) is not None:
@@ -69,7 +71,7 @@ def resolve_settings(flags: dict, prev: dict, chan: dict) -> tuple[dict, dict]:
     return values, sources
 
 
-FROM = {"flag": "flag", "video": "kept from the earlier mix", "channel": "channel", "default": "default"}
+FROM = {"flag": "flag", "video": "chosen for this video", "channel": "channel", "default": "default"}
 
 
 def describe_settings(values: dict, sources: dict) -> str:

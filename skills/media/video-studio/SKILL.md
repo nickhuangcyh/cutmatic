@@ -1,24 +1,58 @@
 ---
 name: video-studio
 description: >-
-  Open the edit in a browser and play it at once, without rendering: `.edit/timeline.json` straight from the proxies, with B-roll, captions, place cards, voice, natural sound and ducked music at the levels of the real mix. Shows scenes, clip ids, waveforms and captions on a timeline, and follows every change to the project by itself, so the user sees an edit as soon as it is made. Use this whenever the user wants to watch or check the current cut quickly, or is tired of waiting for renders: "打開 Studio", "開編輯器", "讓我看現在的剪輯", "不要輸出直接播", "open the studio", "preview without rendering", "play the timeline". Needs a built timeline (vlog-director). Not for making the video file (video-render) or exporting to another editor (video-export-otio, video-export-capcut).
-compatibility: Needs uv, ffmpeg and Google Chrome. Runs on this computer only; nothing is uploaded. Place cards show their text live when video-motion-graphics is installed alongside.
+  Open the edit in a browser, play it at once without rendering, and change it there or by command: `.edit/timeline.json` straight from the proxies, with B-roll, captions, place cards, voice, natural sound and ducked music at the levels of the real mix. The user drags levels and types caption fixes; the agent makes the same edits with `studio.py op` or MCP tools; both show within a second and share one undo. Use this whenever the user wants to watch or check the current cut quickly, wants a small change without waiting for a render, or edits by hand: "打開 Studio", "開編輯器", "讓我看現在的剪輯", "不要輸出直接播", "配樂小聲一點", "這句字幕打錯了", "這段大聲一點", "復原", "open the studio", "turn the music down", "fix this caption", "undo that". Needs a built timeline (vlog-director). Not for making the video file (video-render), the first cut (vlog-director) or exporting to another editor (video-export-otio, video-export-capcut).
+compatibility: Needs uv, ffmpeg and Google Chrome. Runs on this computer only; nothing is uploaded. Place cards show their text live when video-motion-graphics is installed alongside. MCP is optional.
 ---
 
 # video-studio
 
-Plays the timeline as it is now. Nothing is rendered, so a changed cut is on screen in
-well under a second.
+Plays the timeline as it is now, and changes it. Nothing is rendered: a level is heard while it
+moves, a new caption or an agent's edit is on screen in well under a second. Render once, when
+the user is happy.
 
-## Steps
+## Open it
 
 1. First run on a machine: `uv run scripts/check_setup.py`.
 2. From the footage folder: `uv run scripts/studio.py open`. It starts a small local server
    (or finds the one already running), opens the page and returns. `--no-browser` only
    prints the address. The address holds a key: give it to the user, nobody else.
-3. Tell the user it is open. Leave it running while you work: the page picks up changes to
-   the timeline, captions, cards and mix settings by itself.
+3. Tell the user it is open and what they can do there: drag levels, click a caption to fix it,
+   undo with ⌘Z. Leave it running while you work.
 4. `uv run scripts/studio.py stop` when the user is done.
+
+## Edit with the user
+
+Use these instead of editing `timeline.json` or `corrections.json` yourself. They work with the
+page open or closed.
+
+| Command | For |
+|---|---|
+| `studio.py context` | what "this" / "here" means: playhead, selected clip or music, levels, last steps |
+| `studio.py find "2:14"` (or `c012`, or words) | the place the user describes: what is said, shown, captioned there |
+| `studio.py op '<json>' --label "…"` | change the edit: one command or a list |
+| `studio.py undo` / `redo` | the last step, whoever made it |
+| `studio.py commands` | every command with its arguments |
+
+- One request = one `op` call with everything it needs, so one undo takes it back. `--label` says
+  what it does in the user's words; they see it next to Undo.
+- `set_mix`: whole-video levels in dB **below the voice**, so bigger is quieter. "配樂小聲一點" →
+  read the levels with `context`, then raise `music_up_db` and `duck_db` together by about 4.
+  "講話時配樂太大聲" → only `duck_db`.
+- `set_clip_audio`: one clip louder or quieter, muted, or treated as natural sound.
+- `set_music_gain`: one music block against the others.
+- `set_caption`: new text; ` / ` splits, empty removes. If the same mistake is in other lines,
+  `find` them and fix them in the same call.
+- A refused command changes nothing and says why. If undo says a value was changed again since,
+  tell the user; don't force it.
+- After an edit say in a line what changed. Don't render to show it.
+
+**MCP** (optional): the same as tools (`get_context`, `find`, `apply_ops`, `undo`, `redo`), quicker for
+many small edits: `claude mcp add video-studio -- uv run <this skill>/scripts/mcp_server.py`,
+with the agent running in the footage folder. Ask the user before adding it to their setup.
+
+After changes to clips made here, vlog-director's `build.py` refuses to build over them; run it with
+`--discard-edits` only if the user agrees to lose them.
 
 ## What it shows
 

@@ -4,7 +4,10 @@ const zh = {
   signedOut: "這個分頁的鑰匙過期了。請重新執行 studio.py open。", loading: "正在讀取剪輯…", measuring: "正在量測音量，聲音大小稍後會更準",
   revision: "第 {n} 版", locked: "已定剪", scenes: "場次", cards: "地點卡", broll: "B-roll", main: "主畫面", voice: "人聲",
   ambience: "環境音", music: "配樂", zoomIn: "放大", zoomOut: "縮小", fit: "全部顯示", source: "素材", length: "長度", low: "辨識信心低",
-  why: "選用原因", failed: "讀取剪輯失敗：",
+  why: "選用原因", failed: "讀取剪輯失敗：", mix: "混音", musicLevel: "配樂", dip: "講話時再壓低", ambienceLevel: "環境音",
+  cleanup: "人聲處理", light: "輕", strong: "強", noCleanup: "不處理", gain: "音量", role: "聲音", asVoice: "人聲", asAmbience: "環境音", asMute: "靜音",
+  block: "選取的配樂", undo: "復原", redo: "重做", you: "你", agent: "AI", editTip: "Enter 儲存　/ 拆成兩句　清空就刪除", edit: "修改字幕",
+  did_set_mix: "調整混音", did_set_clip_audio: "調整片段聲音", did_set_music_gain: "調整配樂音量", did_set_caption: "修改字幕",
 };
 const en: typeof zh = {
   play: "Play", pause: "Pause", captions: "Captions", details: "Selected clip", none: "Click a clip on the timeline to see what is said and why it was chosen.",
@@ -12,7 +15,10 @@ const en: typeof zh = {
   signedOut: "This tab's key has expired. Run studio.py open again.", loading: "Reading the cut…", measuring: "Measuring levels; loudness gets exact in a moment",
   revision: "Version {n}", locked: "Picture locked", scenes: "Scenes", cards: "Cards", broll: "B-roll", main: "Main", voice: "Voice",
   ambience: "Ambience", music: "Music", zoomIn: "Zoom in", zoomOut: "Zoom out", fit: "Show all", source: "Source", length: "Length", low: "Low recognition confidence",
-  why: "Why it was chosen", failed: "Could not read the cut: ",
+  why: "Why it was chosen", failed: "Could not read the cut: ", mix: "Mix", musicLevel: "Music", dip: "Lower under talking", ambienceLevel: "Natural sound",
+  cleanup: "Voice clean-up", light: "Light", strong: "Strong", noCleanup: "None", gain: "Level", role: "Sound", asVoice: "Voice", asAmbience: "Natural", asMute: "Muted",
+  block: "Selected music", undo: "Undo", redo: "Redo", you: "You", agent: "AI", editTip: "Enter saves · / splits · empty removes", edit: "Edit caption",
+  did_set_mix: "mix levels", did_set_clip_audio: "clip sound", did_set_music_gain: "music level", did_set_caption: "caption text",
 };
 const words = navigator.language.toLowerCase().startsWith("zh") ? zh : en;
 document.documentElement.lang = words === zh ? "zh-Hant" : "en";

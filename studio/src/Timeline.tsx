@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { peaks, type Clip, type Sound, type View } from "./api";
+import { peaks, type Clip, type Picked, type Sound, type View } from "./api";
 import { clock, t } from "./i18n";
 import type { Player } from "./player/player";
 
@@ -44,11 +44,12 @@ const Wave = memo(function Wave({ sound, zoom, tone }: { sound: Pick<Sound, "sou
   return <canvas ref={ref} width={width} height={30} />;
 });
 
-interface Props { view: View; player: Player; picked: string | null; pick: (id: string | null) => void }
+interface Props { view: View; player: Player; picked: Picked | null; pick: (p: Picked) => void }
 
 export function Timeline({ view, player, picked, pick }: Props) {
   const scroll = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
+  const shown = useRef(0);
   const [zoom, setZoom] = useState(0);
   const [win, setWin] = useState({ x: 0, w: 1200 });
   const fit = Math.max(0.2, (win.w - HEAD - 24) / view.duration);
@@ -92,7 +93,10 @@ export function Timeline({ view, player, picked, pick }: Props) {
     const move = () => {
       const s = scroll.current, x = (player.frame / view.fps) * pxRef.current + HEAD;
       if (head.current) head.current.style.transform = `translateX(${x}px)`;
-      if (s && player.playing && (x > s.scrollLeft + s.clientWidth - 40 || x < s.scrollLeft + HEAD)) s.scrollLeft = x - HEAD - 40;
+      const moved = player.frame !== shown.current;          // not when only the cut changed: the user may be looking elsewhere
+      shown.current = player.frame;
+      if (s && moved && (x > s.scrollLeft + s.clientWidth - 40 || x < s.scrollLeft + HEAD))
+        s.scrollLeft = x - HEAD - (player.playing ? 40 : (s.clientWidth - HEAD) / 3);
     };
     move();
     return player.subscribe(move);
@@ -119,10 +123,10 @@ export function Timeline({ view, player, picked, pick }: Props) {
   const step = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300].find((s) => s * px >= 70) ?? 600;
   const box = (at: number, d: number, row = 0, h = 0) => ({ left: at * px, width: Math.max(2, d * px - 1), top: row * h || undefined });
   const height = (r: { row: number }[], h: number) => (Math.max(0, ...r.map((x) => x.row)) + 1) * h;
-  const choose = (id: string, at: number) => { pick(id); player.seek(Math.ceil(at * view.fps - 1e-3)); };
+  const choose = (id: string, at: number, kind: Picked["kind"] = "clip") => { pick({ kind, id }); player.seek(Math.ceil(at * view.fps - 1e-3)); };
 
   const block = (c: Clip, row = 0) => (
-    <button key={c.id} data-clip={c.id} className={`clip ${c.track}`} aria-pressed={picked === c.id} style={box(c.at, c.duration, row, 40)}
+    <button key={c.id} data-clip={c.id} className={`clip ${c.track}`} aria-pressed={picked?.kind === "clip" && picked.id === c.id} style={box(c.at, c.duration, row, 40)}
             title={`${c.id} ${c.label}\n${c.text || c.summary}`} onClick={() => choose(c.id, c.at)}>
       {c.duration * px > 90 && <img src={`/media/thumb/${encodeURIComponent(c.media)}?t=${c.in.toFixed(1)}`} alt="" loading="lazy" draggable={false} />}
       {c.duration * px > 26 && <span>{c.id}<em>{c.text || c.summary}</em></span>}
@@ -164,11 +168,14 @@ export function Timeline({ view, player, picked, pick }: Props) {
           {(["voice", "ambience", "music"] as const).map((k) => lanes[k].length > 0 && (
             <div key={k} className={`track sound ${k}`}><b>{t(k)}</b><div style={{ height: height(lanes[k], 32) }}>
               {lanes[k].filter(({ item }) => seen(item, item.length)).map(({ item, row }) => (
-                <div key={`${"clip" in item ? item.clip : item.block}`} className="wave" style={box(item.at, item.length, row, 32)}
-                     title={"title" in item ? item.title : item.clip}>
+                <button key={`${"clip" in item ? item.clip : item.block}`} className="wave" style={box(item.at, item.length, row, 32)}
+                        title={"title" in item ? item.title : item.clip} data-block={"block" in item ? item.block : undefined}
+                        aria-pressed={picked?.id === ("clip" in item ? item.clip : item.block)}
+                        onClick={(e) => ("clip" in item ? choose(item.clip, item.at) : (pick({ kind: "music", id: item.block }),
+                          player.seek(((e.clientX - e.currentTarget.parentElement!.getBoundingClientRect().left) / px) * view.fps)))}>
                   <Wave sound={item} zoom={px} tone={k === "voice" ? "#9ad7b0" : k === "music" ? "#c9b2f0" : "#8fb3c7"} />
                   {"title" in item && <span>{item.block} {item.title}</span>}
-                </div>))}
+                </button>))}
             </div></div>))}
           <div className="playhead" ref={head} />
         </div>

@@ -41,6 +41,7 @@ sys.path[:0] = [str(HERE), str(HERE / "_shared")]
 import cards as C  # noqa: E402
 from editkit import assets, avoid, cardhtml, ffmpeg, lock, overlays, probe, timemap  # noqa: E402
 from editkit.cardhtml import card_font  # noqa: E402
+from editkit.filelock import editing  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
@@ -272,8 +273,13 @@ def cmd_render(ws: Workspace) -> int:
     for old in ws.graphics_dir.glob("*.mov"):
         if old.name not in keep:
             old.unlink()
-    timeline["overlays"] = placed
-    write_json(ws.timeline, timeline, schema="timeline")
+    with editing(ws):                                    # rendering took a while: change only the cards of the cut as it is now
+        now = read_json(ws.timeline, schema="timeline")
+        if [now.get("clips"), now.get("scenes")] != [timeline.get("clips"), timeline.get("scenes")]:
+            print("The cut changed while the cards were rendering: run render again (finished cards are kept).")
+            return 1
+        timeline = {**now, "overlays": placed}
+        write_json(ws.timeline, timeline, schema="timeline")
     plan = read_json(ws.graphics_plan, schema="graphics-plan")
     write_json(ws.graphics_dir / "placement.json", {
         "version": 1, "plan_key": overlays.plan_key(plan), "overlays_key": overlays.overlays_key(timeline),

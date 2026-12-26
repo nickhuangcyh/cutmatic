@@ -377,6 +377,43 @@
       "type": "integer",
       "minimum": 0,
       "description": "Bumped on every edit so renders and reviews can name what they saw."
+    },
+    "mix": {
+      "type": "object",
+      "description": "Levels chosen for this video, in dB below the voice. Absent ones come from the channel or the defaults. Set in video-studio or by audio-master's flags.",
+      "properties": {
+        "music_up_db": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "Music where nobody talks."
+        },
+        "duck_db": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "Music while someone talks."
+        },
+        "ambience_db": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "Natural sound."
+        },
+        "voice": {
+          "enum": [
+            "light",
+            "strong",
+            "none"
+          ],
+          "description": "Voice clean-up."
+        }
+      },
+      "additionalProperties": false
+    },
+    "edited": {
+      "type": "boolean",
+      "description": "The clips were edited in place (video-studio) after vlog-director built them from cut.json, so building again would lose that."
     }
   },
   "required": [

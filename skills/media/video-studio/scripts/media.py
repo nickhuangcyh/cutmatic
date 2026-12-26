@@ -20,7 +20,7 @@ SR = audio.SR
 BYTES = 4                     # one stereo s16 sample
 PEAK_RATE = 50                # waveform points per second
 MAX_H = 720
-VERSION = 1
+VERSION = 2
 
 
 class NotFound(LookupError):
@@ -126,7 +126,7 @@ class Media:
 
     def voice_cleanup(self) -> str:
         import view
-        return view.mix_settings(self.ws)["voice"]
+        return view.mix_settings(self.ws, read_json(self.ws.timeline))["voice"]
 
     def peaks(self, sid: str) -> bytes:
         """One byte (0–255) per 1/50 s: the loudest sample there."""
@@ -146,8 +146,9 @@ class Media:
     # ------------------------------------------------------------------ levels
 
     def levels(self, v: dict) -> dict:
-        """Gains that put voice, natural sound and music where the mix puts them, measured on this cut
-        the way audio-master measures: {voice_db, ambience_db, music_db: {block: dB}, master_db}."""
+        """Gains that put voice, natural sound and music at the voice's level, measured on this cut the
+        way audio-master measures: {voice_db, ambience_db, music_db: {block: dB}, master_db}. How far below
+        the voice each one sits (`mix`) is added by the page, so a slider is heard before this is measured again."""
         import numpy as np
 
         s = v["mix"]
@@ -167,9 +168,9 @@ class Media:
             stems[role] = acc
         lv, la = (self._lufs(stems[r]) for r in ("voice", "ambience"))
         voice = mixing.VOICE_REF - lv if lv is not None else 0.0
-        amb = mixing.VOICE_REF - s["ambience"] - la if la is not None else 0.0
+        amb = mixing.VOICE_REF - la if la is not None else 0.0
         out = {"key": key, "voice_db": round(voice, 2), "ambience_db": round(amb, 2), "music_db": {}}
-        mix = stems["voice"] * 10 ** (voice / 20) + stems["ambience"] * 10 ** (amb / 20)
+        mix = stems["voice"] * 10 ** (voice / 20) + stems["ambience"] * 10 ** ((amb - s["ambience"]) / 20)
         pts = np.array(v["duck"])
         for m in v["music"]:
             src = self.ws.root / m["file"]

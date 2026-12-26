@@ -18,8 +18,9 @@ Levels are relative to the voice: music `--duck` dB below it while someone talks
 transcript's words, so wind and footsteps never move the music), `--music-up` dB below it
 where nobody talks, natural sound `--ambience` dB below it. Then the whole mix is shifted
 to −14 LUFS in one linear step (two-pass loudnorm), so the balance stays as set. A level
-not given keeps what the user chose on this video's earlier mix, else the channel's
-`edit.mix` (metadata.py channel edit), else the built-in default.
+given here is stored on the timeline (`mix`), so it stays for the next mix and video-studio
+plays it; one not given is taken from there, else from this video's earlier mix, else the
+channel's `edit.mix` (metadata.py channel edit), else the built-in default.
 """
 
 from __future__ import annotations
@@ -43,6 +44,7 @@ import numpy as np  # noqa: E402
 from editkit import assets, channel, ffmpeg, lock, timemap  # noqa: E402
 from editkit import ducking as duck  # noqa: E402
 from editkit.audio import SR, audio_key, lanes_mix, loudness, render_window, role_of, sound_fades  # noqa: E402
+from editkit.filelock import editing  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.mixing import (  # noqa: E402
     AMBIENCE_CHAIN,
@@ -237,12 +239,19 @@ def main() -> int:
     if not ws.timeline.exists():
         print("No .edit/timeline.json — run this in the footage folder.")
         return 1
+    flags = {k: getattr(args, k) for k in DEFAULTS}
+    asked = {SETTING[k]: v for k, v in flags.items() if v is not None}
     timeline = read_json(ws.timeline, schema="timeline")
     try:
         lock.require(timeline, "captions", skill="audio-master")
     except lock.LockError as ex:
         print(ex)
         return 1
+    if asked:
+        with editing(ws):
+            timeline = read_json(ws.timeline, schema="timeline")
+            timeline["mix"] = {**(timeline.get("mix") or {}), **asked}
+            write_json(ws.timeline, timeline, schema="timeline")
     tl = timemap.normalize(copy.deepcopy(timeline))
     warnings: list[str] = []
     # what the user asked for earlier on this video stays until they ask for something else;
@@ -250,7 +259,7 @@ def main() -> int:
     adir = ws.edit / "audio"
     prev = (read_json(adir / "mix.json").get("settings") or {}) if (adir / "mix.json").exists() else {}
     chan = channel.edit_prefs(ws).get("mix") or {}
-    values, sources = resolve_settings({k: getattr(args, k) for k in DEFAULTS}, prev, chan)
+    values, sources = resolve_settings(flags, prev, chan, timeline.get("mix"))
     for k, v in values.items():
         setattr(args, k, v)
     print(describe_settings(values, sources), file=sys.stderr)

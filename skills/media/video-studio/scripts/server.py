@@ -17,8 +17,11 @@ import sys
 import threading
 from pathlib import Path
 
+import context
 import view as V
-from editkit import cardhtml
+from editkit import cardhtml, cues, ops, timemap
+from editkit.filelock import Busy
+from editkit.jsonio import read_json
 from editkit.paths import Workspace
 from media import Media, NotFound
 from starlette.applications import Starlette
@@ -74,6 +77,8 @@ class Studio:
         self._measuring = threading.Lock()
         self._again = False
         self.stopping = False
+        self.last: list = []
+        self._looking = asyncio.Lock()
 
     def stamps(self) -> list:
         out = []
@@ -90,14 +95,19 @@ class Studio:
             self.seq += 1
             self.changed.notify_all()
 
+    async def look(self) -> None:
+        """Tell the page if the project's files changed since the last look."""
+        async with self._looking:
+            now = await run_in_threadpool(self.stamps)
+            if now != self.last:
+                self.last = now
+                await self.bump()
+
     async def watch(self) -> None:
-        last = self.stamps()
+        self.last = self.stamps()
         while True:
             await asyncio.sleep(POLL)
-            now = await run_in_threadpool(self.stamps)
-            if now != last:
-                last = now
-                await self.bump()
+            await self.look()
 
     def view(self) -> dict:
         v = V.build(self.ws)
@@ -125,8 +135,15 @@ class Studio:
         finally:
             self._measuring.release()
 
+    def warm_captions(self) -> None:
+        """Load the word list and break every caption once, so the user's first change is as quick as the next."""
+        with contextlib.suppress(Exception):
+            tl = timemap.normalize(read_json(self.ws.timeline))
+            cues.compose(self.ws, tl, cues.load_corrections(self.ws), [])
+
     async def prepare_on_change(self) -> None:
         loop, seen = asyncio.get_running_loop(), None
+        await run_in_threadpool(self.warm_captions)
         while True:
             if seen != self.seq:
                 seen = self.seq
@@ -187,6 +204,28 @@ def make_app(ws: Workspace, token: str, port: int) -> Starlette:
             raise NotFound(str(i))
         return FileResponse(fonts[i][0], headers={"Cache-Control": "private, max-age=86400"})
 
+    def change(fn):
+        """Run one edit; the page hears of it at once, not at the next look at the files."""
+        async def run(req: Request):
+            if req.headers.get("content-type", "").split(";")[0] != "application/json":
+                return JSONResponse({"error": "send JSON"}, 415)
+            try:
+                step = await run_in_threadpool(fn, await req.json())
+            except (ops.OpError, Busy) as ex:
+                return JSONResponse({"error": str(ex)}, 409)
+            except (ValueError, KeyError, TypeError) as ex:
+                return JSONResponse({"error": f"{type(ex).__name__}: {ex}"}, 400)
+            finally:
+                await studio.look()
+            return JSONResponse({"step": ops.summary(step) if step else None})
+        return run
+
+    def where(body):
+        picked = body.get("picked")
+        if picked is not None:
+            picked = {"kind": str(picked["kind"])[:20], "id": str(picked["id"])[:100]}
+        context.save(ws, int(body["frame"]), picked)
+
     async def events(req: Request):
         async def stream():
             seen = -1
@@ -215,6 +254,10 @@ def make_app(ws: Workspace, token: str, port: int) -> Starlette:
     app = Starlette(lifespan=life, middleware=[Middleware(Guard, token=token, port=port)], routes=[
         Route("/api/health", health), Route("/api/view", handler(get_view)), Route("/api/events", events),
         Route("/api/peaks", handler(peaks)),
+        Route("/api/ops", change(lambda b: ops.apply(ws, b["ops"], by="user")), methods=["POST"]),
+        Route("/api/undo", change(lambda _b: ops.undo(ws, by="user")), methods=["POST"]),
+        Route("/api/redo", change(lambda _b: ops.redo(ws, by="user")), methods=["POST"]),
+        Route("/api/context", change(where), methods=["POST"]),
         Route("/media/picture/{mid}", handler(picture)), Route("/media/sound/{sid}", handler(sound)),
         Route("/media/thumb/{mid}", handler(thumb)),
         Route("/card/{cid}", handler(card)), Route("/card-font/{i:int}", handler(font)),

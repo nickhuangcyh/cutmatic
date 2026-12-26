@@ -114,6 +114,45 @@ def test_only_the_key_on_this_host_gets_in(client):
     assert client.get("/api/view").status_code == 200                                                    # by cookie now
 
 
+def test_edits_from_the_page(client, tmp_path):
+    post = lambda path, body, **h: client.post(path, json=body, headers={**AUTH, **h})  # noqa: E731
+    assert client.post("/api/ops", json={"ops": []}).status_code == 401
+    assert client.post("/api/ops", content='{"ops": []}', headers={**AUTH, "Content-Type": "text/plain"}).status_code == 415
+    assert post("/api/ops", {"ops": [{"op": "set_mix", "duck_db": 22}]}, Origin="https://evil.example").status_code == 403
+    r = post("/api/ops", {"ops": [{"op": "set_mix", "duck_db": 22}]})
+    assert r.status_code == 200 and r.json()["step"]["by"] == "user"
+    v = client.get("/api/view", headers=AUTH).json()
+    assert v["mix"]["duck"] == 22 and v["history"]["undo"]["n"] == 1 and v["history"]["redo"] is None
+    bad = post("/api/ops", {"ops": [{"op": "set_clip_audio", "clip": "c9", "gain_db": 1}]})
+    assert bad.status_code == 409 and "no clip c9" in bad.json()["error"]
+    assert post("/api/ops", {}).status_code == 400
+    assert post("/api/undo", {}).status_code == 200 and post("/api/undo", {}).status_code == 409
+    assert client.get("/api/view", headers=AUTH).json()["mix"]["duck"] == 18
+    # what the user points at reaches the agent
+    assert post("/api/context", {"frame": 45, "picked": {"kind": "clip", "id": "c001"}}).status_code == 200
+    import context
+    got = context.get(Workspace(tmp_path))
+    assert got["user"]["selected"]["id"] == "c001" and got["user"]["playhead"]["clips"][0]["id"] == "c001"
+    assert context.find(Workspace(tmp_path), "走")["captions"][0]["id"] == "k0001"
+    assert context.find(Workspace(tmp_path), "0:04")["clips"][0]["id"] == "c002"
+
+
+def test_mcp_tools_make_the_same_edits(tmp_path, monkeypatch):
+    pytest.importorskip("mcp")
+    import mcp_server as T
+    project(tmp_path)
+    monkeypatch.setattr(T, "ROOT", str(tmp_path))
+    assert "set_caption" in T.commands() and "' / ' splits" in T.commands()
+    got = T.apply_ops([{"op": "set_mix", "duck_db": 24}, {"op": "set_clip_audio", "clip": "c002", "gain_db": -9}], "小聲")
+    assert got["step"]["by"] == "agent" and got["step"]["label"] == "小聲"
+    assert T.get_context()["last_steps"][-1]["n"] == got["step"]["n"]
+    with pytest.raises(T.ToolError, match="maximum"):
+        T.apply_ops([{"op": "set_mix", "duck_db": 999}], "x")
+    assert T.undo()["undone"]["n"] == got["step"]["n"] and T.get_context()["levels_db_below_voice"]["duck_db"] == 18
+    with pytest.raises(T.ToolError, match="nothing to undo"):
+        T.undo()
+
+
 def test_media_only_by_id(client):
     for path in ("/media/sound/..%2F..%2Fsecret~voice~1~0", "/media/sound/A~shell~1~0", "/media/sound/A~voice~1~nan",
                  "/media/sound/music~9", "/media/sound/A", "/media/picture/nope", "/card/nope"):
@@ -132,7 +171,7 @@ def test_sound_is_raw_samples_in_ranges_and_levels_match_the_mix(client, tmp_pat
     assert -30 < lv["voice_db"] < 30 and lv["key"] == m.levels(v)["key"]
     # the natural sound sits `ambience` dB under the voice, by the same measure
     stem = {w["role"]: m._lufs(np.concatenate([np.zeros((round(w["at"] * 48000), 2), np.float32), m.window(w)])) for w in v["sounds"]}
-    assert stem["voice"] + lv["voice_db"] - (stem["ambience"] + lv["ambience_db"]) == pytest.approx(v["mix"]["ambience"], abs=0.6)
+    assert stem["voice"] + lv["voice_db"] - (stem["ambience"] + lv["ambience_db"] - v["mix"]["ambience"]) == pytest.approx(v["mix"]["ambience"], abs=0.6)
 
 
 @needs_ffmpeg
@@ -156,5 +195,8 @@ def test_open_and_stop(tmp_path):
         state = ws.edit / "studio" / "server.json"
         assert state.stat().st_mode & 0o077 == 0                          # the key is the user's alone
         assert run("open", "--no-browser").stdout == r.stdout             # found, not started twice
+        assert "stopped" in run("stop").stdout and not state.exists()
+        again = run("open", "--no-browser")                               # at once: a new one, not the one going down
+        assert again.returncode == 0 and again.stdout != r.stdout
     finally:
         assert "stopped" in run("stop").stdout

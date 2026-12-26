@@ -132,4 +132,6 @@ def audio_key(timeline: dict) -> str:
     clips = [{k: c.get(k) for k in ("id", "media", "in", "out", "at", "speed", "track", "audio")}
              for c in timeline.get("clips", [])]
     parts = [clips, timeline.get("music") or [], round(timeline.get("settings", {}).get("duration", 0.0), 3)]
+    if timeline.get("mix"):                              # absent on older projects, whose keys stay as they were
+        parts.append(timeline["mix"])
     return hashlib.sha1(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()[:16]

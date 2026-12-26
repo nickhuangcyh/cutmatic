@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/studio-op.schema.json",
+  "title": "studio-op",
+  "description": "One edit command. The Studio page, the command line and the MCP server all send these; editkit.ops applies them to the project and logs them so they can be undone.",
+  "type": "object",
+  "required": ["op"],
+  "oneOf": [
+    {
+      "title": "set_mix",
+      "description": "Levels of the whole video, in dB below the voice (bigger = quieter). Only the ones given change; null goes back to the channel's or the built-in level.",
+      "properties": {
+        "op": {"const": "set_mix"},
+        "music_up_db": {"type": ["number", "null"], "minimum": 0, "maximum": 60, "description": "Music where nobody talks."},
+        "duck_db": {"type": ["number", "null"], "minimum": 0, "maximum": 60, "description": "Music while someone talks."},
+        "ambience_db": {"type": ["number", "null"], "minimum": 0, "maximum": 60, "description": "Natural sound (wind, steps)."},
+        "voice": {"enum": ["light", "strong", "none", null], "description": "Voice clean-up."}
+      },
+      "minProperties": 2,
+      "additionalProperties": false
+    },
+    {
+      "title": "set_clip_audio",
+      "description": "One clip's own sound: gain_db louder (+) or quieter (−) than it was recorded; role 'mute' silences it, 'ambience' treats it as natural sound, 'voice' as talking.",
+      "properties": {
+        "op": {"const": "set_clip_audio"},
+        "clip": {"type": "string"},
+        "gain_db": {"type": "number", "minimum": -60, "maximum": 40},
+        "role": {"enum": ["voice", "ambience", "mute"]}
+      },
+      "required": ["clip"],
+      "minProperties": 3,
+      "additionalProperties": false
+    },
+    {
+      "title": "set_music_gain",
+      "description": "One music block louder (+) or quieter (−) than the other blocks.",
+      "properties": {
+        "op": {"const": "set_music_gain"},
+        "block": {"type": "string"},
+        "gain_db": {"type": "number", "minimum": -60, "maximum": 24}
+      },
+      "required": ["block", "gain_db"],
+      "additionalProperties": false
+    },
+    {
+      "title": "set_caption",
+      "description": "A caption's text. '' removes the caption; ' / ' splits it there. The same words get the same fix wherever they are heard.",
+      "properties": {
+        "op": {"const": "set_caption"},
+        "id": {"type": "string", "pattern": "^k\\d{4,}$"},
+        "text": {"type": "string", "maxLength": 400}
+      },
+      "required": ["id", "text"],
+      "additionalProperties": false
+    }
+  ]
+}

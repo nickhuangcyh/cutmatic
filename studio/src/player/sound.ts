@@ -1,4 +1,4 @@
-import type { Levels, Music, Sound as Voice, View } from "../api";
+import type { Mix, Music, Picked, Sound as Voice, View } from "../api";
 import { SR, db, onLine, pieces, type Piece } from "./maths";
 
 const AHEAD = 5;            // s of sound put on the audio clock in advance
@@ -6,7 +6,7 @@ const PIECE = SR * 8;
 const KEEP = 60;            // pieces kept in memory after they played
 
 interface Window { key: string; pieces: Piece[]; w: Voice | Music }
-interface Live { gain: GainNode; nodes: Map<string, AudioBufferSourceNode>; piece: Set<string> }
+interface Live { fade: GainNode; own: GainNode; w: Voice | Music; nodes: Map<string, AudioBufferSourceNode>; piece: Set<string>; old?: Live }
 
 /** Plays the cut's sound on the audio clock, which is also the clock the picture follows. */
 export class SoundTrack {
@@ -18,6 +18,8 @@ export class SoundTrack {
   private live = new Map<string, Live>();
   private buffers = new Map<string, Promise<AudioBuffer>>();
   private view: View | null = null;
+  private mix: Mix | null = null;         // the levels heard now: the cut's, or a slider's while it moves
+  private nudged: { who: Picked; db: number } | null = null;
   private zero: number | null = null;    // audio-clock time of output second 0 while playing
 
   constructor() {
@@ -35,28 +37,56 @@ export class SoundTrack {
 
   setCut(v: View) {
     this.view = v;
+    this.mix = v.mix;
+    this.nudged = null;
     this.windows = [
       ...v.sounds.map((w) => ({ w, pieces: pieces(w, PIECE), key: `${w.sound}|${w.at}|${w.offset}|${w.length}|${w.fade_in}|${w.fade_out}` })),
       ...v.music.map((w) => ({ w, pieces: pieces(w, PIECE), key: `${w.sound}|${w.title}|${w.at}|${w.offset}|${w.length}` })),
     ];
-    this.setLevels(v.levels);
+    this.setLevels();
     if (this.zero === null) return;
-    const keep = new Set(this.windows.map((w) => w.key));
-    for (const [k, l] of this.live) if (!keep.has(k)) { this.stop(l); this.live.delete(k); }
+    const keep = new Map(this.windows.map((w) => [w.key, w]));
+    for (const [k, l] of [...this.live]) {
+      const same = keep.get(k);
+      if (same) { l.w = same.w; this.setOwn(l); continue; }
+      this.live.delete(k);
+      // the same clip processed anew (its gain changed): the old copy plays until the new one is here
+      const w = l.w, next = "clip" in w && this.windows.find((x) => "clip" in x.w && x.w.clip === w.clip && x.w.at === w.at
+        && x.w.offset === w.offset && x.w.length === w.length);
+      if (next && !this.live.has(next.key)) this.live.set(next.key, { ...this.voiceFor(next), old: l });
+      else this.stop(l);
+    }
     this.duck();
     this.schedule();
   }
 
-  private setLevels(l: Levels | null) {
+  /** Hear other levels before they are saved. */
+  tryMix(m: Mix) {
+    this.mix = m;
+    this.setLevels();
+    this.duck();
+  }
+
+  /** Hear one clip or music block louder or quieter by `db` before it is saved. */
+  nudge(who: Picked, by: number) {
+    this.nudged = { who, db: by };
+    for (const l of this.live.values()) this.setOwn(l);
+  }
+
+  private setOwn(l: Live) { l.own.gain.setTargetAtTime(this.own(l.w), this.ctx.currentTime, 0.015); }
+
+  private setLevels() {
+    const l = this.view?.levels, m = this.mix!;
     const set = (p: AudioParam, x: number) => p.setTargetAtTime(db(x), this.ctx.currentTime, 0.02);
     // not measured yet: about right for camera sound, until the server has the numbers
     set(this.bus.voice.gain, l?.voice_db ?? 8);
-    set(this.bus.ambience.gain, l?.ambience_db ?? 4);
+    set(this.bus.ambience.gain, (l?.ambience_db ?? 16) - m.ambience);
     set(this.master.gain, l?.master_db ?? 0);
   }
 
   private own(w: Voice | Music): number {
-    return db(w.gain_db + ("block" in w ? this.view?.levels?.music_db[w.block] ?? -12 : 0));
+    const [kind, id] = "block" in w ? ["music", w.block] : ["clip", w.clip], n = this.nudged;
+    return db(w.gain_db + (kind === "music" ? this.view?.levels?.music_db[id] ?? -12 : 0) + (n?.who.kind === kind && n.who.id === id ? n.db : 0));
   }
 
   private load(p: Piece): Promise<AudioBuffer> {
@@ -107,9 +137,10 @@ export class SoundTrack {
 
   private stop(l: Live) {
     const now = this.ctx.currentTime;
-    l.gain.gain.cancelScheduledValues(now);
-    l.gain.gain.setTargetAtTime(0, now, 0.004);
+    l.fade.gain.cancelScheduledValues(now);
+    l.fade.gain.setTargetAtTime(0, now, 0.004);
     for (const n of l.nodes.values()) n.stop(now + 0.03);
+    if (l.old) this.stop(l.old);
   }
 
   now(): number {
@@ -137,9 +168,10 @@ export class SoundTrack {
         if (late >= buf.duration) return;
         const n = this.ctx.createBufferSource();
         n.buffer = buf;
-        n.connect(mine.gain);
+        n.connect(mine.fade);
         n.start(at + late, late);
         mine.nodes.set(p.key, n);
+        if (mine.old) { this.stop(mine.old); mine.old = undefined; }
         n.onended = () => mine.nodes.delete(p.key);
       }, () => mine.piece.delete(p.key));
     }
@@ -150,32 +182,35 @@ export class SoundTrack {
   }
 
   private voiceFor(win: Window): Live {
-    const gain = this.ctx.createGain(), g = gain.gain, w = win.w, z = this.zero!, own = this.own(w);
+    const fade = this.ctx.createGain(), own = this.ctx.createGain(), g = fade.gain, w = win.w, z = this.zero!;
+    fade.connect(own);
+    own.gain.value = this.own(w);
     const now = this.ctx.currentTime;
     if ("block" in w) {
-      gain.connect(w.ducked ? this.bus.music : this.bus.steady);
-      g.value = own;
+      own.connect(w.ducked ? this.bus.music : this.bus.steady);
     } else {
-      gain.connect(this.bus[w.role]);
+      own.connect(this.bus[w.role]);
       const a = z + w.at, b = a + w.length;
       const up = Math.min(1, Math.max(0, (now - a) / (w.fade_in || 1e-6)));
-      g.setValueAtTime(up * own, Math.max(now, a));
-      if (up < 1) g.linearRampToValueAtTime(own, a + w.fade_in);
-      if (b - w.fade_out > now) { g.setValueAtTime(own, b - w.fade_out); g.linearRampToValueAtTime(0, b); }
+      g.setValueAtTime(up, Math.max(now, a));
+      if (up < 1) g.linearRampToValueAtTime(1, a + w.fade_in);
+      if (b - w.fade_out > now) { g.setValueAtTime(1, b - w.fade_out); g.linearRampToValueAtTime(0, b); }
     }
-    return { gain, nodes: new Map(), piece: new Set() };
+    return { fade, own, w, nodes: new Map(), piece: new Set() };
   }
 
   /** The music's way down under talking and back up, as in the mix: straight lines in dB. */
   private duck() {
     const v = this.view, g = this.bus.music.gain, now = this.ctx.currentTime;
-    if (!v || this.zero === null) return;
-    const level = (x: number) => db(-(v.mix.music_up + (v.mix.duck - v.mix.music_up) * x));
-    const t = now - this.zero;
-    this.bus.steady.gain.setTargetAtTime(db(-v.mix.music_up), now, 0.01);
+    const m = this.mix;
+    if (!v || !m || this.zero === null) return;
+    const level = (x: number) => db(-(m.music_up + (m.duck - m.music_up) * x));
+    const t = now - this.zero, soon = 0.03, was = g.value;       // a short slide, or a moving slider would crackle
+    this.bus.steady.gain.setTargetAtTime(db(-m.music_up), now, 0.01);
     g.cancelScheduledValues(now);
-    g.setValueAtTime(level(onLine(v.duck, t)), now);
-    for (const [x, y] of v.duck) if (x > t) g.exponentialRampToValueAtTime(level(y), this.zero + x);
+    g.setValueAtTime(Math.max(was, 1e-4), now);
+    g.exponentialRampToValueAtTime(level(onLine(v.duck, t + soon)), now + soon);
+    for (const [x, y] of v.duck) if (x > t + soon) g.exponentialRampToValueAtTime(level(y), this.zero + x);
   }
 
   /** Peak of the last moment, 0..1. */

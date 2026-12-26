@@ -10,17 +10,26 @@ export interface Music {
 }
 export interface Clip {
   id: string; scene?: string; track: "main" | "overlay"; media: string; label: string; at: number; duration: number;
-  in: number; out: number; speed: number; role: string; media_duration: number | null; text: string; summary: string; reason: string;
+  in: number; out: number; speed: number; role: string; has_sound: boolean; media_duration: number | null; text: string; summary: string; reason: string;
 }
 export interface Cue { id: string; start: number; end: number; text: string; low?: boolean; scene?: string }
 export interface Card { id: string; at: number; duration: number; title: string; subtitle: string; live: boolean }
 export interface Scene { id: string; title: string; start: number; end: number }
 export interface Levels { voice_db: number; ambience_db: number; music_db: Record<string, number>; master_db: number }
+export interface Mix { duck: number; music_up: number; ambience: number; voice: "light" | "strong" | "none" }
+/** An edit command (shared/schemas/studio-op.schema.json). */
+export type Op =
+  | { op: "set_mix"; music_up_db?: number; duck_db?: number; ambience_db?: number; voice?: Mix["voice"] }
+  | { op: "set_clip_audio"; clip: string; gain_db?: number; role?: string }
+  | { op: "set_music_gain"; block: string; gain_db: number }
+  | { op: "set_caption"; id: string; text: string };
+export interface Step { n: number; by: "user" | "agent"; label?: string; ops: Op[] }
+export interface Picked { kind: "clip" | "music"; id: string }
 export interface View {
   seq: number; name: string; revision: number; fps: number; width: number; height: number; duration: number; frames: number;
   lock: { picture: boolean; captions: boolean };
   scenes: Scene[]; clips: Clip[]; spans: Span[]; sounds: Sound[]; music: Music[]; duck: [number, number][];
-  cues: Cue[]; cards: Card[]; mix: { duck: number; music_up: number; ambience: number; voice: string };
+  cues: Cue[]; cards: Card[]; mix: Mix; history: { undo: Step | null; redo: Step | null };
   levels: Levels | null; warnings: string[];
 }
 
@@ -32,6 +41,17 @@ export async function getView(): Promise<View> {
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? r.statusText);
   return r.json();
 }
+
+async function post(path: string, body: unknown): Promise<void> {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (r.status === 401) throw new SignedOut();
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? r.statusText);
+}
+/** One undo step, done or refused as a whole. The changed cut arrives through `follow`. */
+export const sendOps = (ops: Op[]) => post("/api/ops", { ops });
+export const sendUndo = (which: "undo" | "redo") => post(`/api/${which}`, {});
+/** Where the user is, so an agent knows what "this" means. */
+export const sendContext = (frame: number, picked: Picked | null) => post("/api/context", { frame, picked });
 
 /** Calls `onChange` when anything in the project changes, `onLink` when the server comes and goes. */
 export function follow(onChange: () => void, onLink: (up: boolean) => void): () => void {

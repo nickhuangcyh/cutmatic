@@ -23,8 +23,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_shared"))
 from editkit import lock  # noqa: E402
+from editkit.filelock import editing  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
+
+
+def store(ws: Workspace, kind: str, value: bool) -> None:
+    """Change only the lock, on the timeline as it is now (video-studio may be open)."""
+    with editing(ws):
+        tl = read_json(ws.timeline, schema="timeline")
+        lock.set_lock(tl, kind, value)
+        write_json(ws.timeline, tl, schema="timeline")
 
 
 def main() -> int:
@@ -40,8 +49,7 @@ def main() -> int:
         return 1
     tl = read_json(ws.timeline, schema="timeline")
     if args.release:
-        lock.set_lock(tl, args.kind, False)
-        write_json(ws.timeline, tl, schema="timeline")
+        store(ws, args.kind, False)
         print(f"{args.kind} lock released (revision {tl.get('revision')})"
               + ("; captions lock released too." if args.kind == "picture" else "."))
         return 0
@@ -65,8 +73,7 @@ def main() -> int:
     if problems and not args.force:
         print("Not locking:\n  " + "\n  ".join(problems))
         return 1
-    lock.set_lock(tl, "picture", True)
-    write_json(ws.timeline, tl, schema="timeline")
+    store(ws, "picture", True)
     print(f"picture locked at revision {rev}. Captions (gate 3) can start; further picture changes need --release."
           + (" (forced past: " + "; ".join(problems) + ")" if problems else ""))
     return 0
@@ -95,8 +102,7 @@ def lock_captions(ws: Workspace, tl: dict, force: bool) -> int:
     if problems and not force:
         print("Not locking:\n  " + "\n  ".join(problems))
         return 1
-    lock.set_lock(tl, "captions", True)
-    write_json(ws.timeline, tl, schema="timeline")
+    store(ws, "captions", True)
     print(f"captions locked at revision {rev}. Next: the music (SKILL.md step 7)."
           + (" (forced past: " + "; ".join(problems) + ")" if problems else ""))
     return 0
