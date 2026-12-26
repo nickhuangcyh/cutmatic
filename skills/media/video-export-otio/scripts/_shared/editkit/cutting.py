@@ -105,6 +105,7 @@ class Ties:
         self.clips = {c["id"]: c for c in self.old["clips"]}
         self.scenes = timemap.scene_spans(self.old)
         self.order = [c["id"] for c in main_clips(self.old)]
+        self.swapped: frozenset = frozenset()                          # clips that show another source now
         self.rest: dict[str, str] = {}                                 # clip a middle was cut out of -> the new clip after the hole
 
     def _home(self, tl: dict, t: float) -> dict | None:
@@ -124,6 +125,8 @@ class Ties:
         now = self._home(tl, t)
         if now is not None:
             sp = c.get("speed", 1.0)
+            if c["id"] in self.swapped:
+                return min(now["at"] + t - c["at"], end_of(now)), True
             if c["id"] in self.rest and now["in"] > c["in"] + (t - c["at"]) * sp:
                 return now["at"], False                                # in the hole
             if now["in"] == c["in"]:                                   # exact: no way through source seconds and back

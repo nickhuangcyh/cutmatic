@@ -254,3 +254,97 @@ def test_any_run_of_edits_can_be_walked_back(ws, seed):
     for want in seen[1:]:
         ops.redo(ws, "user")
         assert state(ws) == want
+
+
+# ------------------------------------------------------------------ other shots, cards
+
+@pytest.fixture
+def shots(ws):
+    for mid, summary, best in (("X", "貓在屋頂", [4.0, 8.0]), ("Y", "纜車", [0.0, 2.0])):
+        write_json(ws.analysis(mid) / "scenes.json", {"shots": [{"id": f"{mid}:s001", "start": 0, "end": 8.0}, {"id": f"{mid}:s002", "start": 8.0, "end": 10.0}]})
+        write_json(ws.analysis(mid) / "quality.json", {"shots": [{"shot": f"{mid}:s001", "usable": True, "best_range": best}]})
+        write_json(ws.analysis(mid) / "describe.json", {"shots": [{"shot": f"{mid}:s001", "summary": summary}]})
+    return ws
+
+
+def test_another_shot_in_the_same_place(shots):
+    ws, before = shots, read_json(shots.timeline)
+    do(ws, {"op": "replace_clip", "clip": "c004", "shot": "X:s001"})
+    c, now = clips(ws)["c004"], read_json(ws.timeline)
+    assert (c["media"], c["shot"], c["in"]) == ("X", "X:s001", 3.9) and c["out"] == 8.0     # the best part, pulled forward to fit
+    assert now["settings"] == before["settings"] and now["music"] == before["music"]
+    assert {k: v["at"] for k, v in clips(ws).items()} == {x["id"]: x["at"] for x in before["clips"]}      # nothing else moved
+    ops.undo(ws, "user")
+    do(ws, {"op": "replace_clip", "clip": "b001", "shot": "Y", "in": 9.2})
+    assert clips(ws)["b001"]["out"] == pytest.approx(10.0, abs=0.04)       # no more of it than there is
+    with pytest.raises(ops.OpError, match="no shot s009 .it has s001, s002"):
+        do(ws, {"op": "replace_clip", "clip": "b001", "shot": "Y:s009"})
+
+
+def test_adding_shots(shots):
+    ws = shots
+    step = do(ws, {"op": "add_clip", "shot": "X:s001", "at": 2.0})
+    b = clips(ws)["b003"]
+    assert ops.summary(step)["made"] == ["b003"] and b["track"] == "overlay" and b["scene"] == "S01" and b["audio"]["role"] == "mute"
+    assert timemap.clip_duration(b) == pytest.approx(3.0, abs=0.04) and b["in"] == 4.0
+    tied = under(ws, clips(ws)["b002"]["at"])
+    step = do(ws, {"op": "add_clip", "shot": "Y:s002", "after": "c002"})
+    new = clips(ws)[ops.summary(step)["made"][0]]
+    assert new["id"] == "c005" and new["scene"] == "S02" and new["out"] <= 10.0 and under(ws, clips(ws)["b002"]["at"]) == tied
+    assert do(ws, {"op": "add_clip", "shot": "A", "after": ""}) and read_json(ws.timeline)["clips"][0]["audio"]["role"] == "mute"
+    with pytest.raises(ops.OpError, match="give `at`"):
+        do(ws, {"op": "add_clip", "shot": "X"})
+
+
+def test_cards_are_written_to_the_plan_too(shots):
+    ws = shots
+    start = state(ws)
+    do(ws, {"op": "set_card", "card": "P1", "title": "七星山", "at": 5.5})
+    tl, plan = read_json(ws.timeline), read_json(ws.graphics_plan)
+    o, p = tl["overlays"][0], plan["cards"][0]
+    assert p["title"] == o["params"]["title"] == "七星山" and "file" not in o
+    assert timemap.scene_spans(tl)[p["scene"]][0] + p["at"] == pytest.approx(o["at"], abs=1e-3)
+    assert "rendered" in overlays.stale_reason(ws, tl)                      # the export renders it again
+    step = do(ws, {"op": "add_card", "title": "大屯山", "subtitle": "1092 m", "at": 1.0})
+    assert ops.summary(step)["made"] == ["P2"] and read_json(ws.graphics_plan)["cards"][1]["subtitle"] == "1092 m"
+    for bad, why in (({"op": "add_card", "title": "x", "at": 2.0}, "two cards"), ({"op": "set_card", "card": "P2", "subtitle": "{ele} m"}, "number itself"),
+                     ({"op": "set_card", "card": "P2", "at": 99}, "past the end"), ({"op": "set_card", "card": "P2", "title": " "}, "needs a title")):
+        with pytest.raises(ops.OpError, match=why):
+            do(ws, bad)
+    do(ws, {"op": "delete_card", "card": "P1"})
+    assert [c["id"] for c in read_json(ws.graphics_plan)["cards"]] == ["P2"]
+    for _ in range(3):
+        ops.undo(ws, "user")
+    assert state(ws) == start and overlays.stale_reason(ws, read_json(ws.timeline)) is None or start["placement.json"]
+
+
+def test_a_moved_card_is_not_rendered_again_unless_its_number_depends_on_the_moment(shots):
+    ws = shots
+    do(ws, {"op": "set_card", "card": "P1", "at": 5.5})
+    assert read_json(ws.timeline)["overlays"][0]["file"] == "p1.mov"
+    ops.undo(ws, "user")
+    plan = read_json(ws.graphics_plan)
+    plan["cards"][0]["subtitle"] = "{ele} m"
+    write_json(ws.graphics_plan, plan)
+    do(ws, {"op": "set_card", "card": "P1", "title": "大屯"})
+    assert read_json(ws.graphics_plan)["cards"][0]["waypoint"] == "山"
+    ops.undo(ws, "user")
+    do(ws, {"op": "set_card", "card": "P1", "at": 5.5})
+    assert "file" not in read_json(ws.timeline)["overlays"][0]
+
+
+def test_cards_without_a_plan_get_one(shots):
+    ws = shots
+    ws.graphics_plan.unlink()
+    do(ws, {"op": "add_card", "title": "大屯山", "at": 1.0})
+    assert {c["id"]: c["title"] for c in read_json(ws.graphics_plan)["cards"]} == {"P1": "山", "P2": "大屯山"}
+    ops.undo(ws, "user")
+    assert not ws.graphics_plan.exists()
+    do(ws, {"op": "set_card", "card": "P1", "at": 5.5})
+    assert read_json(ws.graphics_plan)["cards"][0]["title"] == "山"
+
+
+def test_words_that_must_never_show(shots):
+    write_json(shots.project, {"version": 1, "brief": "", "avoid_terms": ["某某科技"]})
+    with pytest.raises(ops.OpError, match="must never appear"):
+        do(shots, {"op": "add_card", "title": "某某 科技", "at": 1.0})

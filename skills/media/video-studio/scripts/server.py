@@ -20,7 +20,7 @@ from pathlib import Path
 import context
 import refit
 import view as V
-from editkit import cardhtml, cues, ops, timemap
+from editkit import cardhtml, cues, library, ops, timemap
 from editkit.filelock import Busy
 from editkit.jsonio import read_json
 from editkit.paths import Workspace
@@ -233,6 +233,9 @@ def make_app(ws: Workspace, token: str, port: int) -> Starlette:
             raise NotFound(req.path_params["mid"])
         return JSONResponse(got)
 
+    def footage(_req):
+        return JSONResponse(library.shots(ws))
+
     def card(req):
         html = V.card_page(ws, req.path_params["cid"], [(f"/card-font/{i}", w) for i, (_, w) in enumerate(fonts)])
         return HTMLResponse(html) if html else PlainTextResponse("not found", 404)
@@ -294,6 +297,7 @@ def make_app(ws: Workspace, token: str, port: int) -> Starlette:
     app = Starlette(lifespan=life, middleware=[Middleware(Guard, token=token, port=port)], routes=[
         Route("/api/health", health), Route("/api/view", handler(get_view)), Route("/api/events", events),
         Route("/api/peaks", handler(peaks)), Route("/api/stops/{mid}", handler(stops)),
+        Route("/api/library", handler(footage)),
         Route("/api/ops", change(lambda b: ops.apply(ws, b["ops"], by="user")), methods=["POST"]),
         Route("/api/undo", change(lambda _b: ops.undo(ws, by="user")), methods=["POST"]),
         Route("/api/redo", change(lambda _b: ops.redo(ws, by="user")), methods=["POST"]),

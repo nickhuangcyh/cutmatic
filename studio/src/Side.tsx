@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import type { Mix, Op, Picked, View } from "./api";
+import type { Card, Change, Clip, Mix, Picked, View } from "./api";
 import { clock, t } from "./i18n";
 import type { Player } from "./player/player";
 
-type Change = (ops: Op[]) => Promise<boolean>;
 interface Part { view: View; player: Player; change: Change }
 
 const dB = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(Math.round(x * 10) / 10)} dB`;
@@ -11,8 +10,8 @@ const dB = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(Math.ro
 const SETTLE = 300;   // ms after the last arrow key or release until a level is saved
 
 /** A slider heard while it moves (`live`) and saved when it is let go (`save`). */
-function Level({ label, value, min, max, step = 1, live, save }: {
-  label: string; value: number; min: number; max: number; step?: number; live: (x: number) => void; save: (x: number) => Promise<boolean>;
+function Level({ label, value, min, max, step = 1, live, save, show = dB }: {
+  label: string; value: number; min: number; max: number; step?: number; live: (x: number) => void; save: (x: number) => Promise<unknown>; show?: (x: number) => string;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const [now, setNow] = useState(value);
@@ -42,8 +41,8 @@ function Level({ label, value, min, max, step = 1, live, save }: {
     <label className="level">
       <span>{label}</span>
       <input ref={ref} type="range" min={Math.min(min, value)} max={Math.max(max, value)} step={step} value={now}
-             aria-valuetext={dB(now)} onChange={(e) => { const x = Number(e.target.value); mine.current = x; setNow(x); live(x); }} />
-      <output>{dB(now)}</output>
+             aria-valuetext={show(now)} onChange={(e) => { const x = Number(e.target.value); mine.current = x; setNow(x); live(x); }} />
+      <output>{show(now)}</output>
     </label>
   );
 }
@@ -57,14 +56,45 @@ function Choice<T extends string>({ label, value, options, pick }: { label: stri
   );
 }
 
+/** Another part of the same source in the same place, seen while it moves. */
+function Slip({ clip, player, change }: { clip: Clip; player: Player; change: Change }) {
+  const long = clip.out - clip.in, top = clip.media_duration ?? 0;
+  if (top - long < 0.1) return null;
+  return <Level key={`${clip.id} ${clip.in} ${clip.out}`} label={t("slip")} value={clip.in} min={0} max={Math.max(clip.in, top - long)} step={0.05}
+                show={(x) => clock(x, 10).replace(/:(\d)$/, ".$1")} live={(x) => player.peek({ media: clip.media, t: x })}
+                save={async (x) => { const ok = await change([{ op: "trim_clip", clip: clip.id, in: x, out: x + long }]); player.peek(null); return ok; }} />;
+}
+
+function CardEditor({ card, change }: { card: Card; change: Change }) {
+  const field = (key: "title" | "subtitle") => (
+    <label className="level text">
+      <span>{t(key)}</span>
+      <input key={card[key]} defaultValue={card[key]} maxLength={key === "title" ? 60 : 80}
+             onFocus={(e) => { if (card[key] === t("newCard")) e.target.select(); }}
+             onBlur={async (e) => {
+               const el = e.target, x = el.value.trim();
+               if (x !== card[key] && !(await change([{ op: "set_card", card: card.id, [key]: x }]))) el.value = card[key];
+             }}
+             onKeyDown={(e) => {
+               if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+               if (e.key === "Escape") e.currentTarget.value = card[key];
+               if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+             }} />
+    </label>
+  );
+  return <>{field("title")}{field("subtitle")}<p className="quiet">{clock(card.at)}–{clock(card.at + card.duration)} · {t("cardTip")}</p></>;
+}
+
 export function Details({ view, player, picked, change }: Part & { picked: Picked | null }) {
   const clip = picked?.kind === "clip" ? view.clips.find((c) => c.id === picked.id) : undefined;
   const block = picked?.kind === "music" ? view.music.find((m) => m.block === picked.id) : undefined;
+  const card = picked?.kind === "card" ? view.cards.find((c) => c.id === picked.id) : undefined;
   const sound = clip && view.sounds.find((s) => s.clip === clip.id);
   return (
     <section className="details">
-      <h2>{t(block ? "block" : "details")}</h2>
-      {!clip && !block && <p className="quiet">{t("none")}</p>}
+      <h2>{t(block ? "block" : card ? "card" : "details")}</h2>
+      {card && <CardEditor key={card.id} card={card} change={change} />}
+      {!clip && !block && !card && <p className="quiet">{t("none")}</p>}
       {block && picked && (
         <>
           <p><b>{block.block}</b> {block.title}</p>
@@ -79,6 +109,7 @@ export function Details({ view, player, picked, change }: Part & { picked: Picke
           {(clip.text || clip.summary) && <p>{clip.text ? `「${clip.text}」` : clip.summary}</p>}
           <p className="quiet">{t("source")} {clip.in.toFixed(2)}–{clip.out.toFixed(2)} s · {t("length")} {clip.duration.toFixed(2)} s</p>
           {clip.reason && <p className="quiet">{t("why")}：{clip.reason}</p>}
+          <Slip clip={clip} player={player} change={change} />
           {sound && <Level key={clip.id} label={t("gain")} value={sound.clip_gain_db} min={-24} max={24} live={(x) => player.sound.nudge(picked, x - sound.clip_gain_db)}
                            save={(x) => change([{ op: "set_clip_audio", clip: clip.id, gain_db: x }])} />}
           {clip.has_sound && <Choice label={t("role")} value={clip.role} options={[["voice", t("asVoice")], ["ambience", t("asAmbience")], ["mute", t("asMute")]]}

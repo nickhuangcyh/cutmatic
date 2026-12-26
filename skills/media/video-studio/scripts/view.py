@@ -9,7 +9,7 @@ import copy
 import json
 from pathlib import Path
 
-from editkit import assets, audio, channel, cutting, ducking, lock, mixing, ops, overlays, timemap
+from editkit import assets, audio, channel, cutting, ducking, lock, mixing, ops, timemap
 from editkit.cues import load_words
 from editkit.jsonio import read_json
 from editkit.paths import Workspace, short_id
@@ -151,8 +151,6 @@ def build(ws: Workspace) -> dict:
         warnings.append(f"media not in the index: {', '.join(missing)}")
     if not cues_fresh:
         warnings.append("captions belong to an earlier version of the cut")
-    if tl.get("overlays") and (why := overlays.stale_reason(ws, timeline)):
-        warnings.append(f"cards: {why}")
     spans = [{"f0": s["f0"], "frames": s["frames"], "clip": s["clip"], "media": s["media"] if s["media"] in index else None,
               "src_in": round(max(s["src_in"], 0.0), 4), "speed": s["speed"]}
              for s in timemap.frame_spans(timemap.picture_spans(tl), fps)]
@@ -173,8 +171,13 @@ def build(ws: Workspace) -> dict:
                    "reason": c.get("reason", "")} for c in tl["clips"]],
         "spans": spans, "sounds": sounds(tl, index), "music": music(ws, tl), "duck": duck_curve(tl, words),
         "cues": cues, "cards": cards(tl), "mix": mix_settings(ws, timeline),
-        "history": history(ws), "warnings": warnings,
+        "history": history(ws), "warnings": warnings, "media_key": media_key(ws),
     }
+
+
+def media_key(ws: Workspace) -> str:
+    """Changes when footage or generated clips are added or left out."""
+    return "-".join(str(p.stat().st_mtime_ns) if p.exists() else "0" for p in (ws.media_index, ws.assets_index))
 
 
 def stops(ws: Workspace, mid: str) -> dict | None:

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SignedOut, follow, getView, sendContext, sendOps, sendUndo, type Op, type Picked, type Step, type View } from "./api";
+import { SignedOut, follow, getView, sendContext, sendOps, sendUndo, type Change, type Picked, type Step, type View } from "./api";
 import { Captions, Details, MixPanel } from "./Side";
+import { Library } from "./Library";
 import { Timeline } from "./Timeline";
 import { endOf } from "./cutting";
 import { Stage } from "./Stage";
@@ -17,7 +18,7 @@ export function App() {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [player, setPlayer] = useState<Player | null>(null);
   const playing = useRef<Player | null>(null);
-  const [tab, setTab] = useState<"captions" | "mix">("captions");
+  const [tab, setTab] = useState<"captions" | "footage" | "mix">("captions");
   const [refused, setRefused] = useState<string | null>(null);
   const busy = useRef<"no" | "yes" | "again">("no");
 
@@ -45,15 +46,15 @@ export function App() {
   useEffect(() => { if (player && view) player.setCut(view); }, [player, view]);
   useEffect(() => { if (view) document.title = `${view.name} · Studio`; }, [view?.name]);
 
-  const attempt = useCallback(async (work: Promise<void>) => {
-    try { await work; setRefused(null); return true; } catch (e) {
+  const attempt = useCallback(async <T,>(work: Promise<T>): Promise<T | false> => {
+    try { const got = await work; setRefused(null); return got; } catch (e) {
       setRefused(e instanceof SignedOut ? t("signedOut") : (e as Error).message);
       return false;
     }
   }, []);
-  const change = useCallback((ops: Op[]) => attempt(sendOps(ops)), [attempt]);
+  const change = useCallback<Change>(async (ops) => { const got = await attempt(sendOps(ops)); return got && { made: got.step?.made }; }, [attempt]);
 
-  const cut = useMemo(() => (player && view ? cutter(view, player, picked, change) : null), [player, view, picked, change]);
+  const cut = useMemo(() => (player && view ? cutter(view, player, picked, change, setPicked) : null), [player, view, picked, change]);
 
   // tell the server where the user is once they rest there
   useEffect(() => {
@@ -110,12 +111,13 @@ export function App() {
         <aside>
           {view && player && <Details view={view} player={player} picked={picked} change={change} />}
           <div className="tabs" role="tablist">
-            {(["captions", "mix"] as const).map((k) => (
+            {(["captions", "footage", "mix"] as const).map((k) => (
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
                 {t(k)}{k === "captions" && !!view?.cues.length && <span className="quiet"> {view.cues.length}</span>}
               </button>))}
           </div>
           {tab === "captions" ? <Captions view={view} player={player} change={change} />
+            : tab === "footage" ? view && player && <Library view={view} player={player} picked={picked} change={change} pick={setPicked} />
             : view && player && <MixPanel view={view} player={player} change={change} />}
         </aside>
       </main>
@@ -125,17 +127,24 @@ export function App() {
   );
 }
 
-export interface Cutter { split(): void; remove(): void; trim(edge: "in" | "out"): void }
+export interface Cutter { split(): void; remove(): void; trim(edge: "in" | "out"): void; card(): void }
 
 /** Cuts at the playhead: the picked clip when the playhead is in it, else the main clip there. */
-function cutter(view: View, player: Player, picked: Picked | null, change: (ops: Op[]) => Promise<boolean>): Cutter {
+function cutter(view: View, player: Player, picked: Picked | null, change: Change, pick: (p: Picked) => void): Cutter {
   const here = () => {
     const t = player.frame / view.fps, on = view.clips.filter((c) => t >= c.at - 1e-3 && t < endOf(c) - 1e-3);
     return { t, c: on.find((c) => picked?.kind === "clip" && c.id === picked.id) ?? on.find((c) => c.track === "main") };
   };
   return {
     split() { const { t, c } = here(); if (c) void change([{ op: "split_clip", clip: c.id, at: t }]); },
-    remove() { if (picked?.kind === "clip" && view.clips.some((c) => c.id === picked.id)) void change([{ op: "delete_clips", clips: [picked.id] }]); },
+    async card() {
+      const got = await change([{ op: "add_card", title: t("newCard"), at: player.frame / view.fps }]);
+      if (got && got.made) pick({ kind: "card", id: got.made[0] });
+    },
+    remove() {
+      if (picked?.kind === "card" && view.cards.some((c) => c.id === picked.id)) { void change([{ op: "delete_card", card: picked.id }]); return; }
+      if (picked?.kind === "clip" && view.clips.some((c) => c.id === picked.id)) void change([{ op: "delete_clips", clips: [picked.id] }]);
+    },
     trim(edge) { const { t, c } = here(); if (c) void change([{ op: "trim_clip", clip: c.id, [edge]: c.in + Math.max(0, t - c.at) * c.speed }]); },
   };
 }

@@ -29,15 +29,26 @@ export type Op =
   | { op: "split_clip"; clip: string; at: number; snap?: boolean }
   | { op: "cut_out"; clip: string; in: number; out: number; snap?: boolean }
   | { op: "delete_clips"; clips: string[] }
-  | { op: "move_clip"; clip: string; after?: string; at?: number };
-export interface Step { n: number; by: "user" | "agent"; label?: string; ops: Op[] }
-export interface Picked { kind: "clip" | "music"; id: string }
+  | { op: "move_clip"; clip: string; after?: string; at?: number }
+  | { op: "replace_clip"; clip: string; shot: string; in?: number; out?: number }
+  | { op: "add_clip"; shot: string; at?: number; after?: string }
+  | { op: "set_card"; card: string; title?: string; subtitle?: string; at?: number; duration?: number }
+  | { op: "add_card"; title: string; subtitle?: string; at: number }
+  | { op: "delete_card"; card: string };
+export interface Step { n: number; by: "user" | "agent"; label?: string; ops: Op[]; made?: string[] }
+/** Make a change. False: refused; else what it added. */
+export type Change = (ops: Op[]) => Promise<false | { made?: string[] }>;
+export interface Picked { kind: "clip" | "music" | "card"; id: string }
+export interface Shot {
+  shot: string; media: string; label: string; start: number; end: number; best: [number, number]; shows: string; tags: string[]; said: string;
+  usable: boolean; sound: boolean; made: boolean;
+}
 export interface View {
   seq: number; name: string; revision: number; fps: number; width: number; height: number; duration: number; frames: number;
   lock: { picture: boolean; captions: boolean };
   scenes: Scene[]; clips: Clip[]; spans: Span[]; sounds: Sound[]; music: Music[]; duck: [number, number][];
   cues: Cue[]; cards: Card[]; mix: Mix; history: { undo: Step | null; redo: Step | null };
-  levels: Levels | null; fitting: boolean; warnings: string[];
+  levels: Levels | null; fitting: boolean; warnings: string[]; media_key: string;
 }
 
 export class SignedOut extends Error {}
@@ -49,10 +60,22 @@ export async function getView(): Promise<View> {
   return r.json();
 }
 
-async function post(path: string, body: unknown): Promise<void> {
+async function post(path: string, body: unknown): Promise<{ step: Step | null }> {
   const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (r.status === 401) throw new SignedOut();
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? r.statusText);
+  return r.json();
+}
+let footage: { key: string; shots: Promise<Shot[]> } | null = null;
+
+/** Every shot of the footage; asked for again only when footage was added (`key`). */
+export function getLibrary(key: string): Promise<Shot[]> {
+  if (footage?.key !== key) {
+    const shots = fetch("/api/library").then((r) => { if (!r.ok) throw new Error(r.statusText); return r.json() as Promise<Shot[]>; });
+    shots.catch(() => { footage = null; });
+    footage = { key, shots };
+  }
+  return footage!.shots;
 }
 /** One undo step, done or refused as a whole. The changed cut arrives through `follow`. */
 export const sendOps = (ops: Op[]) => post("/api/ops", { ops });

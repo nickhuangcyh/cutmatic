@@ -7,7 +7,7 @@ import json
 from datetime import UTC, datetime
 
 import view as V
-from editkit import cues, cutting, mixing, ops
+from editkit import cues, cutting, library, mixing, ops
 from editkit.jsonio import read_json, write_json
 from editkit.paths import Workspace
 
@@ -62,6 +62,16 @@ def _cue(c: dict) -> dict:
     return {"id": c["id"], "from": clock(c["start"]), "to": clock(c["end"]), "text": c["text"]}
 
 
+def _card(c: dict) -> dict:
+    return {"id": c["id"], "title": c["title"], "subtitle": c["subtitle"], "from": clock(c["at"]), "to": clock(c["at"] + c["duration"])}
+
+
+def _shot(v: dict, s: dict) -> dict:
+    used = [c["id"] for c in v["clips"] if c["media"] == s["media"] and c["in"] < s["end"] - 0.05 and c["out"] > s["start"] + 0.05]
+    out = {"shot": s["label"], "shows": s["shows"], "said": s["said"], "in": s["start"], "out": s["end"], "best": s["best"], "used_in": used}
+    return {k: x for k, x in out.items() if x not in ("", [])} | ({} if s["usable"] else {"usable": False})
+
+
 def _music(m: dict) -> dict:
     return {"block": m["block"], "track": m["title"], "from": clock(m["at"]), "to": clock(m["at"] + m["length"]),
             "gain_db": m["gain_db"]}
@@ -77,7 +87,7 @@ def at(ws: Workspace, v: dict, t: float) -> dict:
     return {"time": clock(t), "scene": next((f"{s['id']} {s['title']}" for s in v["scenes"] if s["start"] <= t < s["end"]), None),
             "clips": [{**_clip(v, c), **around(ws, c)} for c in _during(v["clips"], t, "at", clip_end)],
             "captions": [_cue(c) for c in _during(v["cues"], t, "start", lambda c: c["end"])],
-            "cards": [{"id": c["id"], "title": c["title"], "subtitle": c["subtitle"]} for c in _during(v["cards"], t, "at", clip_end)],
+            "cards": [_card(c) for c in _during(v["cards"], t, "at", clip_end)],
             "music": [_music(m) for m in _during(v["music"], t, "at", lambda m: m["at"] + m["length"])]}
 
 
@@ -93,6 +103,8 @@ def get(ws: Workspace) -> dict:
         out["user"] = {"seen_at": here["at"], "playhead": at(ws, v, here["frame"] / v["fps"])}
         if picked.get("kind") == "clip":
             out["user"]["selected"] = next(({**_clip(v, c), **around(ws, c)} for c in v["clips"] if c["id"] == picked["id"]), None)
+        elif picked.get("kind") == "card":
+            out["user"]["selected"] = next((_card(c) for c in v["cards"] if c["id"] == picked["id"]), None)
         elif picked.get("kind") == "music":
             out["user"]["selected"] = next((_music(m) for m in v["music"] if m["block"] == picked["id"]), None)
     return out
@@ -113,7 +125,8 @@ def seconds(text: str) -> float | None:
 
 
 def find(ws: Workspace, text: str, limit: int = 20) -> dict:
-    """Places by time ('2:14'), by id (c012, k0034, S03, M2) or by words said, shown, captioned or on a card."""
+    """Places by time ('2:14'), by id (c012, k0034, S03, M2) or by words said, shown, captioned or on a card.
+    `footage`: shots that match, in the cut or not, to put in with add_clip / replace_clip."""
     v = V.build(ws)
     if (t := seconds(text)) is not None:
         return at(ws, v, t)
@@ -125,9 +138,9 @@ def find(ws: Workspace, text: str, limit: int = 20) -> dict:
                       for s in v["scenes"] if has(s["title"]) or q == s["id"].lower()],
            "clips": [{**_clip(v, c), **(around(ws, c) if q == c["id"].lower() else {})} for c in v["clips"] if q == c["id"].lower() or has(c["text"], c["summary"], c["reason"], c["label"])],
            "captions": [_cue(c) for c in v["cues"] if q == c["id"] or has(c["text"])],
-           "cards": [{"id": c["id"], "title": c["title"], "subtitle": c["subtitle"], "from": clock(c["at"])}
-                     for c in v["cards"] if q == c["id"].lower() or has(c["title"], c["subtitle"])],
-           "music": [_music(m) for m in v["music"] if q == m["block"].lower() or has(m["title"])]}
+           "cards": [_card(c) for c in v["cards"] if q == c["id"].lower() or has(c["title"], c["subtitle"])],
+           "music": [_music(m) for m in v["music"] if q == m["block"].lower() or has(m["title"])],
+           "footage": [_shot(v, s) for s in library.shots(ws) if has(s["shows"], s["said"], s["label"], " ".join(s["tags"]))]}
     out = {k: x[:limit] for k, x in got.items() if x}
     more = {k: len(x) - limit for k, x in got.items() if len(x) > limit}
     return {**out, **({"not_shown": more} if more else {})}

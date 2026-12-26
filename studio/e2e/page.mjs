@@ -64,6 +64,19 @@ try {
   await page.waitForFunction(() => document.querySelector("[data-cue=k0001] .line")?.textContent === "改好了" && window.studio.view.cues[0].text === "改好了");
   check("a typed caption is saved", true);
 
+  await page.locator("[role=tab]").nth(1).click();
+  await page.locator("[data-shot^='C'] > button").dragTo(page.locator("[data-clip=c002]"));
+  await page.waitForFunction(() => window.studio.view.clips.find((c) => c.id === "c002").media === "C");
+  check("a shot dropped on a clip takes its place", (await clip("c002")).duration === c2.duration);
+  await press();
+  await page.waitForFunction(() => window.studio.view.clips.find((c) => c.id === "c002").media === "B");
+
+  await page.locator(".tools button").last().click();
+  await page.locator(".text input").first().fill("七星山");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => window.studio.view.cards[0]?.title === "七星山");
+  check("a place card is added and named", (await view()).cards.length === 1);
+
   console.log("ready");                                      // the test makes an edit from outside now
   await page.waitForFunction(() => document.querySelector(".last.agent")?.textContent.includes("小聲"));
   check("an edit made elsewhere shows up", (await clip("c001")).id === "c001");

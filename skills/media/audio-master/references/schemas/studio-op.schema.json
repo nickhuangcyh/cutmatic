@@ -118,6 +118,72 @@
       "minProperties": 3,
       "maxProperties": 3,
       "additionalProperties": false
+    },
+    {
+      "title": "replace_clip",
+      "description": "Show another shot in a clip's place, as long as the clip was. `find` lists the shots of the footage.",
+      "properties": {
+        "op": {"const": "replace_clip"},
+        "clip": {"type": "string"},
+        "shot": {"type": "string", "description": "DJI_0655:s001, or a media id."},
+        "in": {"type": "number", "minimum": 0, "description": "Source seconds; default: the shot's best part."},
+        "out": {"type": "number", "minimum": 0}
+      },
+      "required": ["clip", "shot"],
+      "additionalProperties": false
+    },
+    {
+      "title": "add_clip",
+      "description": "Add a shot: over the picture as B-roll from `at` (output seconds, 3 s unless `out` says otherwise), or between the main clips after the clip `after` ('' = first).",
+      "properties": {
+        "op": {"const": "add_clip"},
+        "shot": {"type": "string", "description": "DJI_0655:s001, or a media id."},
+        "at": {"type": "number", "minimum": 0},
+        "after": {"type": "string"},
+        "in": {"type": "number", "minimum": 0, "description": "Source seconds; default: the shot's best part."},
+        "out": {"type": "number", "minimum": 0},
+        "role": {"enum": ["voice", "ambience", "mute"], "description": "Its sound. Default: B-roll mute; a main clip voice when somebody talks in it, else ambience."}
+      },
+      "required": ["shot"],
+      "additionalProperties": false
+    },
+    {
+      "title": "set_card",
+      "description": "Change a place card's text, when it shows (output seconds) or for how long.",
+      "properties": {
+        "op": {"const": "set_card"},
+        "card": {"type": "string"},
+        "title": {"type": "string", "maxLength": 60},
+        "subtitle": {"type": "string", "maxLength": 80},
+        "at": {"type": "number", "minimum": 0},
+        "duration": {"type": "number", "exclusiveMinimum": 0, "maximum": 20}
+      },
+      "required": ["card"],
+      "minProperties": 3,
+      "additionalProperties": false
+    },
+    {
+      "title": "add_card",
+      "description": "Add a place card: a name and one line of detail, for 4 s unless told otherwise.",
+      "properties": {
+        "op": {"const": "add_card"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 60},
+        "subtitle": {"type": "string", "maxLength": 80},
+        "at": {"type": "number", "minimum": 0},
+        "duration": {"type": "number", "exclusiveMinimum": 0, "maximum": 20}
+      },
+      "required": ["title", "at"],
+      "additionalProperties": false
+    },
+    {
+      "title": "delete_card",
+      "description": "Take a place card away.",
+      "properties": {
+        "op": {"const": "delete_card"},
+        "card": {"type": "string"}
+      },
+      "required": ["card"],
+      "additionalProperties": false
     }
   ]
 }

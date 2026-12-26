@@ -68,6 +68,7 @@ aside section { padding: 12px 14px; min-height: 0; }
 
 .timeline { position: relative; border-top: 1px solid var(--line); background: var(--panel); min-width: 0; }
 .zoom { position: absolute; right: 356px; top: -40px; display: flex; gap: 4px; }
+.zoom.tools { left: 16px; right: auto; }
 .zoom button { min-width: 28px; height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .zoom button:hover { border-color: var(--quiet); }
 .scroll { overflow: auto; max-height: 44vh; overscroll-behavior: contain; }
@@ -88,7 +89,7 @@ aside section { padding: 12px 14px; min-height: 0; }
 .clip img { height: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .clip span { line-height: 18px; overflow: hidden; }
 .clip em { display: block; font-style: normal; color: #ffffffb0; overflow: hidden; text-overflow: ellipsis; }
-.wave[aria-pressed="true"], .clip[aria-pressed="true"]:not(.drag-in, .drag-out) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cards button[aria-pressed="true"]:not(.drag-in, .drag-out), .wave[aria-pressed="true"], .clip[aria-pressed="true"]:not(.drag-in, .drag-out) { outline: 2px solid var(--accent); outline-offset: -2px; }
 .sound .wave { height: 30px; background: #24382c; }
 .sound.ambience .wave { background: #23323a; }
 .sound.music .wave { background: #352c45; }
@@ -108,4 +109,26 @@ aside section { padding: 12px 14px; min-height: 0; }
 .drop { position: absolute; z-index: 4; top: 22px; bottom: 0; left: var(--drop, 0); width: 0; border-left: 3px solid var(--accent); margin-left: -2px; pointer-events: none; }
 .tracks[data-tip]::after { content: attr(data-tip); position: absolute; left: var(--tip); top: 1px; z-index: 6; translate: -50% 0; padding: 0 8px; font-size: 12px; line-height: 20px; border-radius: 6px; background: #000c; font-variant-numeric: tabular-nums; }
 .tracks[data-held]::after { color: var(--accent); }
-.zoom span { width: 10px; }
+.clip.target { outline: 3px solid var(--accent); outline-offset: -3px; }
+.clip.target img { opacity: 0.4; }
+.text input { font: inherit; font-size: 13px; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
+.level.text { grid-template-columns: 92px minmax(0, 1fr); }
+.library { display: flex; flex-direction: column; padding-bottom: 0 !important; }
+.search { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.search input[type="search"] { flex: 1; min-width: 0; font: inherit; font-size: 13px; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
+.search label { font-size: 13px; color: var(--quiet); display: flex; gap: 4px; align-items: center; white-space: nowrap; }
+.search input[type="checkbox"] { accent-color: var(--accent); margin: 0; }
+.library ul { list-style: none; margin: 0 -14px; padding: 0; overflow: auto; }
+.library li { content-visibility: auto; contain-intrinsic-height: auto 66px; padding: 4px 14px; }
+.library li > button { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; width: 100%; text-align: left; }
+.library li:hover { background: #ffffff0d; } .library li[aria-current] { background: #ffb45426; }
+.thumb { position: relative; display: block; height: 58px; background: #000; border-radius: 4px; overflow: hidden; cursor: ew-resize; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb time { position: absolute; right: 3px; bottom: 2px; padding: 0 4px; font-size: 11px; line-height: 16px; background: #000a; border-radius: 3px; }
+.about { min-width: 0; font-size: 13px; line-height: 1.4; }
+.about b { font-weight: 500; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.about em, .about small { display: block; font-style: normal; font-size: 12px; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.poor img { opacity: 0.5; }
+.put { display: flex; gap: 6px; padding: 6px 0 4px; }
+.put button { font-size: 13px; padding: 1px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.put button:hover:not(:disabled) { border-color: var(--quiet); }

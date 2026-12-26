@@ -1,8 +1,9 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Cutter } from "./App";
-import { getStops, peaks, type Clip, type Op, type Picked, type Sound, type View } from "./api";
+import { getStops, peaks, type Card, type Change, type Clip, type Op, type Picked, type Sound, type View } from "./api";
 import { dragEdge, dropAfter, endOf, nearest, type Stops } from "./cutting";
 import { clock, t } from "./i18n";
+import { carried } from "./Library";
 import type { Player } from "./player/player";
 
 const swallow = (e: Event) => { e.stopPropagation(); e.preventDefault(); };
@@ -47,10 +48,16 @@ const Wave = memo(function Wave({ sound, zoom, tone }: { sound: Pick<Sound, "sou
   return <canvas ref={ref} width={width} height={30} />;
 });
 
-interface Props { view: View; player: Player; picked: Picked | null; pick: (p: Picked) => void; change: (ops: Op[]) => Promise<boolean>; cut: Cutter | null }
+interface Props { view: View; player: Player; picked: Picked | null; pick: (p: Picked) => void; change: Change; cut: Cutter | null }
 
 /** A clip being dragged by an edge or as a whole. Movement itself goes through CSS variables, not through React. */
 interface Drag { clip: Clip; how: "in" | "out" | "move" }
+
+/** A place card, dragged like a clip: its "source" is the video itself. */
+const asClip = (c: Card) => ({ id: c.id, track: "card", at: c.at, duration: c.duration, in: c.at, out: c.at + c.duration, speed: 1, media: "", media_duration: null, role: "mute" }) as unknown as Clip;
+
+/** Where a shot dragged from the library would land. */
+interface Target { op: Op; clip?: string; line?: number }
 
 export function Timeline({ view, player, picked, pick, change, cut }: Props) {
   const tracks = useRef<HTMLDivElement>(null);
@@ -136,6 +143,7 @@ export function Timeline({ view, player, picked, pick, change, cut }: Props) {
 
   /** Press on a clip: a click picks it, a drag moves it or one of its edges. */
   const grab = (e: React.PointerEvent, clip: Clip, how: Drag["how"]) => {
+    const card = (clip.track as string) === "card";
     if (e.button || stopDrag.current) return;
     e.stopPropagation();
     const s = scroll.current!, box = tracks.current!, fps = view.fps, main = view.clips.filter((c) => c.track === "main");
@@ -159,7 +167,7 @@ export function Timeline({ view, player, picked, pick, change, cut }: Props) {
           else if (!alt && b !== undefined && Math.abs(b - at - clip.duration) < reach) at = Math.max(0, b - clip.duration);
           at = Math.round(at * fps) / fps;
           set("--by", (at - clip.at) * px);
-          op = Math.abs(at - clip.at) < 0.5 / fps ? null : { op: "move_clip", clip: clip.id, at };
+          op = Math.abs(at - clip.at) < 0.5 / fps ? null : card ? { op: "set_card", card: clip.id, at } : { op: "move_clip", clip: clip.id, at };
         }
         return;
       }
@@ -168,8 +176,8 @@ export function Timeline({ view, player, picked, pick, change, cut }: Props) {
       set("--tip", (how === "in" ? clip.at : endOf(clip)) * px + d.by * px + HEAD);
       box.toggleAttribute("data-held", d.held);
       box.dataset.tip = d.end ? t("sourceEnd") : `${(clip.duration + (how === "out" ? d.by : -d.by)).toFixed(2)} s`;
-      player.peek({ media: clip.media, t: how === "in" ? d.t + 1e-3 : d.t - (0.5 * clip.speed) / fps });
-      op = d.by ? { op: "trim_clip", clip: clip.id, [how]: d.t, snap: !alt } : null;
+      if (!card) player.peek({ media: clip.media, t: how === "in" ? d.t + 1e-3 : d.t - (0.5 * clip.speed) / fps });
+      op = !d.by ? null : card ? { op: "set_card", card: clip.id, ...(how === "in" ? { at: d.t, duration: clip.out - d.t } : { duration: d.t - clip.in }) } : { op: "trim_clip", clip: clip.id, [how]: d.t, snap: !alt };
     };
     const roll = () => {                                     // near a side: the timeline moves along
       const r = s.getBoundingClientRect(), over = x > r.right - 40 ? x - r.right + 40 : x < r.left + HEAD + 40 ? x - r.left - HEAD - 40 : 0;
@@ -183,7 +191,7 @@ export function Timeline({ view, player, picked, pick, change, cut }: Props) {
         if (Math.abs(x - x0) < 4) return;
         moving = true;
         for (const k of ["--by", "--drop"]) box.style.setProperty(k, "0px");
-        pick({ kind: "clip", id: clip.id });
+        pick({ kind: card ? "card" : "clip", id: clip.id });
         setDrag({ clip, how });
         raf = requestAnimationFrame(roll);
       }
@@ -224,6 +232,38 @@ export function Timeline({ view, player, picked, pick, change, cut }: Props) {
     window.addEventListener("keydown", key, true);
   };
 
+  // a shot from the library over the timeline: on a clip it replaces it, at a cut it goes in between, elsewhere it lies over the picture
+  const [target, setTarget] = useState<Target | null>(null);
+  const aim = (e: React.DragEvent): Target | null => {
+    const shot = carried.shot, box = tracks.current;
+    if (!shot || !box) return null;
+    const sec = (e.clientX - box.getBoundingClientRect().left - HEAD) / px, id = (e.target as HTMLElement).closest<HTMLElement>("[data-clip]")?.dataset.clip;
+    const over = view.clips.find((c) => c.id === id);
+    if (over?.track === "main") {
+      const near = Math.min(12, (over.duration * px) / 4) / px, main = view.clips.filter((c) => c.track === "main");
+      if (sec - over.at < near) return { op: { op: "add_clip", shot: shot.shot, after: main[main.indexOf(over) - 1]?.id ?? "" }, line: over.at };
+      if (endOf(over) - sec < near) return { op: { op: "add_clip", shot: shot.shot, after: over.id }, line: endOf(over) };
+    }
+    if (over) return { op: { op: "replace_clip", clip: over.id, shot: shot.shot }, clip: over.id };
+    if (sec < 0 || sec > view.duration) return null;
+    const cuts = view.clips.filter((c) => c.track === "main").map((c) => c.at), n = nearest(cuts, sec);
+    const at = !e.altKey && n !== undefined && Math.abs(n - sec) < 7 / px ? n : sec;
+    return { op: { op: "add_clip", shot: shot.shot, at }, line: at };
+  };
+  const over = (e: React.DragEvent) => {
+    const to = aim(e);
+    if (to) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; }
+    setTarget((o) => (o?.clip === to?.clip && o?.line === to?.line && !o === !to ? o : to));
+  };
+  const drop = async (e: React.DragEvent) => {
+    const to = aim(e);
+    setTarget(null);
+    if (!to) return;
+    e.preventDefault();
+    const got = await change([to.op]);
+    if (got) pick({ kind: "clip", id: got.made?.[0] ?? to.clip! });
+  };
+
   const scrub = (e: React.PointerEvent) => {
     if (e.button) return;
     const el = e.currentTarget as HTMLElement;
@@ -250,7 +290,7 @@ export function Timeline({ view, player, picked, pick, change, cut }: Props) {
   // while a main clip's end is dragged, everything after it moves along
   const later = (at: number) => (drag?.how === "out" && drag.clip.track === "main" && at >= endOf(drag.clip) - 1e-3 ? "later" : undefined);
   const block = (c: Clip, row = 0) => (
-    <button key={c.id} data-clip={c.id} className={`clip ${c.track} ${drag?.clip.id === c.id ? `drag-${drag.how}` : later(c.at) ?? ""}`}
+    <button key={c.id} data-clip={c.id} className={`clip ${c.track} ${drag?.clip.id === c.id ? `drag-${drag.how}` : later(c.at) ?? ""} ${target?.clip === c.id ? "target" : ""}`}
             aria-pressed={picked?.kind === "clip" && picked.id === c.id} style={box(c.at, c.duration, row, 40)}
             title={drag ? undefined : `${c.id} ${c.label}\n${c.text || c.summary}\n\n${t("dragTip")}`} onClick={() => choose(c.id, c.at)}
             onPointerDown={(e) => grab(e, c, "move")}>
@@ -263,17 +303,20 @@ export function Timeline({ view, player, picked, pick, change, cut }: Props) {
 
   return (
     <section className="timeline">
-      <div className="zoom">
+      <div className="zoom tools">
         <button onClick={() => cut?.trim("in")} title={t("trimStartTip")}>{t("trimStart")}</button>
         <button onClick={() => cut?.split()} title={t("splitTip")}>{t("split")}</button>
         <button onClick={() => cut?.trim("out")} title={t("trimEndTip")}>{t("trimEnd")}</button>
-        <button onClick={() => cut?.remove()} disabled={picked?.kind !== "clip"} title={t("removeTip")}>{t("remove")}</button>
-        <span />
+        <button onClick={() => cut?.remove()} disabled={!picked || picked.kind === "music"} title={t("removeTip")}>{t("remove")}</button>
+        <button onClick={() => cut?.card()} title={t("addCardTip")}>{t("addCard")}</button>
+      </div>
+      <div className="zoom">
         <button onClick={() => zoomTo(px / 1.6)} aria-label={t("zoomOut")}>−</button>
         <button onClick={() => zoomTo(px * 1.6)} aria-label={t("zoomIn")}>+</button>
         <button onClick={() => zoomTo(fit)}>{t("fit")}</button>
       </div>
-      <div className="scroll" ref={scroll} onScroll={look}>
+      <div className="scroll" ref={scroll} onScroll={look} onDragOver={over} onDrop={(e) => void drop(e)}
+           onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTarget(null); }}>
         <div className="tracks" ref={tracks} data-drag={drag?.how} style={{ width: view.duration * px + HEAD + 24 }}>
           <div className="track ruler"><b /><div onPointerDown={scrub}>
             {Array.from({ length: Math.ceil(view.duration / step) }, (_, i) => i * step).filter((s) => s > a - step && s < b)
@@ -284,8 +327,11 @@ export function Timeline({ view, player, picked, pick, change, cut }: Props) {
                                            onClick={() => player.seek(Math.ceil(s.start * view.fps - 1e-3))}><span>{s.id} {s.title}</span></button>)}
           </div></div>
           {cards.length > 0 && <div className="track cards"><b>{t("cards")}</b><div style={{ height: height(cards, 22) }}>
-            {cards.map(({ item: c, row }) => <button key={c.id} className={later(c.at)} style={box(c.at, c.duration, row, 22)} title={`${c.title} ${c.subtitle}`}
-                                                    onClick={() => player.seek(Math.ceil((c.at + 0.8) * view.fps))}><span>{c.title}</span></button>)}
+            {cards.map(({ item: c, row }) => <button key={c.id} className={drag?.clip.id === c.id ? `drag-${drag.how}` : later(c.at)} style={box(c.at, c.duration, row, 22)} title={`${c.title} ${c.subtitle}`}
+                                                    data-card={c.id} aria-pressed={picked?.kind === "card" && picked.id === c.id}
+                                                    onPointerDown={(e) => grab(e, asClip(c), "move")}
+                                                    onClick={() => { pick({ kind: "card", id: c.id }); player.seek(Math.ceil((c.at + 0.8) * view.fps)); }}><span>{c.title}</span>
+              {c.duration * px > 20 && (["in", "out"] as const).map((k) => <i key={k} className={`edge ${k}`} onPointerDown={(e) => grab(e, asClip(c), k)} />)}</button>)}
           </div></div>}
           <div className="track subs"><b>{t("captions")}</b><div>
             {view.cues.filter((c) => c.start < b && c.end > a).map((c) => (
@@ -311,6 +357,7 @@ export function Timeline({ view, player, picked, pick, change, cut }: Props) {
                 </button>))}
             </div></div>))}
           {drag?.how === "move" && drag.clip.track === "main" && <div className="drop" />}
+          {target?.line !== undefined && <div className="drop" style={{ left: target.line * px + HEAD }} />}
           <div className="playhead" ref={head} />
         </div>
       </div>

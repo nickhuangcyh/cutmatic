@@ -1,7 +1,7 @@
 ---
 name: video-studio
 description: >-
-  Open the edit in a browser, play it at once without rendering, and change it there or by command: `.edit/timeline.json` straight from the proxies, with B-roll, captions, cards, voice, natural sound and ducked music at the real mix's levels. The user drags clips and levels and types caption fixes; the agent makes the same edits with `studio.py op` or MCP tools; both share one undo. Use this whenever the user wants to watch the current cut quickly, wants a small change without waiting for a render, or edits by hand: "打開 Studio", "讓我看現在的剪輯", "配樂小聲一點", "這句字幕打錯了", "這段放長到講完", "這句剪掉", "把這段移到前面", "復原", "open the studio", "turn the music down", "fix this caption", "make this clip longer", "undo that". Needs a built timeline (vlog-director). Not for the video file (video-render), the first cut (vlog-director) or other editors (video-export-otio, video-export-capcut).
+  Open the edit in a browser, play it at once without rendering, and change it there or by command: `.edit/timeline.json` straight from the proxies, with B-roll, captions, cards, voice, natural sound and ducked music at the real mix's levels. The user drags clips, shots and levels, types captions and place cards; the agent makes the same edits with `studio.py op` or MCP tools; both share one undo. Use this whenever the user wants to watch the current cut quickly, wants a small change without waiting for a render, or edits by hand: "打開 Studio", "讓我看現在的剪輯", "配樂小聲一點", "這句字幕打錯了", "這段放長到講完", "這句剪掉", "把這段移到前面", "換一個鏡頭", "復原", "open the studio", "turn the music down", "fix this caption", "make this clip longer", "undo that". Needs a built timeline (vlog-director). Not for the video file (video-render), the first cut (vlog-director) or other editors (video-export-otio, video-export-capcut).
 compatibility: Needs uv, ffmpeg and Google Chrome. Runs on this computer only; nothing is uploaded. Place cards show their text live when video-motion-graphics is installed alongside. MCP is optional.
 ---
 
@@ -18,7 +18,8 @@ the user is happy.
    (or finds the one already running), opens the page and returns. `--no-browser` only
    prints the address. The address holds a key: give it to the user, nobody else.
 3. Tell the user it is open and what they can do there: drag a clip's edge or the clip itself,
-   split (⌘B) and delete at the playhead, drag levels, click a caption to fix it, undo with ⌘Z.
+   split (⌘B) and delete at the playhead, look for other shots under 素材 and drag them in, edit
+   place cards, drag levels, click a caption to fix it, undo with ⌘Z.
    Leave it running while you work.
 4. `uv run scripts/studio.py stop` when the user is done.
 
@@ -47,6 +48,12 @@ page open or closed.
   that takes each sentence in: use that number. "短一秒" → `end_by: -1`.
 - `cut_out`: one sentence out of the middle of a clip ("這句剪掉"), by source seconds.
 - `split_clip`, `delete_clips`, `move_clip` (after which clip; B-roll: from which second).
+- `replace_clip`: another shot in the same place, same length. `add_clip`: a shot as B-roll `at` a
+  second, or `after` a main clip. `find "貓"` lists matching shots under `footage`, with what they
+  show, their best part and where they are used already. "換一個鏡頭" → pick two or three that
+  fit what is said there, put the best in, and name the others.
+- `set_card`, `add_card`, `delete_card`: place cards, text and time. They write
+  `.edit/plan/graphics.json` too, and refuse words from project.json `avoid_terms`.
 - Cuts never land inside a word (`snap: false` turns that off; only if the user asks). B-roll, cards
   and caption fixes stay on their moment; B-roll over a deleted clip goes with it, so say so.
 - Music blocks move with their scenes at once. With the page open, music-library fits their files

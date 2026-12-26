@@ -22,7 +22,7 @@ import re
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from . import assets, audio, cues, cutting, overlays, schemas, timemap
+from . import assets, audio, avoid, cues, cutting, library, overlays, schemas, timemap
 from .filelock import editing
 from .jsonio import read_json, write_json
 from .paths import Workspace
@@ -157,12 +157,12 @@ def set_music_gain(e: Edit, block: str, gain_db: float) -> None:
 
 
 @contextlib.contextmanager
-def recut(e: Edit, moved: frozenset = frozenset(), rest: dict[str, str] | None = None):
+def recut(e: Edit, moved: frozenset = frozenset(), rest: dict[str, str] | None = None, swapped: frozenset = frozenset()):
     """Around a change to the main track: B-roll, cards, markers and music follow it."""
     tl = timemap.normalize(e.timeline)
     ties = cutting.Ties(tl)
     yield tl
-    ties.rest = rest or {}
+    ties.rest, ties.swapped = rest or {}, swapped
     if not cutting.main_clips(tl):
         raise OpError("that would leave no clips in the video")
     timemap.normalize(tl)
@@ -349,6 +349,200 @@ def move_clip(e: Edit, clip: str, after: str | None = None, at: float | None = N
             c["scene"] = near[0]
 
 
+BROLL_LEN, SHOT_LEN = 3.0, 5.0         # s a new clip shows unless told otherwise
+
+
+def _pick(e: Edit, shot: str, start: float | None, end: float | None, length: float) -> tuple[dict, float, float]:
+    """(the shot, in, out): from its best part unless `start` / `end` say otherwise, `length` s where it has that much."""
+    e.media("")
+    try:
+        s = library.find(e.ws, e._media, shot)
+    except library.NoShot as ex:
+        raise OpError(str(ex)) from None
+    top = float(e.media(s["media"]).get("duration") or s["end"])
+    if start is None:
+        start = s["best"][0] if end is None else end - length
+        start = max(0.0, min(start, (s["end"] if s["end"] - s["start"] >= length else top) - length))
+    if end is None:
+        end = start + length
+    end = min(end, top)
+    start, end = round(max(0.0, start), 6), round(end, 6)
+    n = int((end - start) * e.fps + 1e-3)
+    if n < round(cutting.MIN_CLIP * e.fps):
+        raise OpError(f"{s['label']} has nothing to show from {start:.2f} s (it is {top:.2f} s long)")
+    return s, start, round(start + n / e.fps, 6)
+
+
+@command
+def replace_clip(e: Edit, clip: str, shot: str, **edges) -> None:
+    c = e.clip(clip)
+    length = timemap.clip_duration(c)
+    s, a, b = _pick(e, shot, edges.get("in"), edges.get("out"), length)
+    if "out" not in edges and abs(b - a - length) <= 1 / e.fps and a + length <= (e.media(s["media"]).get("duration") or a + length):
+        b = round(a + length, 6)                                       # as long as before, to the last digit: nothing else moves
+    role = audio.role_of(c)
+
+    def swap() -> None:
+        for k in ("speed", "transform", "reason"):
+            c.pop(k, None)
+        c.update({"media": s["media"], "shot": s["shot"], "in": a, "out": b, "speed": 1.0,
+                  "audio": {"role": role if s["sound"] else "mute"}})
+    if c.get("track", "main") == "main":
+        with recut(e, swapped=frozenset({clip})):
+            swap()
+        return
+    swap()
+    cutting.end_by(c, cutting.end_of(cutting.main_clips(timemap.normalize(e.timeline))[-1]))
+    timemap.normalize(e.timeline)
+    e.timeline["edited"] = True
+    e.recaption()
+
+
+@command
+def add_clip(e: Edit, shot: str, at: float | None = None, after: str | None = None, role: str | None = None, **edges) -> None:
+    if (at is None) == (after is None):
+        raise OpError("add_clip: give `at` to lay it over the picture as B-roll, or `after` to put it between the main clips")
+    s, a, b = _pick(e, shot, edges.get("in"), edges.get("out"), BROLL_LEN if after is None else SHOT_LEN)
+    if "out" not in edges and (lasts := int((s["end"] - a) * e.fps + 1e-3) / e.fps) >= cutting.MIN_CLIP:
+        b = min(b, round(a + lasts, 6))                                # not into the next shot
+    new = {"id": "", "media": s["media"], "shot": s["shot"], "in": a, "out": b, "speed": 1.0}
+    if after is None:
+        main = cutting.main_clips(timemap.normalize(e.timeline))
+        end = cutting.end_of(main[-1])
+        at = cutting.whole_frames(at, e.fps)
+        if at > end - cutting.MIN_LAID:
+            raise OpError(f"{at:.2f} s is too close to the end of the video ({end:.2f} s)")
+        new.update({"id": next_id(e, "b"), "track": "overlay", "at": round(at, 6), "audio": {"role": role if role and s["sound"] else "mute"}})
+        if scene := cutting.under(e.timeline, at).get("scene"):
+            new["scene"] = scene
+        cutting.end_by(new, end)
+        e.timeline["clips"].append(new)
+        timemap.normalize(e.timeline)
+        e.timeline["edited"] = True
+        e.recaption()
+        return
+    if after and e.clip(after).get("track", "main") != "main":
+        raise OpError(f"{after} is B-roll: name the main clip it comes after")
+    talks = any(w["start"] < b and w["end"] > a for w in e.words(s["media"]))
+    new.update({"id": next_id(e, "c"), "track": "main", "audio": {"role": (role or ("voice" if talks else "ambience")) if s["sound"] else "mute"}})
+    with recut(e) as tl:
+        main = cutting.main_clips(tl)
+        prev = next((x for x in main if x["id"] == after), None)
+        if scene := (prev or main[0]).get("scene"):
+            new["scene"] = scene
+        tl["clips"].insert(tl["clips"].index(prev) + 1 if prev else 0, new)
+
+
+# ---- cards: the timeline shows them, the plan is what video-motion-graphics renders them from
+
+CARD_LEN, CARD_MIN, CARD_TAIL = 4.0, 1.0, 0.5
+FIELD = re.compile(r"\{\w+\}")
+
+
+def _card(e: Edit, cid: str) -> dict:
+    o = next((o for o in e.timeline.get("overlays") or [] if o.get("id") == cid), None)
+    if o is None:
+        raise OpError(f"no card {cid} on the timeline")
+    return o
+
+
+def _plan_of(tl: dict, but: str) -> dict:
+    """A plan that says what the cards already on the timeline say, so rendering from it keeps them."""
+    spans, cards = timemap.scene_spans(tl), []
+    for x in tl["overlays"]:
+        if x.get("id") and x["id"] != but and x.get("scene") in spans:
+            cards.append({"id": x["id"], "scene": x["scene"], "at": round(max(0.0, x["at"] - spans[x["scene"]][0]), 4), "duration": x["duration"],
+                          **({"template": x["template"]} if x["template"] != "place" else {}), "title": x["params"].get("title", ""),
+                          **({"subtitle": x["params"]["subtitle"]} if x["params"].get("subtitle") else {})})
+    return {"version": 1, "cards": cards}
+
+
+def _place_card(e: Edit, o: dict) -> None:
+    """Check a new or changed card and write it to the plan too."""
+    tl = timemap.normalize(e.timeline)
+    end, params = tl["settings"]["duration"], o["params"]
+    if o["duration"] < CARD_MIN:
+        raise OpError(f"a card needs at least {CARD_MIN:g} s to be read")
+    if o["at"] + o["duration"] > end + 1e-3:
+        raise OpError(f"the card would run past the end of the video ({end:.2f} s)")
+    if not params.get("title"):
+        raise OpError("a card needs a title; delete_card takes it away")
+    if hits := avoid.find([(k, params.get(k, "")) for k in ("title", "subtitle")], avoid.load(e.ws.root)):
+        raise OpError("; ".join(avoid.describe(hits)))
+    for x in tl["overlays"]:
+        if x is not o and x["at"] < o["at"] + o["duration"] - 1e-3 and o["at"] < x["at"] + x["duration"] - 1e-3:
+            raise OpError(f"card {x.get('id')} ({(x.get('params') or {}).get('title', '')}) is on screen from {x['at']:.2f} to "
+                          f"{x['at'] + x['duration']:.2f} s: two cards cannot show at once")
+    tl["overlays"].sort(key=lambda x: x["at"])
+    host = cutting.under(tl, o["at"])
+    if scene := host.get("scene"):
+        a, b = timemap.scene_spans(tl)[scene]
+        if o["at"] > b - CARD_TAIL:
+            raise OpError(f"the card starts less than {CARD_TAIL:g} s before {scene} ends: put it a little earlier or later")
+        o["scene"] = scene
+        plan = e.docs["graphics_plan"] = e.docs["graphics_plan"] or _plan_of(tl, but=o["id"])
+        p = next((p for p in plan["cards"] if p["id"] == o["id"]), None)
+        if p is None:
+            plan["cards"].append(p := {"id": o["id"], "title": ""})
+            if o["template"] != "place":
+                p["template"] = o["template"]
+        p.update({"scene": scene, "at": round(max(0.0, o["at"] - a), 4), "duration": o["duration"]})
+    e.timeline["edited"] = True
+
+
+@command
+def set_card(e: Edit, card: str, title: str | None = None, subtitle: str | None = None, at: float | None = None,
+             duration: float | None = None) -> None:
+    o = _card(e, card)
+    was, params = copy.deepcopy(o), {**(o.get("params") or {})}
+    planned = next((p for p in (e.docs["graphics_plan"] or {}).get("cards", []) if p["id"] == card), {})
+    numbers = bool(FIELD.search(planned.get("subtitle") or ""))        # {ele}, {km}: worked out from the GPX when it is rendered
+    if title is not None:
+        params["title"] = title.strip()
+    if subtitle is not None:
+        if FIELD.search(subtitle):
+            raise OpError("write the number itself; {fields} are filled in only by video-motion-graphics from graphics.json")
+        params["subtitle"] = subtitle.strip()
+    o["params"] = params
+    o.update({k: round(cutting.whole_frames(x, e.fps), 4) for k, x in (("at", at), ("duration", duration)) if x is not None})
+    _place_card(e, o)
+    planned = planned or next((p for p in (e.docs["graphics_plan"] or {}).get("cards", []) if p["id"] == card), {})
+    if planned:
+        planned.setdefault("title", "")
+        if params["title"] != (was.get("params") or {}).get("title") or not planned["title"]:
+            if numbers:
+                planned.setdefault("waypoint", planned["title"])       # its numbers came from the place it was named after
+            planned["title"] = params["title"]
+        if params.get("subtitle", "") != (was.get("params") or {}).get("subtitle", "") or ("subtitle" not in planned and params.get("subtitle")):
+            planned["subtitle"], numbers = params["subtitle"], False
+    if o["params"] != was.get("params") or o["duration"] != was["duration"] or (numbers and o["at"] != was["at"]):
+        o.pop("file", None)                                            # the rendered card shows the old text: made again for the export
+
+
+@command
+def add_card(e: Edit, title: str, at: float, subtitle: str = "", duration: float = CARD_LEN) -> None:
+    if FIELD.search(subtitle):
+        raise OpError("write the number itself; {fields} are filled in only by video-motion-graphics from graphics.json")
+    used = [str(x.get("id")) for x in [*(e.timeline.get("overlays") or []), *(e.docs["graphics_plan"] or {}).get("cards", [])]]
+    used += [p.split("/")[1] for x in log(e.ws) for d in x.get("changes", {}).values() for p in d if p.startswith(("overlays/", "cards/"))]
+    n = max([int(i[1:]) for i in used if re.fullmatch(r"P\d+", i)], default=0) + 1
+    o = {"id": f"P{n}", "template": "place", "params": {"title": title.strip(), "subtitle": subtitle.strip()},
+         **{k: round(cutting.whole_frames(x, e.fps), 4) for k, x in (("at", at), ("duration", duration))}}
+    e.timeline["overlays"] = [*(e.timeline.get("overlays") or []), o]
+    _place_card(e, o)
+    for p in (e.docs["graphics_plan"] or {}).get("cards", []):
+        if p["id"] == o["id"]:
+            p.update({k: v for k, v in o["params"].items() if v})
+
+
+@command
+def delete_card(e: Edit, card: str) -> None:
+    e.timeline["overlays"].remove(_card(e, card))
+    if plan := e.docs["graphics_plan"]:
+        plan["cards"] = [p for p in plan["cards"] if p["id"] != card]
+    e.timeline["edited"] = True
+
+
 @command
 def set_caption(e: Edit, id: str, text: str) -> None:  # noqa: A002 - the command's own word
     lines = e.captions()
@@ -362,7 +556,7 @@ def set_caption(e: Edit, id: str, text: str) -> None:  # noqa: A002 - the comman
 
 # ------------------------------------------------------------------ what changed, and putting it back
 
-FOLLOWS = re.compile(r"music/[^/]+/(at|out)$|overlays/[^/]+/at$|settings$|revision$")     # placed again by other skills, or counted
+FOLLOWS = re.compile(r"music/[^/]+/(at|out)$|overlays/[^/]+/(at|file)$|settings$|revision$")     # placed again by other skills, or counted
 DERIVED = re.compile(r"music/[^/]+/fitted$")
 
 
@@ -509,7 +703,8 @@ def _save(ws: Workspace, e: Edit, entry: dict, gone: list[dict]) -> None:
         if left := [{k: c[k] for k in ("id", "start", "words")} for c in old if c["id"] not in have]:
             entry["gone"] = left
         (ws.render_dir / "roughcut_captions.mp4").unlink(missing_ok=True)       # it shows the captions before this step
-    if cards_fresh and changed & {"timeline", "graphics_plan"}:                 # the card files still fit: only times moved
+    if (cards_fresh and changed & {"timeline", "graphics_plan"} and e.docs["graphics_plan"]
+            and all(o.get("file") for o in e.timeline.get("overlays") or [])):  # the card files still fit: only times moved
         p = ws.graphics_dir / "placement.json"
         write_json(p, {**read_json(p), **_card_keys(e.docs)})
     _write_log(ws, entry)
@@ -628,8 +823,14 @@ def redo(ws: Workspace, by: str) -> dict:
 
 
 def summary(entry: dict) -> dict:
-    """A step without its stored values: for lists and answers."""
-    return {k: entry[k] for k in ("n", "at", "by", "label", "ops") if k in entry}
+    """A step without its stored values: for lists and answers. `made`: ids of the clips and cards it added."""
+    out = {k: entry[k] for k in ("n", "at", "by", "label", "ops") if k in entry}
+    made = []
+    for path, (was, now) in entry.get("changes", {}).get("timeline", {}).items():
+        sec, _, item = path.partition("/")
+        if sec in ("clips", "overlays") and was in (MISSING, []) and now != MISSING and not item.count("/"):
+            made += [item] if item else [x.get("id") for x in now]
+    return {**out, **({"made": made} if made else {})}
 
 
 def close_log(ws: Workspace, revision: int) -> None:
