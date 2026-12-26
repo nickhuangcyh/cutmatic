@@ -11,6 +11,7 @@ import json
 import os
 import re
 import subprocess
+import uuid
 import wave
 from pathlib import Path
 
@@ -90,12 +91,14 @@ def render_window(win: timemap.AudioWindow, src: str, src_dur: float, gain_db: f
         af.append(f"volume={gain_db}dB")
     if lead > 0:
         af.append(f"adelay={int(lead * 1000)}:all=1")
-    tmp = out.with_suffix(".part.wav")
+    # the same window can be cut twice at once (a clip used twice): each writes its own file
+    tmp = out.with_name(f"{out.stem}.{uuid.uuid4().hex[:8]}.part.wav")
     r = subprocess.run([ffmpeg.require("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-loglevel", "error",
                         "-ss", f"{max(s_in, 0.0):.4f}", "-t", f"{s_out - max(s_in, 0.0):.4f}", "-i", src,
                         "-vn", "-af", ",".join(af), "-c:a", "pcm_s16le", "-ar", str(SR), "-ac", "2", str(tmp)],
                        capture_output=True, text=True)
     if r.returncode != 0:
+        tmp.unlink(missing_ok=True)
         raise RuntimeError(f"sound of {win.clip_id} failed: {r.stderr.strip()[-400:]}")
     os.replace(tmp, out)
     return True
