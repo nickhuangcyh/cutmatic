@@ -264,6 +264,16 @@ def key_of(*parts) -> str:
     return hashlib.sha1(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
+def segment_key(mode: str, src: str | None, fp: str | None, span: dict, w: int, h: int, fps: float, label: str,
+                burn_ok: bool, font: str | None, cards: list[tuple[str, int]]) -> str:
+    """Cache key of one picture span: everything its pixels depend on. Where it sits in the film
+    counts only when the timecode is burned in; otherwise a clip made longer near the start would
+    render everything after it again."""
+    return key_of(RENDER_VERSION, mode, src, fp, round(span["src_in"], 4), span["frames"], span["speed"], w, h, fps,
+                  label, round(span["f0_time"], 4) if burn_ok else None, burn_ok, font if burn_ok else None,
+                  sorted(encoders() & {"h264_videotoolbox"}), [(Path(p).name, d) for p, d in cards])
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root")
@@ -355,7 +365,7 @@ def main() -> int:
         s["f0_time"] = s["f0"] / fps
 
     # ---- picture
-    jobs, seg_paths = [], []
+    jobs, seg_paths, queued = [], [], set()
     for s in spans:
         src = source_for(s["media"]) if s["clip"] else None
         label = label_for(s) if burn_ok else ""
@@ -364,12 +374,11 @@ def main() -> int:
             st = Path(src).stat()  # a redacted copy can be redone in place: key on the file itself
             fp = f"{fp}|{st.st_size}:{st.st_mtime_ns}"
         on = [(str((ws.root / f).resolve()), d) for f, d in overlays.span_cards(cards_on, s["f0"], s["frames"], fps)]
-        k = key_of(RENDER_VERSION, m, src, fp, round(s["src_in"], 4), s["frames"], s["speed"], w, h, fps,
-                   label, round(s["f0_time"], 4), burn_ok, font, sorted(encoders() & {"h264_videotoolbox"}),
-                   [(Path(p).name, d) for p, d in on])
+        k = segment_key(m, src, fp, s, w, h, fps, label, burn_ok, font, on)
         out = cache / f"v-{k}.mp4"
         seg_paths.append(out)
-        if not out.exists():
+        if not out.exists() and out not in queued:      # the same picture twice (two equal gaps): render it once
+            queued.add(out)
             jobs.append((s, src, label, k, out, on))
     if m != "roughcut" and not args.force:
         # a 23-min 4K final is ~8 GB and its segments as much again: stop before ffmpeg runs out of room
@@ -378,7 +387,7 @@ def main() -> int:
         if why:
             print(why)
             return 1
-    print(f"{len(spans)} picture spans, {len(spans) - len(jobs)} cached, rendering {len(jobs)}…", file=sys.stderr)
+    print(f"{len(spans)} picture spans, {len(spans) - len(jobs)} reused, rendering {len(jobs)}…", file=sys.stderr)
 
     def do_seg(job):
         s, src, label, k, out, on = job

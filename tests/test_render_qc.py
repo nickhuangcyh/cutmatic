@@ -36,6 +36,27 @@ def test_sound_fades_crossfade_on_transitions():
     assert f["a"][0] == audio.EDGE_FADE
 
 
+def _segment_keys(tl, mode, burn_ok):
+    fps = tl["settings"]["fps"]
+    spans = render.frame_spans(timemap.picture_spans(tl), fps)
+    return [render.segment_key(mode, s["media"], "fp", {**s, "f0_time": s["f0"] / fps}, 1920, 1080, fps, "", burn_ok,
+                               None, []) for s in spans]
+
+
+def test_a_longer_clip_re_renders_only_itself(monkeypatch):
+    """12 clips, the second one made 30 frames longer: every later clip moves, none of them changes."""
+    monkeypatch.setattr(render, "encoders", lambda: set())
+    fps = 30000 / 1001
+
+    def cut(extra):
+        return timemap.normalize({"settings": {"fps": fps}, "clips": [
+            {"id": f"c{i}", "media": f"M{i}", "in": 1.0, "out": 3.503 + (extra if i == 1 else 0)} for i in range(12)]})
+    before, after = cut(0), cut(30 / fps)
+    changed = lambda burn: len(set(_segment_keys(after, "final", burn)) - set(_segment_keys(before, "final", burn)))  # noqa: E731
+    assert changed(False) == 1
+    assert changed(True) == 11                              # a burned-in timecode does change with the position
+
+
 def test_lanes_mix_places_and_sums(tmp_path):
     import numpy as np
 
@@ -101,6 +122,15 @@ def test_render_then_qc_end_to_end(tmp_path):
     side = json.loads((edit / "render" / "roughcut.json").read_text())
     assert side["frames"] == 165 and side["timeline_revision"] == 3          # (2.5 + 3.0) s x 30
     assert [s["clip"] for s in side["spans"]] == ["c1", "o1", "c1", "c2"]
+
+    # the same clip twice is one segment, rendered once
+    twice = {**tl, "clips": [{"id": i, "scene": "S01", "media": tl["clips"][0]["media"], "in": 0.0, "out": 1.0}
+                             for i in ("t1", "t2")]}
+    (edit / "timeline.json").write_text(json.dumps(twice))
+    r = run("video-render/scripts/render.py", "--roughcut", "--no-burnin", "--out", str(tmp_path / "twice.mp4"))
+    assert r.returncode == 0 and "rendering 1…" in r.stderr, r.stdout + r.stderr
+    assert json.loads((tmp_path / "twice.json").read_text())["frames"] == 60
+    (edit / "timeline.json").write_text(json.dumps(tl))
 
     r = run("video-qc/scripts/qc.py")
     report = json.loads((edit / "qc" / "roughcut.json").read_text())
