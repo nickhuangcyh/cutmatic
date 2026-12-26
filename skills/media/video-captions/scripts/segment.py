@@ -55,6 +55,12 @@ def is_cjk(ch: str) -> bool:
     return "CJK" in unicodedata.name(ch, "") or "぀" <= ch <= "ヿ"
 
 
+def is_stub(text: str) -> bool:
+    """At most one real character (CJK, letter or digit): 「峰」, 「…」, 「?」. Such a caption is
+    usually a leftover word split off by a fix; the review flags it."""
+    return sum(1 for ch in text if is_cjk(ch) or ch.isalnum()) <= 1
+
+
 def width(text: str) -> float:
     """Display width in caption characters: CJK / full-width = 1, everything else = 0.5."""
     w = 0.0
@@ -207,11 +213,8 @@ def word_boundaries(text: str, cut=None, terms: tuple[str, ...] = ()) -> set[int
 
     Glossary terms (place names …) are never broken, whatever jieba thinks."""
     if cut is None:
-        try:
-            import jieba  # type: ignore
-            jieba.setLogLevel(60)
-            cut = jieba.lcut
-        except ImportError:  # pragma: no cover - jieba is a script dependency
+        cut = _jieba_cut()
+        if cut is None:  # pragma: no cover - jieba is a script dependency
             return set(range(len(text) + 1))
         simp = to_simplified(text)
         if len(simp) == len(text):            # jieba's dictionary is Simplified
@@ -228,6 +231,24 @@ def word_boundaries(text: str, cut=None, terms: tuple[str, ...] = ()) -> set[int
                 out |= {k, k + len(t)}
                 k = text.find(t, k + 1)
     return out
+
+
+def _jieba_cut():
+    """jieba.lcut, or None without jieba. jieba's source has invalid escape sequences
+    ("\\d" in plain strings): Python ≥ 3.12 prints a SyntaxWarning for each whenever it
+    compiles them (every run where the .pyc can't be cached), which buries the script's
+    own output — so they are silenced for the import only."""
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)
+        warnings.simplefilter("ignore", DeprecationWarning)
+        try:
+            import jieba  # type: ignore
+        except ImportError:
+            return None
+    jieba.setLogLevel(60)
+    return jieba.lcut
 
 
 _T2S = None

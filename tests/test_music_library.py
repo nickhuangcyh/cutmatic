@@ -120,6 +120,57 @@ def test_a_short_last_block_ends_on_the_tracks_own_ending(analysed):
     assert p["how"] == "tail" and p["spans"][0][1] > analysed["duration"] - 0.5   # to its last sound
 
 
+def _with_silent_tail(a, seconds=6.0):
+    """The analysis of the same song padded with `seconds` of digital silence (a fade-out
+    file rounded up to a length): last_sound stays, the duration grows."""
+    return dict(a, duration=round(a["duration"] + seconds, 3))
+
+
+@pytest.mark.parametrize("length", [70.0, 59.0, 40.0])
+def test_trailing_silence_is_dropped_so_the_last_sound_hits_the_block_end(analysed, length):
+    y = song(44100)
+    pad = np.zeros(6 * 44100, np.float32)
+    stereo = np.stack([np.r_[y, pad], np.r_[y, pad]], axis=1)
+    padded = _with_silent_tail(analysed)
+    end = fit.audible_end(padded)
+    assert analysed["ending"]["last_sound"] < end <= analysed["ending"]["last_sound"] + fit.DECAY + 1e-6
+    p = fit.plan(padded, length)
+    assert all(b <= end + 1e-6 for _, b in p["spans"])           # no span reaches into the silence
+    assert p["pad_end"] == 0 and p["dropped_silence"] > 5
+    out = fit.render(stereo, 44100, p)
+    assert len(out) == round(length * 44100)
+    assert not fit.silent_stretches(out, 44100)
+    # the block ends on the song's final chord, still sounding (above the silence threshold)
+    src_end = round(p["spans"][-1][1] * 44100)
+    assert np.corrcoef(stereo[src_end - 88200:src_end - 44100, 0], out[-88200:-44100, 0])[0, 1] > 0.99
+    assert 20 * np.log10(np.sqrt(np.mean(out[-88200:-44100, 0] ** 2))) > fit.SILENT_DB
+
+
+def test_no_trailing_silence_plans_as_before(analysed):
+    tight = dict(analysed, ending=dict(analysed["ending"], last_sound=analysed["duration"] - 0.3))
+    assert fit.audible_end(tight) == analysed["duration"]
+    no_info = dict(analysed, ending={k: v for k, v in analysed["ending"].items() if k != "last_sound"})
+    assert fit.audible_end(no_info) == analysed["duration"]
+    assert "dropped_silence" not in fit.plan(tight, 70.0)
+
+
+def test_silent_stretches_in_a_rendered_block():
+    sr = 48000
+    t = np.arange(20 * sr) / sr
+    tone = (0.3 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+    assert fit.silent_stretches(np.stack([tone, tone], axis=1), sr) == []
+    tail = tone.copy()
+    tail[int(13 * sr):] *= 10 ** (-60 / 20)                       # −70 dBFS for the last 7 s
+    got = fit.silent_stretches(np.stack([tail, tail], axis=1), sr)
+    assert len(got) == 1 and abs(got[0][0] - 13) < 0.11 and got[0][1] == 20
+    gap = tone.copy()
+    gap[5 * sr:int(6.5 * sr)] = 0                                 # 1.5 s: a pause, not a fault
+    gap[10 * sr:int(12.5 * sr)] = 0                               # 2.5 s: no music
+    got = fit.silent_stretches(gap, sr)
+    assert len(got) == 1 and abs(got[0][0] - 10) < 0.11 and abs(got[0][1] - 12.5) < 0.11
+    assert "the last 7.0 s" in library.silence_note([[13.0, 20.0]], 20.0, at=40.0)
+
+
 def _write_wav(path, y, sr=SR):
     path.parent.mkdir(parents=True, exist_ok=True)
     pcm = (np.clip(y, -1, 1) * 32767).astype("<i2")
@@ -313,3 +364,23 @@ def test_place_fits_each_block_and_writes_the_music_track(tmp_path):
     (foot / ".edit" / "timeline.json").write_text(json.dumps(got), "utf-8")
     r = _cli("place", cwd=foot)
     assert r.returncode == 1 and "lock.captions" in r.stdout
+
+
+@needs_ffmpeg
+def test_place_reports_a_block_that_goes_silent(tmp_path):
+    lib = tmp_path / "music library"
+    y = song()
+    y[10 * SR:13 * SR] = 0                                       # 3 s with no music in the middle
+    _write_wav(lib / "放鬆" / "Some Artist - Gap.wav", y)
+    assert _cli("scan", str(lib), cwd=tmp_path).returncode == 0
+    foot = tmp_path / "footage"
+    (foot / ".edit" / "plan").mkdir(parents=True)
+    (foot / ".edit" / "timeline.json").write_text(json.dumps(_timeline({"S00": 53.0})), "utf-8")
+    assert _cli("use", str(lib), cwd=foot).returncode == 0
+    plan = {"version": 1, "blocks": [{"id": "M0", "scenes": ["S00"], "track": "some-artist-gap"}]}
+    (foot / ".edit" / "plan" / "music.json").write_text(json.dumps(plan), "utf-8")
+    r = _cli("place", cwd=foot)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "M0 is silent 10." in r.stdout and "NOT clean: M0" in r.stdout
+    got = json.loads((foot / ".edit" / "timeline.json").read_text("utf-8"))
+    assert got["music"][0]["clean"] is False

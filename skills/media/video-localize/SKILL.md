@@ -19,7 +19,14 @@ You translate. The script prepares the files, checks what you wrote against each
 subtitle rules, and puts the results where youtube-metadata, video-thumbnail and
 youtube-publish pick them up. Translate for a viewer of that language, not word for word.
 
+Reply in the user's language, including tables and the back-translations' headings.
+
 ## 1. Who would watch it? (before any translating)
+
+**An episode of a series that was translated before** (`metadata.py series` lists its
+`languages`, or `channel.json` → `localize.languages`): skip the interview. Say which
+languages the last episodes used and ask only whether to keep them ("跟上一集一樣 8 種
+語言？"). Then `localize.py prepare` with no languages starts from them.
 
 `uv run scripts/localize.py audience` prints what bears on the choice:
 - what the film shows and the places on screen
@@ -45,7 +52,10 @@ the thumbnails rendered if they should be translated too.
 `uv run scripts/localize.py prepare en ja`. Per language it writes
 `.edit/localize/<lang>/review.md` (captions) and `text.json` (title, hook, body, chapter
 names, tags, hashtags, thumbnail texts). It also adds the glossary,
-`.edit/localize/glossary.json`. **Fill the glossary first**: every place and proper noun in
+`.edit/localize/glossary.json`, already holding the names the channel's earlier videos used
+(the channel's `glossary.json`: 台北大縱走 → Taipei Grand Trail) for every term this video
+says, and each language's footer from `channel.json` → `description_footer`. Check them,
+don't retype them. **Fill the glossary first**: every place and proper noun in
 each language (七星山 → Mt. Qixing / 七星山（チーシンシャン）). `apply` checks that every
 caption uses these names. `references/names.md` explains how Taiwanese place names are
 written in each language.
@@ -68,15 +78,21 @@ overwrites a line that already has text.
     better as one sentence.
   - `-` leaves a caption out (a filler that means nothing in translation).
 
-  Work scene by scene. For long films, subagents can take scenes in parallel if each gets
-  the glossary.
+  Work scene by scene. For long films or many languages, subagents can work in parallel if
+  each gets the glossary. **Give each subagent its own languages and its own folder**:
+  it edits only `.edit/localize/<lang>/` and keeps any helper script in
+  `.edit/localize/<lang>/work/`, never in a shared scratchpad (two helpers named `texts.py`
+  overwrote each other's languages in a real run). Only you run `apply`, one language
+  after another, and `glossary.json` is yours: subagents report new names to you.
 - **`text.json`**: these are adaptations, not translations.
   - **Title**: rewrite it for that market's search, with the place in the form they search
     ("Mt. Qixing", "Taipei hike") and the hook. ≤ 100 characters, the important part first.
   - **Hook and body**: natural, with the practical facts foreigners need (how to get
     there, the MRT/bus, difficulty).
   - **Chapter names**: each one must be named.
-  - **Tags**: 5–10 search terms in that language. **Hashtags**: 2–3.
+  - **Tags**: 2–5 search terms in that language when several languages are made, up to 10
+    for one or two. Every language's tags share YouTube's single 500-character budget
+    with the original's: `apply` prints what is used and by which language. **Hashtags**: 2–3.
   - **Thumbnail texts**: as short as the original, or shorter. Use the accent `[word]`
     marks again.
 - Never add facts the original doesn't contain.
@@ -119,7 +135,11 @@ Per language, show:
 - the thumbnail preview
 - what you condensed or adapted on purpose
 
-Apply their notes, apply again, and repeat until they agree. Then hand over to
+Apply their notes, apply again, and repeat until they agree. Then keep what the next
+video reuses: `uv run scripts/localize.py channel-save` saves the glossary's names, each
+language's footer and the languages to the channel (to the series when the video has one;
+`--terms` limits the names to the recurring ones, `--overwrite` replaces older ones). Then
+hand over to
 **youtube-publish**: it sends the localized title and description and uploads each
 `captions.<lang>.srt` as a caption track. The API sets one thumbnail per video. Use the
 localized thumbnails where YouTube Studio offers a thumbnail per language, or for posts on

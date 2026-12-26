@@ -9,6 +9,10 @@
     uv run scripts/metadata.py channel show                the channel as saved, with its edit preferences
     uv run scripts/metadata.py channel edit --set mix.duck_db=22 [--set K=V …] [--unset K …]
                                                            save editing preferences for the series
+    uv run scripts/metadata.py series [show]               this video's series: label per language, playlist,
+                                                           release slot, the episodes already out
+    uv run scripts/metadata.py series use ID [--n 6]       this video is episode 6 of series ID
+    uv run scripts/metadata.py series episode --n 4 --url URL [--title T]   record an earlier episode
     uv run scripts/metadata.py digest                      the film in one page: .edit/publish/digest.md
     uv run scripts/metadata.py chapters                    chapters proposed from the scenes
     uv run scripts/metadata.py draft                       start .edit/publish/metadata.json from the channel
@@ -111,7 +115,10 @@ def cmd_channel(ws: Workspace, a) -> int:
     if a.action == "show":
         d, ch = channel.load(ws)
         if d is None:
-            print("not linked to a channel folder — ask the user where it is (or should be), then: channel use DIR")
+            last = channel.defaults().get("channel")
+            print("not linked to a channel folder — "
+                  + (f"the one used last is {last}: confirm with the user, then: channel use \"{last}\""
+                     if last else "ask the user where it is (or should be), then: channel use DIR"))
             return 1
         print(f"channel folder: {d}")
         if ch is None:
@@ -134,6 +141,75 @@ def cmd_channel(ws: Workspace, a) -> int:
         print(f"using {f}")
     channel.link(ws, folder)
     print(f"linked: .edit/project.json → channel = {folder}")
+    return 0
+
+
+# ------------------------------------------------------------------ series
+
+def cmd_series(ws: Workspace, a) -> int:
+    d, ch = channel.require(ws)
+    lst = channel.series_list(ch)
+    if a.action == "use":
+        if not a.id:
+            print("series use ID [--n N]")
+            return 1
+        if not any(x.get("id") == a.id for x in lst):
+            print(f"no series '{a.id}' in {d / channel.CHANNEL_FILE} — add it to channel.json → series first "
+                  f"(known: {', '.join(x['id'] for x in lst) or 'none'})")
+            return 1
+        channel.set_project_series(ws, a.id, a.n)
+        print(f"linked: .edit/project.json → series = {a.id}" + (f", episode {a.n}" if a.n is not None else ""))
+        return cmd_series_show(ws, ch)
+    if a.action == "episode":
+        s, _ = channel.series_of(ws)
+        sid = a.id or (s or {}).get("id")
+        if not sid or not a.url:
+            print("series episode --url URL [--n N] [--title T] [--id SERIES]")
+            return 1
+        if not channel.add_episode(ch, sid, a.n, a.title or "", a.url):
+            print(f"no series '{sid}' in channel.json")
+            return 1
+        write_json(d / channel.CHANNEL_FILE, ch, "channel")
+        print(f"recorded episode {a.n if a.n is not None else '?'} of {sid}: {a.url}")
+        return 0
+    return cmd_series_show(ws, ch)
+
+
+def cmd_series_show(ws: Workspace, ch: dict) -> int:
+    lst = channel.series_list(ch)
+    s, n = channel.series_of(ws)
+    if s is None:
+        if lst:
+            print("this video is not linked to a series — if it is one, run: series use ID --n N "
+                  f"(series: {', '.join(x['id'] + ' ' + x.get('title', '') for x in lst)})")
+        else:
+            print("the channel has no series yet. If this video belongs to one (sections of a long trail, a "
+                  "numbered trip), add channel.json → series: id, title, label (with {n} or {n_zh}), "
+                  "label_localized, playlist, release {weekday, time, timezone}, languages, episodes "
+                  "(references/metadata-format.md, 'Series').")
+        return 0
+    print(f"series {s['id']}: {s.get('title', '')}" + (f" — episode {n}" if n is not None else " — episode number not set (series use ID --n N)"))
+    if s.get("label"):
+        langs = [ch.get("language") or "zh-TW", *sorted((s.get("label_localized") or {}).keys())]
+        for lg in langs:
+            print(f"  label {lg}: {channel.series_label(s, n, lg) or '(needs the episode number)'}")
+    print(f"  playlist: {s.get('playlist') or '—'}")
+    slot = channel.release_slot(s, ch)
+    if slot:
+        try:
+            print(f"  release: {slot['weekday']} {slot['time']} {slot['timezone']} — next: "
+                  f"{channel.next_release(slot).isoformat()} (youtube-publish --publish-at next)")
+        except (channel.ChannelError, KeyError, ValueError) as e:
+            print(f"  release: {slot} — {e}")
+    langs = channel.languages(ch, s)
+    print(f"  languages: {', '.join(langs) if langs else '— (video-localize asks, then saves them)'}")
+    eps = s.get("episodes") or []
+    if eps:
+        print("  episodes out (for the description's series list, end screens and cards):")
+        for e in eps:
+            print(f"    {e.get('n', '?'):>3}  {e.get('title', '')}  {e['url']}")
+    else:
+        print("  episodes: none recorded (youtube-publish adds each one it sends; earlier ones: series episode)")
     return 0
 
 
@@ -189,9 +265,15 @@ def cmd_draft(ws: Workspace, a) -> int:
         "recording_date": d["dates"][0] if d["dates"] else "",
         "contains_synthetic_media": False, "notes": "",
     }
+    s, _ = channel.series_of(ws)
+    if s and s.get("playlist"):
+        data["playlist"] = s["playlist"]
     write_json(ws.metadata, data, "metadata")
     print(f"wrote {ws.metadata.relative_to(ws.root)} — channel defaults filled in; chapter titles are the scene "
           "titles (rename them for viewers). Write title_candidates, title, description.hook/body, tags, then check.")
+    if s:
+        print(f"series {s['id']}: playlist {s.get('playlist') or '—'} filled in; the episodes already out "
+              "(series show) go in the body's series list")
     return 0
 
 
@@ -364,6 +446,12 @@ def main() -> int:
     s.add_argument("--set", action="append", metavar="KEY=VALUE",
                    help="an edit preference, dotted under edit (mix.duck_db=22); the value is JSON when it parses")
     s.add_argument("--unset", action="append", metavar="KEY", help="remove an edit preference")
+    s = sub.add_parser("series")
+    s.add_argument("action", nargs="?", default="show", choices=["show", "use", "episode"])
+    s.add_argument("id", nargs="?")
+    s.add_argument("--n", type=int, help="episode number")
+    s.add_argument("--url")
+    s.add_argument("--title")
     sub.add_parser("digest")
     sub.add_parser("chapters")
     s = sub.add_parser("draft")
@@ -377,7 +465,7 @@ def main() -> int:
     if a.cmd == "channel" and a.action == "use" and not a.dir:
         ap.error("channel use needs the folder")
     try:
-        return {"channel": cmd_channel, "digest": cmd_digest, "chapters": cmd_chapters, "draft": cmd_draft,
+        return {"channel": cmd_channel, "series": cmd_series, "digest": cmd_digest, "chapters": cmd_chapters, "draft": cmd_draft,
                 "check": cmd_check, "approve": cmd_approve,
                 "engage": lambda ws, a: engage.cmd(ws, a.action)}[a.cmd](ws, a)
     except (channel.ChannelError, FileNotFoundError) as e:

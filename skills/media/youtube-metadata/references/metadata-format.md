@@ -89,3 +89,33 @@ music swap.
 Every chapter needs a title in each language. YouTube has no per-language tags, so a
 localization's `tags` are added to the main list, and all tags together must fit in 500
 characters.
+
+## Series (`channel.json` → `series`)
+
+What every episode of a series shares, kept in the channel so the next episode starts from it:
+
+```json
+"series": [{
+  "id": "taipei-grand-trail", "title": "台北大縱走",
+  "label": "台北大縱走第{n_zh}段",
+  "label_localized": {"en": "Taipei Grand Trail • Section {n}", "ja": "台北大縦走 第{n}区間"},
+  "playlist": "一個人大縱走",
+  "release": {"weekday": "thu", "time": "19:00", "timezone": "Asia/Taipei"},
+  "languages": ["zh-Hans", "en", "ja", "ko"],
+  "episodes": [{"n": 4, "title": "【台北大縱走第四段】…", "url": "https://youtu.be/…", "published": "2026-12-17T11:00:00Z"}]
+}]
+```
+
+- `label`: `{n}` is the episode number (6), `{n_zh}` the Chinese numeral (六). video-thumbnail
+  draws it on variants with `"series": true`, in `brand.label`'s colours.
+- `release`: `youtube-publish plan attach … --publish-at next` schedules the next slot.
+- `languages`: `video-localize prepare` with no languages starts from these; its
+  `channel-save` adds the ones used.
+- `episodes`: youtube-publish appends each video it sends; `metadata.py series episode` adds
+  older ones.
+- The video says which series and episode it is in `.edit/project.json` → `series`
+  (`{"id": "taipei-grand-trail", "n": 6}`), written by `metadata.py series use`.
+
+`brand.label` (`{"fill": "#1B6E34", "color": "#FFFFFF", "border": "#FFFFFF", "position":
+"top-left"}`) is the look of that label. `glossary.json` next to `channel.json` holds the
+names every episode shares in each language (video-localize fills and reuses it).

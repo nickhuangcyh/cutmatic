@@ -48,15 +48,17 @@ Keep each item's `id`: it is how the next rough cut stays recognisable to the us
   ranges of ≥ 1 s. Its times are seconds into the clip; cut.json `in`/`out` count from the
   shot's start, so subtract the shot's start. If no clean range is long enough, drop the
   clip. Tell the user which clips you trimmed or dropped, and why.
-- **Talking too quiet to judge.** `uv run scripts/levels.py speech` measures every
+- **Levels that jump between clips.** `uv run scripts/levels.py speech` measures every
   talking item of the current timeline (EBU R128 integrated loudness of its clips) and
-  suggests `gain_db = min(16, round(−19 − I))` for items more than 4.5 LU under −19 LUFS;
-  `--apply` writes it into the items that have no `gain_db` yet (`--target`, `--items
-  c011,c041`). Then build and render. Run it before the first rough cut whenever the
-  levels differ a lot — always with a voiceover (about −18 LUFS) next to selfie talk
-  (−26…−38). "still low" means an item with a gain that is still too quiet: raise it by
-  hand. The gain carries into audio-master's mix (its compression evens out what is
-  left); check those clips again in the preview.
+  suggests a `gain_db` toward −19 LUFS: up to +16 dB for items more than 4.5 LU under it
+  (held so the peak stays ≤ −1 dBFS), and a negative gain for items more than 1.5 LU over it
+  (`--no-lower` keeps loud items as they are). It prints the spread (loudest − quietest item)
+  before and after, and warns over 6 dB — users hear that ("c059 開始聲音才比較正常，前面
+  好像都偏小聲?"). `--apply` writes the gains into items that have none; `--replace` also
+  rewrites a gain that still leaves its item "still low" or "still loud". `--slack 1.5`
+  evens them out tighter. Run it before **every** rough cut, the first and each revision,
+  then build and render. The gain carries into audio-master's mix; check those clips again
+  in the preview.
 
 ## Each round
 1. Edit cut.json, `uv run scripts/build.py` (read its warnings).

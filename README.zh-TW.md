@@ -21,7 +21,7 @@ agent 自己跑 30 分鐘，我給意見 30 分鐘。<br>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-全部-23-個影片-skill)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-24-8b5cf6)](#-全部-24-個影片-skill)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-從這裡開始)
 
 </div>
@@ -160,7 +160,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 語音轉文字（Apple Silicon 上的 Whisper）、生成配樂（ACE-Step 1.5，MIT）、ffmpeg、OpenCV 和 librosa 全部在你的電腦上跑。不用訂閱、不用點數，也沒有浮水印。影片檔都在本機處理。你的 agent 背後的模型只會看到逐字稿和小張的縮圖總覽，不會看到影片檔。雲端服務（Groq 或 OpenAI 語音轉文字、YouTube API）都是選用。
 
-## 📚 全部 23 個影片 skill
+## 📚 全部 24 個影片 skill
 
 每個 skill 都能單獨運作，彼此只透過 `.edit/` 資料夾裡的純 JSON 檔案交換資料，所以可以只用一個、用幾個，或全部都用。
 
@@ -192,6 +192,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | | [`video-shorts`](skills/media/video-shorts) | 從成片剪出 2–3 支直式 Shorts / Reels：每支一個鉤子，人物 4:3、大景 16:9 的框內畫面，燒上標題與字幕，片尾一句引導去看完整版，附封面與 Instagram 版本 |
 | | [`youtube-publish`](skills/media/youtube-publish) | 把核准的資訊、多國語言、縮圖、字幕與播放清單寫到你的 YouTube 影片；先列出每個 API 呼叫與它的配額；也能更新 Shorts 資訊並排程發佈 |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | 把每個觀眾留存的下降點對回場次、clip 與台詞；把經驗留給下一支片 |
+| | [`vlog-retro`](skills/media/vlog-retro) | 回顧剪輯過程（你的修正、錯誤、手動完成的步驟），把經驗留下來：頻道與系列設定給下一集用，並改進 skills |
 
 </details>
 

@@ -38,7 +38,9 @@ from editkit import ffmpeg, lock, timemap  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
-LINE = re.compile(r"^(k\d{4})\s+(\S+)\s*([?✎]*)\s*\|\s?(.*)$")
+# `k0012 00:29.2 [c006] ?| text` — groups: id, time, marks, text. The `[c006]` (the rough
+# cut's clip ids, as burned in on screen) is optional, so older review.md files still parse.
+LINE = re.compile(r"^(k\d{4})\s+(\S+)(?:\s+\[[^\]|]*\])?\s*([?✎]*)\s*\|\s?(.*)$")
 
 
 def now() -> str:
@@ -161,7 +163,8 @@ def build(ws: Workspace, quiet: bool = False) -> dict:
     cues, unmatched = sg.make_cues(words, corr["items"], cuts, st, dur, terms=terms)
     cues = add_notes(cues, tl, corr.get("notes", []))
     prev = ws.captions_dir / "cues.json"
-    sg.keep_ids(cues, read_json(prev)["cues"] if prev.exists() else [])
+    before = read_json(prev)["cues"] if prev.exists() else []
+    sg.keep_ids(cues, before)
     scene_of = {c["id"]: c.get("scene") for c in tl["clips"]}
     for c in cues:
         c["scene"] = next((scene_of.get(k) for k in c["clips"] if scene_of.get(k)), None)
@@ -174,6 +177,7 @@ def build(ws: Workspace, quiet: bool = False) -> dict:
     note = preview(ws, data, proj)
     if not quiet:
         report(ws, data, cuts)
+        show_changes(before, cues)
         print(note)
     return data
 
@@ -238,6 +242,19 @@ Edit the text after `|` on each line, save, and tell me you're done.
 }
 
 
+def clip_label(cue: dict) -> str:
+    """The rough cut's clip ids a caption is heard in (`[c006]`, `[c006,c007]`), so a note
+    given by clip id ("c006 達成 九五峯") maps straight to its lines."""
+    ids = list(dict.fromkeys(cue.get("clips") or []))
+    return f" [{','.join(ids)}]" if ids else ""
+
+
+def stubs(cues: list[dict]) -> list[dict]:
+    """Captions with at most one real character (「峰」, 「…」): almost always what was left
+    over after a fix moved words around, rarely something that was really said alone."""
+    return [c for c in cues if sg.is_stub(c["text"])]
+
+
 def write_review(ws: Workspace, tl: dict, data: dict, proj: dict) -> None:
     titles = {s["id"]: s.get("title", s["id"]) for s in tl.get("scenes", [])}
     out = [REVIEW_HEAD[zh(proj)].format(rev=tl.get("revision"), dur=tc(tl["settings"]["duration"]),
@@ -247,13 +264,19 @@ def write_review(ws: Workspace, tl: dict, data: dict, proj: dict) -> None:
                            else "These corrections no longer match the cut (re-cut) and were not applied:") + "**")
         out += [f"- {d['orig']} → {d['text']}" for d in data["dropped_corrections"]]
         out.append("")
+    if stubs(data["cues"]):
+        out.append("**" + ("這些字幕只有一個字（多半是改字後留下的殘字）：確認真的有人只說這個字，否則清空："
+                           if zh(proj) else "These captions have a single character (usually left over after a "
+                           "fix): keep them only if that is really all that was said, otherwise clear them:") + "**")
+        out += [f"- {c['id']} {tc(c['start'])}{clip_label(c)} 「{c['text']}」" for c in stubs(data["cues"])]
+        out.append("")
     scene = object()
     for c in data["cues"]:
         if c.get("scene") != scene:
             scene = c.get("scene")
             out.append(f"\n## {scene} {titles.get(scene, '')}".rstrip())
         mark = ("✎" if c.get("correction") else "") + ("?" if c.get("low") else "")
-        out.append(f"{c['id']} {tc(c['start'])} {mark}| {c['text']}".replace("  |", " |"))
+        out.append(f"{c['id']} {tc(c['start'])}{clip_label(c)} {mark}| {c['text']}".replace("  |", " |"))
     (ws.captions_dir / "review.md").write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
@@ -274,6 +297,32 @@ def report(ws: Workspace, data: dict, cuts: list[float]) -> None:
               + ", ".join(c["id"] for c in long_[:10]))
     if data["dropped_corrections"]:
         print(f"  {len(data['dropped_corrections'])} corrections no longer match the cut (listed at the top of review.md)")
+    for c in stubs(cues):
+        print(f"  WARNING {c['id']} {tc(c['start'])}{clip_label(c)} | {c['text']}  ← a single character: "
+              "a leftover from a fix? Clear it in review.md unless it was really said alone")
+
+
+def show_changes(before: list[dict], after: list[dict]) -> None:
+    """Every caption that is new, changed or gone since the previous build, one per line —
+    a count alone ("117 captions") hides a leftover word that became its own caption."""
+    if not before:
+        return
+    old = {c["id"]: c for c in before}
+    new_ids = {c["id"] for c in after}
+    added = [c for c in after if c["id"] not in old]
+    changed = [c for c in after if c["id"] in old and c["text"] != old[c["id"]]["text"]]
+    gone = [c for c in before if c["id"] not in new_ids]
+    if not (added or changed or gone):
+        print("  no caption text changed since the previous build")
+        return
+    print(f"  since the previous build: {len(added)} new, {len(changed)} changed, {len(gone)} removed")
+    for c in changed:
+        print(f"  ~ {c['id']} {tc(c['start'])}{clip_label(c)} | {old[c['id']]['text']} → {c['text']}")
+    for c in added:
+        warn = "   ← NEW single-character caption: a leftover?" if sg.is_stub(c["text"]) else ""
+        print(f"  + {c['id']} {tc(c['start'])}{clip_label(c)} | {c['text']}{warn}")
+    for c in gone:
+        print(f"  - {c['id']} {tc(c['start'])}{clip_label(c)} | {c['text']}")
 
 
 # ------------------------------------------------------------------ apply
@@ -318,6 +367,13 @@ def apply(ws: Workspace, by: str) -> int:
                 nt.update(text=new, by=by, at=now())
             continue
         stamp_now = now()
+        parent = next((i for i in items if i["id"] == c.get("correction") and not i.get("clips")
+                       and set(c["words"]) < set(i["words"])), None)
+        if parent is not None:                # one piece of a split fix ("…主 / 峰"): change that
+            parent.setdefault("history", []).append(   # piece inside the fix — a separate fix for
+                {"by": parent["by"], "text": parent["text"], "at": parent.get("at", "")})  # its words
+            parent.update(text=replace_piece(parent["text"], c["text"], new), by=by, at=stamp_now)
+            continue                          # would knock out the rest of the fix
         if not new:                           # removing a line removes it here only, not where
             items.append({"id": f"x{next_n:04d}", "words": c["words"], "orig": c["text"], "text": "",
                           "by": by, "at": stamp_now, "clips": c["clips"]})   # the same words recur
@@ -343,6 +399,17 @@ def apply(ws: Workspace, by: str) -> int:
               "(to remove a caption, keep its line and clear the text)")
     build(ws)
     return 0
+
+
+def replace_piece(text: str, piece: str, new: str) -> str:
+    """`text` (a fix, pieces split by ' / ') with `piece` replaced by `new`, or dropped when
+    `new` is empty. A piece that came from wrapping a long fix is replaced where it occurs."""
+    pieces = [p.strip() for p in re.split(r"\s*/\s*", text)]
+    if piece in pieces:
+        k = pieces.index(piece)
+        pieces[k:k + 1] = [new] if new else []
+        return " / ".join(pieces)
+    return re.sub(r"\s{2,}", " ", text.replace(piece, new, 1)).strip()
 
 
 def machine_text(cue: dict, inner: list[dict]) -> str:

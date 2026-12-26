@@ -21,7 +21,7 @@ AI エージェントがショットを選び、ストーリーを組み、音�
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-23-8b5cf6)](#-動画スキル全-23-種)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-24-8b5cf6)](#-動画スキル全-24-種)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-ここから始める)
 
 </div>
@@ -160,7 +160,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 文字起こし（Apple Silicon 上の Whisper）、音楽生成（ACE-Step 1.5、MIT）、ffmpeg、OpenCV、librosa は、すべてお使いのコンピューター上で動きます。サブスクリプションも、従量課金のクレジットも、透かしもありません。動画ファイルはローカルで処理されます。エージェントのモデルが見るのは文字起こしと小さなコンタクトシートだけで、動画ファイルそのものは見ません。クラウドサービス（Groq や OpenAI の文字起こし、YouTube API）は任意です。
 
-## 📚 動画スキル全 23 種
+## 📚 動画スキル全 24 種
 
 どのスキルも単体で動き、`.edit/` フォルダ内のプレーンな JSON ファイルでデータを共有します。1 つだけでも、いくつかでも、全部でも使えます。
 
@@ -192,6 +192,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | | [`video-shorts`](skills/media/video-shorts) | 完成した本編から縦型の Shorts / リールを 2〜3 本演出：1 本に 1 つのフック、4:3・16:9 の枠に収めた映像、焼き込みのタイトルと字幕、本編へ誘導する締めの一言、カバー画像と Instagram 版 |
 | | [`youtube-publish`](skills/media/youtube-publish) | 承認済みのメタデータ、他言語版、サムネイル、字幕、再生リストを YouTube の動画に書き込みます。先にすべての API 呼び出しとそのクォータを見せます。Shorts の情報更新と予約投稿も |
 | | [`youtube-analytics`](skills/media/youtube-analytics) | 視聴維持率が落ちた箇所を、シーン・クリップ・セリフに対応づけます。次の動画への教訓を残します |
+| | [`vlog-retro`](skills/media/vlog-retro) | 編集セッション（あなたの修正、エラー、手作業になった工程）を振り返り、学びを残す：次回のためのチャンネル・シリーズ設定と、スキルの修正 |
 
 </details>
 

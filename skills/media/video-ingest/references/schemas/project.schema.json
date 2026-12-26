@@ -193,6 +193,22 @@
       "type": "string",
       "pattern": "^[+-]\\d{2}:\\d{2}$",
       "description": "UTC offset of the trip, like \"+09:00\": the catalog shows clip times in it. Set it when the camera clock was left on home time for part of a trip."
+    },
+    "series": {
+      "type": "object",
+      "description": "Which series of the channel (channel.json → series[].id) this video is, and its episode number.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "n": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

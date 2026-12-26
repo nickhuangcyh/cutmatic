@@ -285,3 +285,85 @@ def test_build_makes_a_captioned_preview_of_the_current_rough_cut(tmp_path):
     (render / "roughcut.json").write_text(json.dumps(dict(meta, timeline_revision=0)), encoding="utf-8")
     r = _run(SCRIPTS / "captions.py", "build", root=tmp_path)
     assert r.returncode == 0 and "no captioned preview" in r.stdout and not out.exists()
+
+
+def test_review_line_shows_clip_ids_and_old_lines_still_parse():
+    m = captions.LINE.match("k0006 00:12.0 [c006] ✎| 達成 九五峯")
+    assert m and m.group(1) == "k0006" and m.group(3) == "✎" and m.group(4) == "達成 九五峯"
+    m = captions.LINE.match("k0007 00:14.2 [c006-2,c007] | 山當裡的農民")
+    assert m and m.group(4) == "山當裡的農民"
+    assert captions.LINE.match("k0008 00:16.0 ?| 舊格式")                 # review.md from before clip ids
+    assert captions.clip_label({"clips": ["c006", "c006", "c007"]}) == " [c006,c007]"
+    assert captions.clip_label({"clips": []}) == ""
+
+
+def test_single_character_captions_are_stubs():
+    assert sg.is_stub("峰") and sg.is_stub("…") and sg.is_stub("？") and sg.is_stub("")
+    assert not sg.is_stub("九五峯") and not sg.is_stub("OK")
+
+
+def test_show_changes_lists_new_changed_and_removed_captions(capsys):
+    before = [{"id": "k0001", "start": 1.0, "text": "馬城 秋五", "clips": ["c006"]},
+              {"id": "k0002", "start": 3.0, "text": "走吧", "clips": ["c007"]}]
+    after = [{"id": "k0001", "start": 1.0, "text": "達成 九五峯", "clips": ["c006"]},
+             {"id": "k0117", "start": 2.5, "text": "峰", "clips": ["c006"]}]
+    captions.show_changes(before, after)
+    out = capsys.readouterr().out
+    assert "1 new, 1 changed, 1 removed" in out
+    assert "~ k0001 00:01.0 [c006] | 馬城 秋五 → 達成 九五峯" in out
+    assert "+ k0117 00:02.5 [c006] | 峰" in out and "single-character" in out
+    assert "- k0002 00:03.0 [c007] | 走吧" in out
+    captions.show_changes([], after)                                        # first build: nothing to compare
+    assert capsys.readouterr().out == ""
+
+
+def test_apply_prints_every_new_caption_and_flags_a_leftover(tmp_path):
+    edit = _project(tmp_path)
+    assert _run(SCRIPTS / "captions.py", "build", root=tmp_path).returncode == 0
+    review = edit / "captions" / "review.md"
+    body = review.read_text(encoding="utf-8")
+    assert "k0001 00:00.5 [c001] | 大家好今天要去大屯山竹峰" in body      # the rough cut's clip id
+    # a fix that leaves one word on its own line
+    review.write_text(body.replace("大屯山竹峰", "大屯山主 / 峰"), encoding="utf-8")
+    r = _run(SCRIPTS / "captions.py", "apply", root=tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "~ k0001 00:00.5 [c001] | 大家好今天要去大屯山竹峰 → 大家好今天要去大屯山主" in r.stdout
+    assert "+ k0002" in r.stdout and "| 峰" in r.stdout and "single-character" in r.stdout
+    assert "WARNING k0002" in r.stdout
+    body = review.read_text(encoding="utf-8")
+    assert "只有一個字" in body and "「峰」" in body
+    # the flagged list is not parsed as caption lines: clearing the leftover removes it
+    import re
+    review.write_text(re.sub(r"^(k0002 .*\|) 峰$", r"\1", body, flags=re.M), encoding="utf-8")
+    r = _run(SCRIPTS / "captions.py", "apply", root=tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "- k0002" in r.stdout and "WARNING" not in r.stdout
+    assert "~ k0001" not in r.stdout                  # clearing one piece of a split fix keeps the rest of it
+    srt = (edit / "captions" / "captions.srt").read_text(encoding="utf-8")
+    assert "大家好今天要去大屯山主" in srt and "峰" not in srt
+    corr = json.loads((edit / "captions" / "corrections.json").read_text(encoding="utf-8"))["items"]
+    assert [(c["text"], len(c["history"])) for c in corr] == [("大家好今天要去大屯山主", 1)]
+
+
+def test_replace_piece_of_a_split_fix():
+    assert captions.replace_piece("大屯山主 / 峰", "峰", "") == "大屯山主"
+    assert captions.replace_piece("大屯山主 / 峰", "大屯山主", "大屯山主峰") == "大屯山主峰 / 峰"
+    assert captions.replace_piece("很長的一句話 後面還有", "後面還有", "") == "很長的一句話"
+
+
+def test_jieba_syntax_warnings_are_silenced(tmp_path):
+    fake = tmp_path / "fake"
+    (fake / "jieba").mkdir(parents=True)
+    (fake / "jieba" / "__init__.py").write_text(
+        're_x = "\\d+\\.\\d"\n'                         # an invalid escape, as in jieba's source
+        "def setLogLevel(n):\n    pass\n"
+        "def lcut(t):\n    return list(t)\n", encoding="utf-8")
+    code = (f"import sys; sys.path[:0] = [{str(fake)!r}, {str(SCRIPTS)!r}]\n"
+            "import segment; print(sorted(segment.word_boundaries('台北')))")
+    r = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout.strip() == "[0, 1, 2]", r.stderr
+    assert "Warning" not in r.stderr, r.stderr
+    plain = subprocess.run([sys.executable, "-B", "-c", f"import sys; sys.path[:0] = [{str(fake)!r}]; import jieba"],
+                           capture_output=True, text=True)
+    if sys.version_info >= (3, 12):
+        assert "SyntaxWarning" in plain.stderr                    # the fake really warns without the guard

@@ -36,13 +36,14 @@
 | [`video-shorts`](video-shorts) | 直式短片：從通過驗收的成片導出 2–3 支 Shorts／Reels，每支一個鉤子（反轉、辛苦、好笑的一刻），開頭 1–2 秒就給最好的畫面，人物用 4:3、大景與動作用 16:9 的框保留整個畫面，燒上標題（強調字）、天數標籤、字幕與片尾引導看完整版；避開轉場與地點卡、對齊影格；產生確認圖、封面與 Instagram 版本，並寫好每支的標題說明與發佈排程建議 |
 | [`youtube-publish`](youtube-publish) | 發佈到 YouTube：用你自己的 Google OAuth（引導設定）透過 YouTube Data API v3，把核准過的標題、說明、標籤、類別、語言與設定、多國語言標題說明、選定的縮圖、原文與各語言字幕軌、播放清單寫到影片上，也能一次更新多支 Shorts 的資訊並排程公開；預設附加到你在 Studio 上傳（私人）的影片（未經審核的 API 專案上傳會被鎖成私人），先列出每個呼叫與配額讓你確認才送出，之後只送有變更的部分，每次送出都留存紀錄 |
 | [`youtube-analytics`](youtube-analytics) | 數據檢討：透過 YouTube Analytics API（唯讀）抓觀看、觀看時長、平均觀看時長、留存曲線、流量來源、搜尋字詞、國家、年齡、裝置、訂閱與否、曝光與點閱率；把留存明顯下降或回升的時間點對回場次、clip、鏡頭、當下的字幕與字卡；比對搜尋字詞與標題標籤，和頻道其他影片並排比較；寫出具體的改進報告，經你同意後把可重複使用的經驗寫進頻道的 insights.md |
+| [`vlog-retro`](vlog-retro) | 製作檢討：把剪輯過程的對話紀錄整理成一頁（使用者的訊息與修正、各步驟花的時間、工具錯誤、沒用技能而手動完成的事、手改的 .edit 檔），把每一點分成三類：留給頻道的長期選擇（剪輯偏好、系列的縮圖標籤、播放清單、固定上架時間、語言、詞彙表、insights.md）、技能的修正，或不必保留；使用者同意才寫入。比對安裝的技能與 cutmatic repo 的差異，在新分支上起草修正，未經同意不 commit、不 push |
 | [`vlog-director`](vlog-director) | 剪輯總監：建立素材目錄、提出大綱（關卡 1）、寫剪輯決定並編成精確到幀的時間軸（切在字與字之間、去贅詞與重講、B-roll 蓋在講話上、開場精彩預告），粗剪後依口頭意見修改直到定剪（關卡 2），再進行字幕校對（關卡 3）；字幕鎖定後依大綱的配樂段落挑曲、配到剛好的長度給你試聽，提議地點卡給你確認，混音後輸出預覽與成片（關卡 4） |
 
 ## 自動剪輯 Vlog 套件（開發中）
 
 這些 skills 互相不呼叫，只透過素材目錄中的 `.edit/` 工作區交換 JSON 檔案（schema 見 repo 根目錄的 `shared/schemas/`）。
 完整流程為 4 個審核關卡：大綱 → 粗剪（定剪）→ 字幕校對 → 成片。
-成片之後是選用的發佈步驟：YouTube 資訊（youtube-metadata）→ 縮圖（video-thumbnail）→ 多國語言（video-localize）→ 直式短片（video-shorts）→ 發佈（youtube-publish）→ 數據檢討（youtube-analytics）。
+成片之後是選用的發佈步驟：YouTube 資訊（youtube-metadata）→ 縮圖（video-thumbnail）→ 多國語言（video-localize）→ 直式短片（video-shorts）→ 發佈（youtube-publish）→ 數據檢討（youtube-analytics）→ 製作檢討（vlog-retro）。
 
 ## 安裝
 
