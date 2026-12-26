@@ -170,8 +170,11 @@ def main() -> int:
     print(f"6. catalog: {'built' if cat.exists() else 'not built'}")
     print(f"7. outline (gate 1): {'written' if outline.exists() else 'not written'}")
     print(f"8. cut / timeline: {'revision ' + str(rev) if tl else ('cut.json written' if cut.exists() else 'none')}")
+    in_studio = tl is not None and (load(ws.edit / "studio" / "context.json") or {}).get("revision") == rev
+    exp = load(ws.edit / "studio" / "export" / "status.json")
     r_ok = side and side.get("timeline_revision") == rev
-    print(f"9. rough cut render: {'current' if r_ok else ('stale (revision ' + str(side.get('timeline_revision')) + ')' if side else 'none')}")
+    print(f"9. rough cut render: {'current' if r_ok else ('stale (revision ' + str(side.get('timeline_revision')) + ')' if side else 'none')}"
+          + ("; the user has this revision open in video-studio" if in_studio else ""))
     q_ok = qc and qc.get("timeline_revision") == rev
     print(f"10. video-qc: {('passed' if qc['passed'] else 'FAILED') if q_ok else ('stale' if qc else 'none')}")
     locked = (tl or {}).get("lock", {})
@@ -230,11 +233,13 @@ def main() -> int:
             nxt = "write the outline and show it to the user (gate 1)"
         elif not tl:
             nxt = "write cut.json from the approved outline and run scripts/build.py"
-        elif not r_ok:
-            nxt = "render the rough cut (video-render --roughcut)"
-        elif not q_ok:
+        elif in_studio and not locked.get("picture"):
+            nxt = "gate 2 in video-studio: apply their notes with studio.py op, or lock the picture when they approve"
+        elif not r_ok and not locked.get("picture"):
+            nxt = "gate 2: open the cut in video-studio, or render the rough cut (video-render --roughcut)"
+        elif not q_ok and not locked.get("picture"):
             nxt = "run video-qc on the rough cut"
-        elif not qc["passed"]:
+        elif not locked.get("picture") and not qc["passed"]:
             nxt = "fix what video-qc reported, rebuild, render, qc again"
         elif not locked.get("picture"):
             nxt = "show the rough cut to the user; apply their notes, or lock the picture when they approve"
@@ -255,13 +260,17 @@ def main() -> int:
                    "graphics.py check, show the list to the user — an empty card list if they want none")
         elif not cards_ok:
             nxt = f"cards: {cards_why}"
-        elif not mix_ok:
+        elif exp and exp.get("state") == "running":
+            nxt = "video-studio is exporting: studio.py export --status says how far it is"
+        elif not fin_ok and in_studio:
+            nxt = "gate 4 in video-studio: the user sets the levels and presses Export, or asks you (studio.py export)"
+        elif not fin_ok and not mix_ok:
             nxt = "mix the sound: audio-master scripts/mix.py (after the user approved the music)"
-        elif not pv_ok:
+        elif not fin_ok and not pv_ok:
             nxt = "render the preview: video-render --preview"
-        elif not pq_ok:
+        elif not fin_ok and not pq_ok:
             nxt = "run video-qc on .edit/render/preview.mp4"
-        elif not pq["passed"]:
+        elif not fin_ok and not pq["passed"]:
             nxt = "fix what video-qc reported on the preview (loudness → audio-master), render, qc again"
         elif not fin_ok:
             nxt = "gate 4: the user watches the preview; apply notes, or render --final when they approve"

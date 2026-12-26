@@ -30,16 +30,25 @@ def find_root(start: str | os.PathLike | None = None) -> Path:
 
 
 class Workspace:
-    """Typed paths inside `<root>/.edit/`. Creating the object creates nothing on disk."""
+    """Typed paths inside `<root>/.edit/`. Creating the object creates nothing on disk.
+
+    With $EDITKIT_STATE set to a folder inside `.edit/`, what the user edits (timeline, captions,
+    plans, project.json) is read and written there instead: video-studio exports from such a copy
+    while the user goes on editing. Media, caches and results stay where they are."""
 
     def __init__(self, root: str | os.PathLike | None = None):
         self.root = find_root(root) if root is None else Path(root).resolve()
         self.edit = self.root / EDIT_DIR
+        self.state = self.edit
+        if env := os.environ.get("EDITKIT_STATE"):
+            copy = Path(env).expanduser().resolve()
+            if copy.is_relative_to(self.edit):              # never another project's
+                self.state = copy
 
     # top-level files
     @property
     def project(self) -> Path:
-        return self.edit / "project.json"
+        return self.state / "project.json"
 
     @property
     def media_index(self) -> Path:
@@ -64,7 +73,7 @@ class Workspace:
 
     @property
     def timeline(self) -> Path:
-        return self.edit / "timeline.json"
+        return self.state / "timeline.json"
 
     @property
     def render_dir(self) -> Path:
@@ -76,7 +85,7 @@ class Workspace:
 
     @property
     def captions_dir(self) -> Path:
-        return self.edit / "captions"
+        return self.state / "captions"
 
     @property
     def music_dir(self) -> Path:
@@ -85,7 +94,7 @@ class Workspace:
 
     @property
     def music_plan(self) -> Path:
-        return self.edit / "plan" / "music.json"
+        return self.state / "plan" / "music.json"
 
     @property
     def graphics_dir(self) -> Path:
@@ -94,7 +103,7 @@ class Workspace:
 
     @property
     def graphics_plan(self) -> Path:
-        return self.edit / "plan" / "graphics.json"
+        return self.state / "plan" / "graphics.json"
 
     @property
     def export_dir(self) -> Path:

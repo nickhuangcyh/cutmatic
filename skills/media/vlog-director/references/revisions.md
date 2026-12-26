@@ -4,9 +4,11 @@ The user watches `.edit/render/roughcut.mp4`, which shows the scene, clip id and
 timecodes on screen, and says what to change. Turn each note into a cut.json edit,
 rebuild, render, qc, and report back.
 
-If video-studio is installed, levels and caption text need none of this: use its
-`studio.py op` (the user hears or sees it at once, and can undo it). When clips were edited there,
-`build.py` refuses to build over them; ask the user before using `--discard-edits`.
+If video-studio is installed, most notes need none of this: change the timeline with its
+`studio.py op` (see its SKILL.md) and the user sees it at once and can undo it, no render, no qc
+until the export. Its `context` says what "this one" is, `find` where a word or a time is. Use the
+rounds below for a new structure, for notes on a rendered file, or without the Studio. Once clips
+were edited there, `build.py` refuses to build over them; ask the user before `--discard-edits`.
 
 ## Locate
 - Timecodes ("02:14 那段", "兩分多那個"): `uv run scripts/locate.py 02:14` — it prints

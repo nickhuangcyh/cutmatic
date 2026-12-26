@@ -18,9 +18,10 @@ import threading
 from pathlib import Path
 
 import context
+import exporting
 import refit
 import view as V
-from editkit import cardhtml, cues, library, ops, timemap
+from editkit import cardhtml, cues, library, lock, ops, timemap
 from editkit.filelock import Busy
 from editkit.jsonio import read_json
 from editkit.paths import Workspace
@@ -81,6 +82,8 @@ class Studio:
         self.last: list = []
         self.fitting = False
         self.unfit: str | None = None                      # why the music could not be fitted
+        self.export: dict | None = None                    # exporting.status
+        self.ticks = 0                                     # counts everything the page is told: the cut or the export
         self._looking = asyncio.Lock()
 
     def stamps(self) -> list:
@@ -96,6 +99,7 @@ class Studio:
     async def bump(self) -> None:
         async with self.changed:
             self.seq += 1
+            self.ticks += 1
             self.changed.notify_all()
 
     async def look(self) -> None:
@@ -105,6 +109,12 @@ class Studio:
             if now != self.last:
                 self.last = now
                 await self.bump()
+            export = await run_in_threadpool(exporting.status, self.ws)
+            if export != self.export:
+                self.export = export
+                async with self.changed:
+                    self.ticks += 1
+                    self.changed.notify_all()
 
     async def watch(self) -> None:
         self.last = self.stamps()
@@ -130,7 +140,7 @@ class Studio:
                 if state is None and self.unfit:
                     self.unfit = None
                     await self.bump()
-                if state is not None and state != tried:
+                if state is not None and state != tried and not await run_in_threadpool(refit.held, self.ws):
                     await asyncio.sleep(refit.QUIET)
                     if seen != self.seq:
                         continue
@@ -138,6 +148,8 @@ class Studio:
                     await self.bump()
                     try:
                         self.unfit = await refit.fit(self.ws)
+                    except Busy:                           # an export took the files first
+                        tried = None
                     finally:
                         self.fitting = False
                     await self.look()
@@ -266,19 +278,35 @@ def make_app(ws: Workspace, token: str, port: int) -> Starlette:
         picked = body.get("picked")
         if picked is not None:
             picked = {"kind": str(picked["kind"])[:20], "id": str(picked["id"])[:100]}
-        context.save(ws, int(body["frame"]), picked)
+        revision = body.get("revision")
+        context.save(ws, int(body["frame"]), picked, None if revision is None else int(revision))
+
+    def approve(body):
+        kinds = tuple(k for k in lock.KINDS if k in body["kinds"])
+        if int(body["revision"]) != read_json(ws.timeline).get("revision"):
+            raise ops.OpError("the cut changed in the meantime: look at it again")
+        ops.approve(ws, kinds, by="user")
+
+    def export(body):
+        exporting.start(ws, str(body["kind"]), bool(body.get("confirmed")), by="user")
+
+    def exported(_req):
+        st = exporting.status(ws) or {}
+        if not st.get("file"):
+            raise NotFound("export")
+        return file(ws.root / st["file"], "video/mp4")
 
     async def events(req: Request):
         async def stream():
             seen = -1
             while not studio.stopping:
-                if seen != studio.seq:
-                    seen = studio.seq
-                    yield f"data: {json.dumps({'seq': seen})}\n\n"
+                if seen != studio.ticks:
+                    seen = studio.ticks
+                    yield f"data: {json.dumps({'seq': studio.seq, 'export': studio.export})}\n\n"
                 with contextlib.suppress(TimeoutError):
                     async with asyncio.timeout(15):
                         async with studio.changed:
-                            await studio.changed.wait_for(lambda s=seen: studio.seq != s or studio.stopping)
+                            await studio.changed.wait_for(lambda s=seen: studio.ticks != s or studio.stopping)
                 yield ": here\n\n"
         return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
@@ -302,6 +330,9 @@ def make_app(ws: Workspace, token: str, port: int) -> Starlette:
         Route("/api/undo", change(lambda _b: ops.undo(ws, by="user")), methods=["POST"]),
         Route("/api/redo", change(lambda _b: ops.redo(ws, by="user")), methods=["POST"]),
         Route("/api/context", change(where), methods=["POST"]),
+        Route("/api/approve", change(approve), methods=["POST"]), Route("/api/export", change(export), methods=["POST"]),
+        Route("/api/export/cancel", change(lambda _b: exporting.cancel(ws) and None), methods=["POST"]),
+        Route("/export", handler(exported)),
         Route("/media/picture/{mid}", handler(picture)), Route("/media/sound/{sid}", handler(sound)),
         Route("/media/thumb/{mid}", handler(thumb)),
         Route("/card/{cid}", handler(card)), Route("/card-font/{i:int}", handler(font)),

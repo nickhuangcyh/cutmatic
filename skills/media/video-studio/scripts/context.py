@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime
 
+import exporting
 import view as V
 from editkit import cues, cutting, library, mixing, ops
 from editkit.jsonio import read_json, write_json
@@ -16,9 +17,9 @@ def path(ws: Workspace):
     return ws.edit / "studio" / "context.json"
 
 
-def save(ws: Workspace, frame: int, picked: dict | None) -> None:
-    """The page says where the user is."""
-    write_json(path(ws), {"frame": int(frame), "picked": picked,
+def save(ws: Workspace, frame: int, picked: dict | None, revision: int | None = None) -> None:
+    """The page says where the user is, and which revision of the cut they look at (vlog-director's lock.py asks)."""
+    write_json(path(ws), {"frame": int(frame), "picked": picked, "revision": revision,
                           "at": datetime.now(UTC).isoformat(timespec="seconds")})
 
 
@@ -97,7 +98,8 @@ def get(ws: Workspace) -> dict:
     done, undone = ops.stacks(ops.log(ws))
     out = {"video": v["name"], "length": clock(v["duration"]), "revision": v["revision"], "locked": v["lock"],
            "levels_db_below_voice": {mixing.SETTING[k]: x for k, x in v["mix"].items()}, "warnings": v["warnings"],
-           "last_steps": [ops.summary(e) for e in done[-5:]], "can_undo": bool(done), "can_redo": bool(undone)}
+           "last_steps": [ops.summary(e) for e in done[-5:]], "can_undo": bool(done), "can_redo": bool(undone),
+           "changed_since_approval": v["changed"], "last_export": exporting.show(exporting.status(ws))}
     if here:
         picked = here.get("picked") or {}
         out["user"] = {"seen_at": here["at"], "playhead": at(ws, v, here["frame"] / v["fps"])}

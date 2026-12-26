@@ -12,7 +12,9 @@ import contextlib
 import shutil
 from pathlib import Path
 
+import exporting
 from editkit import lock
+from editkit.filelock import Busy, editing
 from editkit.jsonio import read_json
 from editkit.paths import Workspace
 
@@ -33,8 +35,22 @@ def loose(ws: Workspace) -> list | None:
     return [tl.get("revision"), *([m["at"], m.get("out"), m.get("fitted")] for m in blocks)]
 
 
+def held(ws: Workspace) -> bool:
+    """An export is reading the music files; they must stay as they are."""
+    try:
+        with editing(ws, 0, exporting.MUSIC):
+            return False
+    except Busy:
+        return True
+
+
 async def fit(ws: Workspace) -> str | None:
     """Run music-library's `place`. Returns what went wrong, or None."""
+    with editing(ws, 0, exporting.MUSIC):
+        return await _place(ws)
+
+
+async def _place(ws: Workspace) -> str | None:
     p = await asyncio.create_subprocess_exec("uv", "run", "-q", str(LIBRARY), "place", cwd=ws.root, stdin=asyncio.subprocess.DEVNULL,
                                              stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
     try:

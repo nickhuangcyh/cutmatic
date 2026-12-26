@@ -13,10 +13,12 @@
     uv run scripts/studio.py find "2:14" | c012 | "words said or shown"
     uv run scripts/studio.py op '[{"op": "set_mix", "duck_db": 22}]' --label "講話時配樂小聲"
     uv run scripts/studio.py undo | redo | commands
+    uv run scripts/studio.py export [--preview] [--confirmed] [--no-wait] | --status | --cancel
 
 The page plays `.edit/timeline.json` straight from the proxies and the clips' own sound, and
 follows every change to the project's files by itself. `op` works with the page open or closed;
-one call is one undo step. `commands` lists what there is.
+one call is one undo step. `commands` lists what there is. `export` mixes, renders and checks the cut as it is
+now (4K; `--preview` 1080p) while editing goes on; it stops first when the user changed something after approving.
 """
 
 from __future__ import annotations
@@ -138,6 +140,30 @@ def edit(ws: Workspace, args) -> int:
     return 0
 
 
+def export(ws: Workspace, args) -> int:
+    import exporting
+    if args.status:
+        print(exporting.dump(exporting.show(exporting.status(ws))))
+        return 0
+    if args.cancel:
+        print("cancelled" if exporting.cancel(ws) else "no export is running")
+        return 0
+    try:
+        exporting.start(ws, "preview" if args.preview else "final", args.confirmed, by="agent")
+    except exporting.NotConfirmed as ex:
+        print(f"{ex}\n{exporting.dump(ex.changed)}")
+        return 1
+    except (ops.OpError, Busy) as ex:
+        print(ex)
+        return 1
+    if args.no_wait:
+        print("exporting; ask with --status")
+        return 0
+    st = exporting.follow(ws)
+    print(exporting.dump(exporting.show(st)))
+    return 0 if st["state"] == "done" and st["report"]["passed"] else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -156,6 +182,16 @@ def main() -> int:
             p.add_argument("--label", help="what this step does, in the user's words (shown next to Undo)")
         if name in ("op", "undo", "redo"):
             p.add_argument("--by", choices=ops.BY, default="agent")
+    p = sub.add_parser("export")
+    p.add_argument("--root")
+    p.add_argument("--preview", action="store_true", help="1080p instead of full size")
+    p.add_argument("--confirmed", action="store_true", help="the user saw what changed since they approved, and agrees")
+    p.add_argument("--no-wait", action="store_true", help="return at once")
+    p.add_argument("--status", action="store_true")
+    p.add_argument("--cancel", action="store_true")
+    p = sub.add_parser("run-export")                      # what `export` and the page start
+    p.add_argument("--root")
+    p.add_argument("--id", required=True)
     args = ap.parse_args()
     if args.cmd == "commands":
         print(json.dumps(schemas.load("studio-op")["oneOf"], ensure_ascii=False, indent=1))
@@ -166,6 +202,11 @@ def main() -> int:
         return 1
     if args.cmd == "serve":
         return serve(ws)
+    if args.cmd == "export":
+        return export(ws, args)
+    if args.cmd == "run-export":
+        import exporting
+        return exporting.run(ws, args.id)
     if args.cmd in ("context", "find", "op", "undo", "redo"):
         return edit(ws, args)
     s = running(ws)

@@ -118,6 +118,7 @@ The notes above are real, translated from the session that made the film.
 ## ✨ What you get
 
 - **Notes by talking, as many rounds as you need.** It isn't one-click generation. You say what's wrong in your own words, and the next cut fixes it. Cuts land between words. Fillers, stutters and retakes go (the last take stays). B-roll covers the talking, and a teaser opens the film.
+- **Small changes without the wait.** Open the cut in your browser: drag a clip longer, fix a caption, turn the music down, and it plays at once. Or say it, and the agent changes the same timeline while you watch. Both share one undo, and nothing renders until you export.
 - **Your film, your editor.** Export a frame-accurate project, with separate stems, to DaVinci Resolve, Final Cut Pro, Premiere Pro or CapCut at any point. Finish it there if you like.
 - **On your computer, no extra subscription.** No credits, no watermark, no upload. The heavy work runs locally.
 - **The whole pipeline, from footage to the next video.**
@@ -182,7 +183,7 @@ Each skill works on its own and shares plain JSON files in a `.edit/` folder, so
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | Animated place cards (name plus altitude or distance from GPX), rendered with transparency via HyperFrames |
 | | [`video-route-map`](skills/media/video-route-map) | 3D terrain route animations from a GPX, one per leg plus an overview, with a live distance and altitude counter |
 | | [`video-redact`](skills/media/video-redact) | Pixelates faces (and boxes you draw for plates or name tags) in chosen clips; tracks faces, shows a review sheet first, and the rest of the pipeline uses the redacted copy |
-| | [`video-studio`](skills/media/video-studio) | Plays the current cut in your browser at once, without rendering: B-roll, captions, place cards and the ducked mix on a timeline that follows every change; runs only on your computer (Chrome) |
+| | [`video-studio`](skills/media/video-studio) | Plays the cut in your browser at once, without rendering, and lets you change it there: drag clips, fix captions, turn the music down, swap shots. Your agent edits the same timeline, with one shared undo; you export once, when it's right. Runs only on your computer (Chrome) |
 | Deliver | [`video-render`](skills/media/video-render) | Rough cut, 1080p preview or full-resolution final; re-renders only the segments that changed |
 | | [`video-qc`](skills/media/video-qc) | Technical acceptance: loudness, true peak, clipping, black or frozen frames, duration, caption length and reading speed; changes nothing |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`, Final Cut Pro `.fcpxml`, Premiere Pro `.xml`, with stems, J/L cuts, markers and SRT |

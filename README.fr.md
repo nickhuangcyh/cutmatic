@@ -118,6 +118,7 @@ Ces remarques sont réelles, traduites de la session qui a produit le film.
 ## ✨ Ce que vous obtenez
 
 - **Des remarques en parlant, autant d'allers-retours que nécessaire.** Ce n'est pas de la génération en un clic. Vous dites ce qui ne va pas avec vos propres mots, et le montage suivant le corrige. Les coupes tombent entre les mots. Les tics de langage, bégaiements et reprises disparaissent (la dernière prise reste). Le B-roll couvre les passages parlés, et un teaser ouvre le film.
+- **Les petites retouches, sans attendre.** Ouvrez le montage dans le navigateur : allongez un clip, corrigez un sous-titre, baissez la musique, et la lecture suit aussitôt. Ou dites-le, et l’agent modifie la même timeline sous vos yeux. L’annulation est commune, et rien n’est rendu avant l’export.
 - **Votre film, votre logiciel.** Exportez à tout moment un projet précis à l'image près, avec des stems séparés, vers DaVinci Resolve, Final Cut Pro, Premiere Pro ou CapCut. Finissez-le là-bas si vous le souhaitez.
 - **Sur votre ordinateur, sans abonnement supplémentaire.** Pas de crédits, pas de filigrane, pas de mise en ligne. Le gros du travail tourne en local.
 - **Toute la chaîne, des rushes à la vidéo suivante.**
@@ -182,7 +183,7 @@ Chaque skill fonctionne seul et partage de simples fichiers JSON dans un dossier
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | Cartons de lieu animés (nom plus altitude ou distance issues du GPX), rendus avec transparence via HyperFrames |
 | | [`video-route-map`](skills/media/video-route-map) | Animations d'itinéraire sur relief 3D à partir d'un GPX, une par étape plus une vue d'ensemble, avec compteur de distance et d'altitude en direct |
 | | [`video-redact`](skills/media/video-redact) | Pixellise les visages (et les cadres que vous tracez pour des plaques ou des badges) dans les plans choisis ; suit les visages, montre d'abord une planche de contrôle, et le reste de la chaîne utilise la copie floutée |
-| | [`video-studio`](skills/media/video-studio) | Lit le montage en cours dans le navigateur, tout de suite et sans rendu : B-roll, sous-titres, cartons de lieu et musique abaissée sous la voix, sur une timeline qui suit chaque modification ; fonctionne uniquement sur votre ordinateur (Chrome) |
+| | [`video-studio`](skills/media/video-studio) | Lit le montage dans le navigateur, tout de suite et sans rendu, et vous laisse le modifier sur place : déplacer les clips, corriger les sous-titres, baisser la musique, changer de plan. Votre agent travaille sur la même timeline, avec une annulation commune ; l’export se fait une seule fois, quand tout est bon. Fonctionne uniquement sur votre ordinateur (Chrome) |
 | Livrer | [`video-render`](skills/media/video-render) | Premier montage, aperçu 1080p ou version finale en pleine résolution ; ne refait le rendu que des segments modifiés |
 | | [`video-qc`](skills/media/video-qc) | Recette technique : loudness, true peak, écrêtage, images noires ou figées, durée, longueur et vitesse de lecture des sous-titres ; ne modifie rien |
 | | [`video-export-otio`](skills/media/video-export-otio) | `.otio` pour DaVinci Resolve, `.fcpxml` pour Final Cut Pro, `.xml` pour Premiere Pro, avec stems, J/L cuts, marqueurs et SRT |

@@ -171,7 +171,7 @@ def build(ws: Workspace) -> dict:
                    "reason": c.get("reason", "")} for c in tl["clips"]],
         "spans": spans, "sounds": sounds(tl, index), "music": music(ws, tl), "duck": duck_curve(tl, words),
         "cues": cues, "cards": cards(tl), "mix": mix_settings(ws, timeline),
-        "history": history(ws), "warnings": warnings, "media_key": media_key(ws),
+        "history": history(ws), "changed": ops.since_approval(ws, timeline), "warnings": warnings, "media_key": media_key(ws),
     }
 
 

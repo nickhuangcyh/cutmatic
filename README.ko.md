@@ -118,6 +118,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 ## ✨ 얻을 수 있는 것
 
 - **말로 주는 수정 의견, 필요한 만큼 몇 번이든.** 원클릭 생성이 아닙니다. 무엇이 문제인지 당신의 말로 이야기하면, 다음 컷에서 고쳐집니다. 컷은 단어와 단어 사이에서 이루어집니다. 군말, 말더듬, 다시 말하기는 빠지고(마지막 테이크가 남습니다), 말하는 장면 위로 B-roll이 덮이고, 티저로 영상이 시작됩니다.
+- **작은 수정은 기다릴 필요 없이.** 편집본을 브라우저에서 열어 클립을 늘리고, 자막을 고치고, 음악을 줄이면 바로 재생됩니다. 말로 하면 에이전트가 보는 앞에서 같은 타임라인을 고칩니다. 실행 취소는 함께 쓰고, 내보내기 전에는 렌더링하지 않습니다.
 - **내 영상, 내 편집 프로그램.** 언제든 프레임 단위로 정확한 프로젝트를 스템과 함께 DaVinci Resolve, Final Cut Pro, Premiere Pro, CapCut으로 내보냅니다. 원하면 마무리는 거기서 해도 됩니다.
 - **내 컴퓨터에서, 추가 구독 없이.** 크레딧도, 워터마크도, 업로드도 없습니다. 무거운 작업은 로컬에서 돌아갑니다.
 - **촬영본부터 다음 영상까지, 파이프라인 전체.**
@@ -182,7 +183,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | 애니메이션 장소 카드(이름과 GPX에서 가져온 고도 또는 거리)를 HyperFrames로 투명 배경 상태로 렌더링합니다 |
 | | [`video-route-map`](skills/media/video-route-map) | GPX로 3D 지형 경로 애니메이션을 만듭니다. 구간마다 하나, 그리고 전체 개요 하나. 거리와 고도 카운터가 실시간으로 올라갑니다 |
 | | [`video-redact`](skills/media/video-redact) | 선택한 클립의 얼굴(번호판·명찰은 직접 그린 박스)을 모자이크 처리. 얼굴을 추적하고 먼저 확인용 시트를 보여 주며, 이후 단계는 모자이크된 사본을 사용 |
-| | [`video-studio`](skills/media/video-studio) | 렌더링 없이 현재 편집본을 브라우저에서 바로 재생: B롤, 자막, 장소 카드, 말소리에 맞춰 줄어드는 음악까지 들어 있고, 수정할 때마다 타임라인이 갱신됩니다. 내 컴퓨터에서만 실행됩니다(Chrome) |
+| | [`video-studio`](skills/media/video-studio) | 렌더링 없이 편집본을 브라우저에서 바로 재생하고 그 자리에서 고칩니다: 클립 드래그, 자막 수정, 음악 줄이기, 다른 컷으로 교체. 에이전트도 같은 타임라인을 편집하며 실행 취소를 함께 씁니다. 내보내기는 마음에 들 때 한 번만. 내 컴퓨터에서만 실행됩니다(Chrome) |
 | 납품 | [`video-render`](skills/media/video-render) | 러프 컷, 1080p 미리보기, 원본 해상도 최종본. 바뀐 구간만 다시 렌더링합니다 |
 | | [`video-qc`](skills/media/video-qc) | 기술 검수: 음량, 트루 피크, 클리핑, 검은 화면이나 멈춘 화면, 길이, 자막 길이와 읽는 속도. 아무것도 바꾸지 않습니다 |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`, Final Cut Pro `.fcpxml`, Premiere Pro `.xml`. 스템, J/L cut, 마커, SRT 포함 |

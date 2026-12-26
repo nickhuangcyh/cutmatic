@@ -22,7 +22,7 @@ import re
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from . import assets, audio, avoid, cues, cutting, library, overlays, schemas, timemap
+from . import assets, audio, avoid, cues, cutting, library, lock, overlays, schemas, timemap
 from .filelock import editing
 from .jsonio import read_json, write_json
 from .paths import Workspace
@@ -656,6 +656,8 @@ def stacks(entries: list[dict]) -> tuple[list[dict], list[dict]]:
     done, undone = [], []
     by_n = {e["n"]: e for e in entries}
     for e in entries:
+        if "approve" in e:
+            continue
         if "drop" in e:
             done, undone = ([x for x in pile if x["n"] != e["drop"]] for pile in (done, undone))
         elif "undo" in e:
@@ -831,6 +833,37 @@ def summary(entry: dict) -> dict:
         if sec in ("clips", "overlays") and was in (MISSING, []) and now != MISSING and not item.count("/"):
             made += [item] if item else [x.get("id") for x in now]
     return {**out, **({"made": made} if made else {})}
+
+
+def approve(ws: Workspace, kinds: tuple[str, ...], by: str) -> dict:
+    """The user approved the cut as it is now: set the locks, and remember where the steps were."""
+    with editing(ws):
+        tl = read_json(ws.timeline, schema="timeline")
+        for k in sorted(kinds, key=lock.KINDS.index):
+            try:
+                lock.set_lock(tl, k, True)
+            except lock.LockError as ex:
+                raise OpError(str(ex)) from None
+        write_json(ws.timeline, tl, schema="timeline")
+        _write_log(ws, _entry(ws, by, approve=[k for k in lock.KINDS if k in kinds]))
+    return tl
+
+
+def since_approval(ws: Workspace, tl: dict) -> list[dict]:
+    """Steps done after the user approved the captions (the last gate before the export), and steps
+    they had approved that were taken back since (`undone`). Empty while that gate is open."""
+    at = (tl.get("lock") or {}).get("captions_locked_at")
+    if not lock.is_locked(tl, "captions"):
+        return []
+    entries = log(ws)
+    now = stacks(entries)[0]
+    marks = [i for i, e in enumerate(entries) if "captions" in e.get("approve", [])]
+    if marks:
+        then = {e["n"] for e in stacks(entries[:marks[-1]])[0]}
+    else:                                                  # locked before approvals were logged: go by the clock
+        then = {e["n"] for e in now if at and e["at"] <= at}
+    here = {e["n"] for e in now}
+    return [*({**summary(e), "undone": True} for e in entries if e["n"] in then - here), *(summary(e) for e in now if e["n"] not in then)]
 
 
 def close_log(ws: Workspace, revision: int) -> None:

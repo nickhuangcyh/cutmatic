@@ -1,14 +1,14 @@
 ---
 name: video-studio
 description: >-
-  Open the edit in a browser, play it at once without rendering, and change it there or by command: `.edit/timeline.json` straight from the proxies, with B-roll, captions, cards, voice, natural sound and ducked music at the real mix's levels. The user drags clips, shots and levels, types captions and place cards; the agent makes the same edits with `studio.py op` or MCP tools; both share one undo. Use this whenever the user wants to watch the current cut quickly, wants a small change without waiting for a render, or edits by hand: "打開 Studio", "讓我看現在的剪輯", "配樂小聲一點", "這句字幕打錯了", "這段放長到講完", "這句剪掉", "把這段移到前面", "換一個鏡頭", "復原", "open the studio", "turn the music down", "fix this caption", "make this clip longer", "undo that". Needs a built timeline (vlog-director). Not for the video file (video-render), the first cut (vlog-director) or other editors (video-export-otio, video-export-capcut).
-compatibility: Needs uv, ffmpeg and Google Chrome. Runs on this computer only; nothing is uploaded. Place cards show their text live when video-motion-graphics is installed alongside. MCP is optional.
+  Open the edit in a browser, play it at once without rendering, change it there or by command, and export when it is right: `.edit/timeline.json` straight from the proxies, with B-roll, captions, cards and ducked music at the real mix's levels. The user drags clips and levels and types captions; the agent makes the same edits with `studio.py op` or MCP tools; both share one undo. Export mixes, renders and checks in one step while editing goes on. Use this to watch the current cut, for a small change without a render, or to edit by hand: "打開 Studio", "讓我看現在的剪輯", "配樂小聲一點", "這句字幕打錯了", "這段放長到講完", "這句剪掉", "換一個鏡頭", "復原", "改好了，輸出", "open the studio", "turn the music down", "fix this caption", "make this clip longer", "undo that". Needs a built timeline (vlog-director). Not for a render on its own (video-render), the first cut (vlog-director) or other editors (video-export-otio, video-export-capcut).
+compatibility: Needs uv, ffmpeg and Google Chrome. Runs on this computer only; nothing is uploaded. Exporting needs audio-master, video-render and video-qc alongside; place cards need video-motion-graphics. MCP is optional.
 ---
 
 # video-studio
 
 Plays the timeline as it is now, and changes it. Nothing is rendered: a level is heard while it
-moves, a new caption or an agent's edit is on screen in well under a second. Render once, when
+moves, a new caption or an agent's edit is on screen in well under a second. Export once, when
 the user is happy.
 
 ## Open it
@@ -64,7 +64,26 @@ page open or closed.
   tell the user; don't force it.
 - After an edit say in a line what changed. Don't render to show it.
 
-**MCP** (optional): the same as tools (`get_context`, `find`, `apply_ops`, `undo`, `redo`), quicker for
+## Approve and export
+
+The button at the top right is the next thing the user decides: 「核准畫面」, 「核准字幕」, then
+「輸出」. They set the locks the other skills wait for (vlog-director's `lock.py` does the same when they
+tell you instead). Editing stays possible afterwards.
+
+`uv run scripts/studio.py export` does what the button does, only when the user asks for the file:
+- It takes the cut as it is at that moment and runs captions check → music fit → cards → mix →
+  render → quality check. What has not changed is not made again. The user can go on editing, and
+  close the page. It needs audio-master, video-render and video-qc (music-library and
+  video-motion-graphics when their part changed).
+- Full size by default (a 12-minute 4K film: minutes, and ~8 GB); `--preview` is 1080p.
+- **Changes since the approval** stop it with a list: show it to the user, and add `--confirmed` only
+  after they agree.
+- It waits and prints each step; `--no-wait` returns at once, `--status` says how far it is, `--cancel`
+  stops it. The video is `.edit/render/final.mp4` (or `preview.mp4`).
+- Failed checks come with their times: fix them with `op` and export again. A clip cut inside a word
+  on purpose is reported too; tell the user and leave it if they meant it.
+
+**MCP** (optional): the same as tools (`get_context`, `find`, `apply_ops`, `undo`, `redo`, `export`, `export_status`), quicker for
 many small edits: `claude mcp add video-studio -- uv run <this skill>/scripts/mcp_server.py`,
 with the agent running in the footage folder. Ask the user before adding it to their setup.
 

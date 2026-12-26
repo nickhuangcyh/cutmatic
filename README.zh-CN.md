@@ -118,6 +118,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 ## ✨ 你能得到什么
 
 - **开口提意见，想改几轮就改几轮。** 这不是一键生成。你用自己的话说哪里不对，下一版就改好。剪辑点落在词与词之间。语气词、口吃和重说都会去掉（保留最后一遍）。B-roll 盖在讲话上，开头还有一段预告。
+- **小修改不用等。** 在浏览器里打开剪辑：把片段拉长、改一句字幕、把配乐调小声，马上就能播。也可以直接说，AI 会在你眼前改同一条时间线。两边共用撤销，点导出之前都不用渲染。
 - **你的片子，你的剪辑软件。** 随时把帧级精确、带独立分轨的工程导出到 DaVinci Resolve、Final Cut Pro、Premiere Pro 或剪映（CapCut）。愿意的话，可以在那里收尾。
 - **在你的电脑上运行，无需额外订阅。** 没有点数，没有水印，不用上传。繁重的处理都在本地完成。
 - **整条流程全包，从素材一直到下一部视频。**
@@ -182,7 +183,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | 动画地点卡（名称加上来自 GPX 的海拔或距离），通过 HyperFrames 渲染为带透明通道的素材 |
 | | [`video-route-map`](skills/media/video-route-map) | 根据 GPX 生成 3D 地形路线动画，每段行程一个，另有一个总览，并带有实时的距离和海拔计数器 |
 | | [`video-redact`](skills/media/video-redact) | 给选定片段里的人脸打马赛克（车牌、名牌可手动框选）；追踪人脸、先给你看确认图，之后整个流程都用打码后的副本 |
-| | [`video-studio`](skills/media/video-studio) | 无需导出就能在浏览器里直接播放当前剪辑：B-roll、字幕、地点卡和压低后的配乐都在，时间线会跟着每次修改更新；只在你的电脑上运行（Chrome） |
+| | [`video-studio`](skills/media/video-studio) | 无需导出就能在浏览器里播放剪辑，并直接修改：拖动片段、改字幕、调低配乐、换镜头。AI 改的是同一条时间线，撤销也共用；满意了再导出一次。只在你的电脑上运行（Chrome） |
 | 交付 | [`video-render`](skills/media/video-render) | 粗剪、1080p 预览或全分辨率成片；只重新渲染有改动的片段 |
 | | [`video-qc`](skills/media/video-qc) | 技术验收：响度、真峰值、削波、黑场或冻结画面、时长、字幕长度和阅读速度；不会修改任何内容 |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`、Final Cut Pro `.fcpxml`、Premiere Pro `.xml`，附带分轨、J/L cut、标记和 SRT |

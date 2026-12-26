@@ -9,8 +9,8 @@ compatibility: Needs uv, ffmpeg and the other vlog-pipeline skills installed alo
 
 You are the editor. The other skills perceive (what's in the footage), render and measure;
 you decide what the story is, what to use and in what order — and you keep the user in
-charge at two review gates. Skills never call each other: you run each one, and they
-share files in `<footage>/.edit/`.
+charge at the review gates. Skills never call each other (only video-studio's export runs others):
+you run each one, and they share files in `<footage>/.edit/`.
 
 **Gates** (never skip one; each waits for the user's answer):
 1. **Outline** — the story on one page.
@@ -20,6 +20,11 @@ share files in `<footage>/.edit/`.
 4. **Final** — the music (one track per block, heard and approved), the place cards
    (text approved), then the mixed preview; when the user approves it, the final render.
    (Colour grading comes later.)
+
+**Gates 2–4 in the Studio.** With **video-studio** installed (and Chrome), the user looks at the
+cut, the captions, the music and the cards in its page, and nothing is rendered between rounds.
+Offer it when the first cut is built; steps 5–9 say what changes. Without it, or if the user
+prefers a file, use the renders as described there.
 
 **Work in the user's footage folder itself.** Run every skill with the footage folder as
 the current directory (or `--root` pointing at it), so `.edit/` sits next to the clips.
@@ -108,6 +113,14 @@ After the user approves (or changes) the outline:
 0. **Speech levels:** `uv run scripts/levels.py speech` — talking items more than 4.5 LU
    under −19 LUFS get a suggested `gain_db`; `--apply` writes them, then build again.
    Quiet selfie talk next to a voiceover makes a rough cut impossible to judge.
+**With video-studio:** `studio.py open` instead of 1 and 2; say what to look at and that they can
+drag, type and undo there themselves. Notes: small ones (length, delete, move, another shot,
+levels) with `studio.py op`, at once. A new structure (scenes added or reordered, many items) is
+cut.json and build, but only before anything was edited in the Studio: after that build refuses.
+They approve with 「核准畫面」 in the page, or tell you and you run `lock.py picture` (it accepts a
+revision the page has shown). The file is checked when it is exported.
+
+**With renders:**
 1. Run **video-render** `--roughcut`, then **video-qc**. If qc fails, fix the cause in
    cut.json (e.g. a word cut at a clip edge → choose sentences differently or remove a
    transition; black or frozen picture → replace the shot), rebuild, render, qc again.
@@ -125,9 +138,12 @@ Follow **video-captions**' SKILL.md: build, do your own correction pass, `qc.py 
 then show the user `review.md` and apply their edits until they approve. When they say
 they edited review.md themselves ("我直接改 review.md 改好了"), just run video-captions'
 `captions.py apply` — no build first. A caption where nobody speaks ("(滑倒了...)") is
-`captions.py note`. Then
+`captions.py note`. With video-studio, the user reads and fixes the captions in the page, under the
+picture (click a line, Enter saves; no review.md, no apply) and approves with 「核准字幕」. Otherwise
 `uv run scripts/lock.py captions` (needs captions built for the current revision and a
-passing captions qc). If the user wants a picture change after this, release the picture
+passing captions qc). Small picture changes after this go through `studio.py op`: the captions,
+B-roll, cards and music follow, the locks stay, and the export lists them for the user to confirm.
+Without the Studio, or for a new structure, release the picture
 (`lock.py picture --release` also releases captions), re-cut, rebuild captions — their
 corrections come back by themselves — and have them re-check only the lines that changed.
 
@@ -182,6 +198,15 @@ forgotten card never means rendering the final twice.
 4. `graphics.py render` — renders the cards with alpha and lays them on the timeline.
 
 ## 9. Mix and preview — gate 4
+**With video-studio:** the page already plays the music, the ducking and the cards. The user sets the
+levels there, then presses 「輸出」 — or asks you: `studio.py export` (`--preview` for 1080p). It takes the
+cut as it is at that moment, fits the music, renders cards that changed, mixes, renders and runs
+video-qc; what is unchanged is not made again, and the user can go on editing. If it answers with
+changes since the approval, show them that list and pass `--confirmed` only after they agree. Tell
+them which checks failed and where, then hand over as in 5. The finished loudness and the voice
+clean-up are only in the file, so ask them to listen to it once before publishing.
+
+**With renders:**
 1. **audio-master** `mix.py` (defaults are the user's choices: music 18 dB under the voice
    while talking, leading where nobody talks, natural sound under it, light voice cleanup).
 2. **video-render** `--preview`, then **video-qc** on `.edit/render/preview.mp4`. A failing

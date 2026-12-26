@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SignedOut, follow, getView, sendContext, sendOps, sendUndo, type Change, type Picked, type Step, type View } from "./api";
+import { SignedOut, follow, getView, sendContext, sendOps, sendUndo, type Change, type Export as Exported, type Picked, type Step, type View } from "./api";
 import { Captions, Details, MixPanel } from "./Side";
+import { Export } from "./Export";
 import { Library } from "./Library";
 import { Timeline } from "./Timeline";
 import { endOf } from "./cutting";
@@ -19,6 +20,7 @@ export function App() {
   const [player, setPlayer] = useState<Player | null>(null);
   const playing = useRef<Player | null>(null);
   const [tab, setTab] = useState<"captions" | "footage" | "mix">("captions");
+  const [exported, setExported] = useState<Exported | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const busy = useRef<"no" | "yes" | "again">("no");
 
@@ -42,7 +44,7 @@ export function App() {
     busy.current = "no";
   }, []);
 
-  useEffect(() => { void refresh(); return follow(() => void refresh(), setUp); }, [refresh]);
+  useEffect(() => { void refresh(); return follow(() => void refresh(), setExported, setUp); }, [refresh]);
   useEffect(() => { if (player && view) player.setCut(view); }, [player, view]);
   useEffect(() => { if (view) document.title = `${view.name} · Studio`; }, [view?.name]);
 
@@ -62,12 +64,12 @@ export function App() {
     let timer: ReturnType<typeof setTimeout>, sent = -1;
     const rest = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => { if (!player.playing && player.frame !== sent) { sent = player.frame; sendContext(sent, picked).catch(() => {}); } }, 300);
+      timer = setTimeout(() => { if (!player.playing && player.frame !== sent) { sent = player.frame; sendContext(sent, picked, view.revision).catch(() => {}); } }, 300);
     };
     rest();
     const off = player.subscribe(rest);
     return () => { off(); clearTimeout(timer); };
-  }, [player, !view, picked]);
+  }, [player, view?.revision, picked]);
 
   useEffect(() => {
     if (!player || !view) return;
@@ -105,6 +107,7 @@ export function App() {
         <span className="notes" role="status">
           {problem ?? refused ?? (!up ? t("offline") : view?.fitting ? t("fitting") : view && !view.levels ? t("measuring") : view?.warnings[0] ?? "")}
         </span>
+        {view && player && <Export view={view} player={player} last={exported} attempt={attempt} />}
       </header>
       <main>
         <Stage canvas={makePlayer} player={player} view={view} />
@@ -149,8 +152,11 @@ function cutter(view: View, player: Player, picked: Picked | null, change: Chang
   };
 }
 
+/** Who did a step and what it was, in a few words. */
+export const stepName = (s: Step) => `${t(s.by === "agent" ? "agent" : "you")}：${s.label ?? [...new Set(s.ops.map((o) => t(`did_${o.op}`)))].join("、")}`;
+
 function History({ step, redo, go }: { step: Step | null; redo: Step | null; go: (w: "undo" | "redo") => void }) {
-  const name = (s: Step) => `${t(s.by === "agent" ? "agent" : "you")}：${s.label ?? [...new Set(s.ops.map((o) => t(`did_${o.op}`)))].join("、")}`;
+  const name = stepName;
   return (
     <span className="history">
       <button disabled={!step} onClick={() => go("undo")} title={step ? `${t("undo")} ${name(step)} (⌘Z)` : undefined}>{t("undo")}</button>

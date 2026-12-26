@@ -32,7 +32,7 @@ import os
 import shutil
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -357,7 +357,7 @@ def main() -> int:
             st = Path(src).stat()  # a redacted copy can be redone in place: key on the file itself
             fp = f"{fp}|{st.st_size}:{st.st_mtime_ns}"
         on = [(str((ws.root / f).resolve()), d) for f, d in overlays.span_cards(cards_on, s["f0"], s["frames"], fps)]
-        k = segment_key(m, src, fp, s, w, h, fps, label, burn_ok, font, on)
+        k = segment_key(m, src and os.path.relpath(src, ws.root), fp, s, w, h, fps, label, burn_ok, font, on)
         out = cache / f"v-{k}.mp4"
         seg_paths.append(out)
         if not out.exists() and out not in queued:      # the same picture twice (two equal gaps): render it once
@@ -379,11 +379,13 @@ def main() -> int:
 
     errors = []
     with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        for fut in [pool.submit(do_seg, j) for j in jobs]:
+        for i, fut in enumerate(as_completed([pool.submit(do_seg, j) for j in jobs]), 1):
             try:
                 fut.result()
             except Exception as ex:  # noqa: BLE001
                 errors.append(str(ex))
+            if i % max(1, len(jobs) // 20) == 0:
+                print(f"rendered {i}/{len(jobs)}", file=sys.stderr, flush=True)
     if errors:
         print("\n".join(errors[:10]))
         return 1
@@ -451,7 +453,7 @@ def rough_sound(ws: Workspace, tl: dict, index: dict, clips: dict, cache: Path, 
             continue
         src = str(ws.root / e["path"])                    # original sound, not the proxy's 128k AAC
         gain = float((clips[win.clip_id].get("audio") or {}).get("gain_db", 0.0))
-        k = key_of(RENDER_VERSION, "a", src, e.get("fingerprint"), win.src_in, win.src_out, win.speed, gain,
+        k = key_of(RENDER_VERSION, "a", e["path"], e.get("fingerprint"), win.src_in, win.src_out, win.speed, gain,
                    fades[win.clip_id])
         out = cache / f"a-{k}.wav"
         start = round(win.out_at * SR)
@@ -492,7 +494,7 @@ def finish(ws, timeline, tl, m, out_path, spans, clips, w, h, fps, burn_ok, tota
                    "clip": s["clip"], "scene": clips[s["clip"]].get("scene") if s["clip"] else None} for s in spans],
         "warnings": warnings,
         **({"audio_key": mix["audio_key"], "mix": mix["file"], "mix_made_at": mix.get("made_at", "")} if mix else {}),
-        **({"captions": os.path.relpath(srt, ws.root)} if srt else {}),
+        **({"captions": f".edit/captions/{srt.name}"} if srt else {}),
         **({"overlays_key": overlays.overlays_key(timeline), "overlays": n_cards} if m != "roughcut" else {}),
     }
     write_json(out_path.with_suffix(".json"), side, schema="render")

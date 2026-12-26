@@ -36,9 +36,10 @@ def _try(fd: int) -> bool:
 
 
 @contextlib.contextmanager
-def editing(ws: Workspace, wait: float = WAIT):
-    ws.edit.mkdir(parents=True, exist_ok=True)
-    fd = os.open(ws.edit / ".lock", os.O_RDWR | os.O_CREAT, 0o644)
+def editing(ws: Workspace, wait: float = WAIT, name: str = ".lock"):
+    """`name`: another lock than the one on the project's files, for work that takes longer."""
+    (ws.edit / name).parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(ws.edit / name, os.O_RDWR | os.O_CREAT, 0o644)
     try:
         end = time.monotonic() + wait
         while not _try(fd):

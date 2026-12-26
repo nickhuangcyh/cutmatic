@@ -38,6 +38,12 @@ export type Op =
 export interface Step { n: number; by: "user" | "agent"; label?: string; ops: Op[]; made?: string[] }
 /** Make a change. False: refused; else what it added. */
 export type Change = (ops: Op[]) => Promise<false | { made?: string[] }>;
+/** The export that runs, or the last one (skills/media/video-studio/scripts/exporting.py). */
+export interface Export {
+  id: string; kind: "preview" | "final"; state: "running" | "done" | "failed" | "cancelled"; revision: number; step: number | null; file?: string; error?: string; warnings?: string[];
+  steps: { id: "captions" | "music" | "cards" | "mix" | "render" | "qc"; state: "wait" | "run" | "done" | "skip" | "failed"; done?: number; of?: number }[];
+  report?: { passed: boolean; failed: { id: string; details: string; at: number[] }[] };
+}
 export interface Picked { kind: "clip" | "music" | "card"; id: string }
 export interface Shot {
   shot: string; media: string; label: string; start: number; end: number; best: [number, number]; shows: string; tags: string[]; said: string;
@@ -48,6 +54,7 @@ export interface View {
   lock: { picture: boolean; captions: boolean };
   scenes: Scene[]; clips: Clip[]; spans: Span[]; sounds: Sound[]; music: Music[]; duck: [number, number][];
   cues: Cue[]; cards: Card[]; mix: Mix; history: { undo: Step | null; redo: Step | null };
+  changed: (Step & { undone?: boolean })[];                 // since the user approved the captions
   levels: Levels | null; fitting: boolean; warnings: string[]; media_key: string;
 }
 
@@ -81,14 +88,23 @@ export function getLibrary(key: string): Promise<Shot[]> {
 export const sendOps = (ops: Op[]) => post("/api/ops", { ops });
 export const sendUndo = (which: "undo" | "redo") => post(`/api/${which}`, {});
 /** Where the user is, so an agent knows what "this" means. */
-export const sendContext = (frame: number, picked: Picked | null) => post("/api/context", { frame, picked });
+export const sendContext = (frame: number, picked: Picked | null, revision: number) => post("/api/context", { frame, picked, revision });
+export const sendApproval = (kinds: ("picture" | "captions")[], revision: number) => post("/api/approve", { kinds, revision });
+/** `confirmed`: the user was shown `View.changed`. */
+export const startExport = (kind: Export["kind"], confirmed: boolean) => post("/api/export", { kind, confirmed });
+export const cancelExport = () => post("/api/export/cancel", {});
 
-/** Calls `onChange` when anything in the project changes, `onLink` when the server comes and goes. */
-export function follow(onChange: () => void, onLink: (up: boolean) => void): () => void {
+/** Calls `onChange` when anything in the project changes, `onExport` with the export's progress, `onLink` when the server comes and goes. */
+export function follow(onChange: () => void, onExport: (e: Export | null) => void, onLink: (up: boolean) => void): () => void {
   const es = new EventSource("/api/events");
-  es.onmessage = onChange;
+  let seq = -1;
+  es.onmessage = (m) => {
+    const now = JSON.parse(m.data) as { seq: number; export: Export | null };
+    onExport(now.export);
+    if (now.seq !== seq) { seq = now.seq; onChange(); }
+  };
   es.onopen = () => onLink(true);
-  es.onerror = () => onLink(false);
+  es.onerror = () => { seq = -1; onLink(false); };           // back again, it may be another server: ask for the cut
   return () => es.close();
 }
 

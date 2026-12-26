@@ -118,6 +118,7 @@ As notas acima são reais, traduzidas da sessão em que o vídeo foi feito.
 ## ✨ O que você ganha
 
 - **Notas conversando, quantas rodadas forem precisas.** Não é geração com um clique. Você diz o que está errado com as suas palavras, e o próximo corte corrige. Os cortes caem entre as palavras. Vícios de linguagem, gagueiras e takes repetidos saem (o último take fica). O B-roll cobre a fala, e um teaser abre o vídeo.
+- **Mudanças pequenas sem espera.** Abra a montagem no navegador: alongue um clipe, corrija uma legenda, abaixe a música, e ela toca na hora. Ou diga, e o agente muda a mesma linha do tempo na sua frente. O desfazer é um só, e nada é renderizado até você exportar.
 - **Seu vídeo, seu programa.** Exporte a qualquer momento um projeto com precisão de quadro, com stems separados, para DaVinci Resolve, Final Cut Pro, Premiere Pro ou CapCut. Termine por lá, se preferir.
 - **No seu computador, sem assinatura extra.** Sem créditos, sem marca d'água, sem upload. O trabalho pesado roda localmente.
 - **O fluxo inteiro, do material bruto ao próximo vídeo.**
@@ -182,7 +183,7 @@ Cada skill funciona sozinho e compartilha arquivos JSON simples em uma pasta `.e
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | Cartões de lugar animados (nome mais altitude ou distância a partir do GPX), renderizados com transparência via HyperFrames |
 | | [`video-route-map`](skills/media/video-route-map) | Animações de rota em terreno 3D a partir de um GPX, uma por trecho mais uma visão geral, com contador ao vivo de distância e altitude |
 | | [`video-redact`](skills/media/video-redact) | Pixeliza rostos (e caixas que você desenhar para placas ou crachás) nos clipes escolhidos; acompanha os rostos, mostra antes uma folha de revisão e o resto do fluxo usa a cópia pixelizada |
-| | [`video-studio`](skills/media/video-studio) | Reproduz a montagem atual no navegador na hora, sem renderizar: B-roll, legendas, cartões de local e música atenuada sob a voz, numa linha do tempo que acompanha cada mudança; roda só no seu computador (Chrome) |
+| | [`video-studio`](skills/media/video-studio) | Reproduz a montagem no navegador na hora, sem renderizar, e deixa você mudá-la ali: arraste clipes, corrija legendas, abaixe a música, troque planos. Seu agente edita a mesma linha do tempo, com um desfazer em comum; você exporta uma vez só, quando estiver bom. Roda só no seu computador (Chrome) |
 | Entregar | [`video-render`](skills/media/video-render) | Corte bruto, prévia em 1080p ou versão final em resolução total; renderiza de novo só os segmentos que mudaram |
 | | [`video-qc`](skills/media/video-qc) | Aceite técnico: loudness, true peak, clipping, quadros pretos ou congelados, duração, tamanho e velocidade de leitura das legendas; não altera nada |
 | | [`video-export-otio`](skills/media/video-export-otio) | `.otio` para DaVinci Resolve, `.fcpxml` para Final Cut Pro, `.xml` para Premiere Pro, com stems, J/L cuts, marcadores e SRT |

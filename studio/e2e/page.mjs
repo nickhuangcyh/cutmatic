@@ -77,6 +77,20 @@ try {
   await page.waitForFunction(() => window.studio.view.cards[0]?.title === "七星山");
   check("a place card is added and named", (await view()).cards.length === 1);
 
+  const gate = page.locator("button.export"), sheet = page.locator("dialog");
+  await gate.click();                                        // the picture is approved in this project, the captions are not
+  await sheet.locator(".go").click();
+  await page.waitForFunction(() => window.studio.view.lock.captions);
+  check("the user approves the captions", (await view()).changed.length === 0);
+  await page.locator("[data-cue=k0001] .line").count() || await page.locator("[role=tab]").first().click();
+  await page.locator("[data-cue=k0001] .line").click();
+  await page.keyboard.type("又改了");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => window.studio.view.changed.length === 1);
+  await gate.click();
+  check("what changed since is listed before an export", (await sheet.locator(".changed li").count()) === 1);
+  await page.keyboard.press("Escape");
+
   console.log("ready");                                      // the test makes an edit from outside now
   await page.waitForFunction(() => document.querySelector(".last.agent")?.textContent.includes("小聲"));
   check("an edit made elsewhere shows up", (await clip("c001")).id === "c001");

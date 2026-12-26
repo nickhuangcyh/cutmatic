@@ -19,7 +19,7 @@ cutmatic/
 
 Each skill folder stands alone: `SKILL.md`, `scripts/`, `references/`, `assets/`, plus a copy of `shared/` made by `tools/sync_shared.py`. CI checks that the copies match.
 
-Skills never call each other. They share JSON files in a `.edit/` workspace with published [schemas](shared/schemas), so each one can be used on its own or swapped for your own.
+Skills never call each other, with one exception: `video-studio` runs the mix, render and check skills when the user presses Export, because no agent is there to do it. They share JSON files in a `.edit/` workspace with published [schemas](shared/schemas), so each one can be used on its own or swapped for your own.
 
 ## 🤝 Adding a skill
 

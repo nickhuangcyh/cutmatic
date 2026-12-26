@@ -20,6 +20,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
 import context  # noqa: E402
+import exporting  # noqa: E402
 from editkit import ops, schemas  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 from mcp.server.mcpserver import MCPServer  # noqa: E402
@@ -85,6 +86,24 @@ def undo() -> dict[str, Any]:
 @server.tool(description="Do the step that was last undone again.")
 def redo() -> dict[str, Any]:
     return {"redone": ops.summary(attempt(lambda: ops.redo(project(), by="agent")))}
+
+
+@server.tool(description="Mix, render and check the video as the cut is now. Only when the user asks for the file. It runs in the "
+                         "background (minutes); they can go on editing. If the answer lists changes since they approved the edit, show "
+                         "them that list and call again with confirmed=true only after they agree. size: 'final' (full) or 'preview' (1080p).")
+def export(size: str = "final", confirmed: bool = False) -> dict[str, Any]:
+    ws = project()
+    try:
+        return exporting.show(exporting.start(ws, size, confirmed, by="agent"))
+    except exporting.NotConfirmed as ex:
+        return {"not_started": str(ex), "changed_since_approval": ex.changed}
+    except (ops.OpError, schemas.SchemaError, RuntimeError) as ex:
+        raise ToolError(str(ex)) from None
+
+
+@server.tool(description="How far the export is, or what came out: the file, and the checks that failed with their times.")
+def export_status() -> dict[str, Any]:
+    return exporting.show(exporting.status(project()))
 
 
 if __name__ == "__main__":

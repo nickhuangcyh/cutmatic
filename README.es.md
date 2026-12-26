@@ -118,6 +118,7 @@ Las notas de arriba son reales, traducidas de la sesión en la que se hizo el v�
 ## ✨ Lo que obtienes
 
 - **Notas hablando, tantas rondas como necesites.** No es generación con un clic. Dices qué falla con tus propias palabras y el siguiente montaje lo corrige. Los cortes caen entre palabras. Las muletillas, los tartamudeos y las tomas repetidas desaparecen (se queda la última toma). El B-roll cubre las partes habladas y un teaser abre el vídeo.
+- **Cambios pequeños sin esperas.** Abre el montaje en el navegador: alarga un clip, corrige un subtítulo, baja la música, y se reproduce al momento. O dilo, y el agente cambia la misma línea de tiempo delante de ti. El deshacer es común y nada se renderiza hasta que exportas.
 - **Tu vídeo, tu editor.** Exporta en cualquier momento un proyecto con precisión de fotograma, con stems separados, a DaVinci Resolve, Final Cut Pro, Premiere Pro o CapCut. Termínalo allí si quieres.
 - **En tu ordenador, sin suscripciones extra.** Sin créditos, sin marca de agua, sin subir nada. El trabajo pesado se hace en local.
 - **Todo el proceso, del material al siguiente vídeo.**
@@ -182,7 +183,7 @@ Cada skill funciona por sí solo y comparte archivos JSON sencillos en una carpe
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | Tarjetas de lugar animadas (nombre más altitud o distancia a partir del GPX), renderizadas con transparencia mediante HyperFrames |
 | | [`video-route-map`](skills/media/video-route-map) | Animaciones de ruta sobre terreno 3D a partir de un GPX, una por etapa más una general, con contador en vivo de distancia y altitud |
 | | [`video-redact`](skills/media/video-redact) | Pixela caras (y los recuadros que dibujes para matrículas o identificadores) en los clips elegidos; sigue las caras, muestra primero una hoja de revisión y el resto del flujo usa la copia pixelada |
-| | [`video-studio`](skills/media/video-studio) | Reproduce el montaje actual en el navegador al instante, sin renderizar: B-roll, subtítulos, rótulos de lugar y música atenuada bajo la voz, en una línea de tiempo que sigue cada cambio; funciona solo en tu ordenador (Chrome) |
+| | [`video-studio`](skills/media/video-studio) | Reproduce el montaje en el navegador al instante, sin renderizar, y te deja cambiarlo ahí: arrastra clips, corrige subtítulos, baja la música, cambia planos. Tu agente edita la misma línea de tiempo, con un deshacer común; se exporta una sola vez, cuando está bien. Funciona solo en tu ordenador (Chrome) |
 | Entregar | [`video-render`](skills/media/video-render) | Primer montaje, vista previa en 1080p o versión final a resolución completa; solo vuelve a renderizar los segmentos que cambiaron |
 | | [`video-qc`](skills/media/video-qc) | Aceptación técnica: sonoridad, true peak, clipping, fotogramas negros o congelados, duración, longitud y velocidad de lectura de los subtítulos; no modifica nada |
 | | [`video-export-otio`](skills/media/video-export-otio) | `.otio` para DaVinci Resolve, `.fcpxml` para Final Cut Pro, `.xml` para Premiere Pro, con stems, J/L cuts, marcadores y SRT |

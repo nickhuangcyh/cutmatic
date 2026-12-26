@@ -118,6 +118,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 ## ✨ できること
 
 - **話して修正、何度でも。** ワンクリック生成ではありません。どこがよくないかを自分の言葉で伝えれば、次のカットで直ります。カットは言葉と言葉の間に入ります。フィラー、言い淀み、言い直しは取り除きます（最後のテイクを残します）。トークには B-roll を重ね、冒頭にはティザーを置きます。
+- **小さな直しに待ち時間なし。** 編集をブラウザで開いて、クリップを伸ばす、字幕を直す、BGM を下げる。すぐに再生できます。言葉で頼めば、エージェントが目の前で同じタイムラインを直します。取り消しは共通で、書き出すまでレンダリングはしません。
 - **あなたの作品を、あなたの編集ソフトで。** いつでも、フレーム精度でステムを分けたプロジェクトを DaVinci Resolve、Final Cut Pro、Premiere Pro、CapCut に書き出せます。仕上げはそちらで行っても構いません。
 - **あなたのコンピューターで動き、追加のサブスクリプションは不要。** クレジットも、透かしも、アップロードもありません。重い処理はローカルで動きます。
 - **素材から次の動画まで、パイプライン全体を。**
@@ -182,7 +183,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | アニメーションする場所カード（名前と、GPX から取得した標高または距離）を、HyperFrames で透過付きにレンダリングします |
 | | [`video-route-map`](skills/media/video-route-map) | GPX から 3D 地形のルートアニメーションを作ります。区間ごとに 1 本と全体図を 1 本、距離と標高のカウンターがリアルタイムで動きます |
 | | [`video-redact`](skills/media/video-redact) | 選んだクリップの顔（ナンバープレートや名札は手で囲んだ枠）にモザイク。顔を追跡し、まず確認用シートを見せ、以降の工程はモザイク済みのコピーを使う |
-| | [`video-studio`](skills/media/video-studio) | 書き出しなしで、今の編集をブラウザですぐ再生：B ロール、字幕、場所カード、声の下で下がる BGM まで再現し、変更のたびにタイムラインも更新。動作は手元のパソコンだけ（Chrome） |
+| | [`video-studio`](skills/media/video-studio) | 書き出しなしで編集をブラウザですぐ再生し、その場で直せる：クリップをドラッグ、字幕を打ち直す、BGM を下げる、カットを差し替える。エージェントも同じタイムラインを編集し、取り消しは共通。書き出しは納得してから一度だけ。動作は手元のパソコンだけ（Chrome） |
 | 納品 | [`video-render`](skills/media/video-render) | ラフカット、1080p プレビュー、フル解像度の完成版。変更したセグメントだけを再レンダリングします |
 | | [`video-qc`](skills/media/video-qc) | 技術的な検収：ラウドネス、トゥルーピーク、クリッピング、黒画面やフリーズ、尺、字幕の長さと読む速さ。何も変更しません |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve の `.otio`、Final Cut Pro の `.fcpxml`、Premiere Pro の `.xml`。ステム、J/L cut、マーカー、SRT つき |

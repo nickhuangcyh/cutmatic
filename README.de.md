@@ -118,6 +118,7 @@ Die Notizen oben sind echt, übersetzt aus der Session, in der der Film entstand
 ## ✨ Was du bekommst
 
 - **Notizen im Gespräch, so viele Runden wie nötig.** Das ist keine Ein-Klick-Generierung. Du sagst mit deinen eigenen Worten, was nicht passt, und der nächste Schnitt behebt es. Die Schnitte sitzen zwischen den Wörtern. Füllwörter, Stotterer und Wiederholungen fliegen raus (der letzte Take bleibt). B-Roll liegt über dem Gesprochenen, und ein Teaser eröffnet den Film.
+- **Kleine Änderungen ohne Warten.** Öffne den Schnitt im Browser: Clip verlängern, Untertitel korrigieren, Musik leiser stellen, und er spielt sofort. Oder sag es, und der Agent ändert dieselbe Timeline vor deinen Augen. Rückgängig gilt für beide, und gerendert wird erst beim Export.
 - **Dein Film, dein Schnittprogramm.** Exportiere jederzeit ein bildgenaues Projekt mit separaten Stems nach DaVinci Resolve, Final Cut Pro, Premiere Pro oder CapCut. Den Feinschliff kannst du dort machen, wenn du magst.
 - **Auf deinem Rechner, ohne zusätzliches Abo.** Keine Credits, kein Wasserzeichen, kein Upload. Die schwere Arbeit läuft lokal.
 - **Die ganze Pipeline, vom Rohmaterial bis zum nächsten Video.**
@@ -182,7 +183,7 @@ Jeder Skill funktioniert für sich und teilt einfache JSON-Dateien in einem `.ed
 | | [`video-motion-graphics`](skills/media/video-motion-graphics) | Animierte Ortskarten (Name plus Höhe oder Distanz aus dem GPX), mit Transparenz über HyperFrames gerendert |
 | | [`video-route-map`](skills/media/video-route-map) | 3D-Geländeanimationen der Route aus einem GPX, eine pro Etappe plus eine Übersicht, mit Live-Zähler für Distanz und Höhe |
 | | [`video-redact`](skills/media/video-redact) | Verpixelt Gesichter (und von dir gezogene Rahmen für Kennzeichen oder Namensschilder) in ausgewählten Clips; verfolgt Gesichter, zeigt zuerst einen Prüfbogen, die restliche Pipeline nutzt die verpixelte Kopie |
-| | [`video-studio`](skills/media/video-studio) | Spielt den aktuellen Schnitt sofort im Browser ab, ohne Rendern: B-Roll, Untertitel, Ortskarten und unter der Stimme abgesenkte Musik auf einer Timeline, die jeder Änderung folgt; läuft nur auf deinem Computer (Chrome) |
+| | [`video-studio`](skills/media/video-studio) | Spielt den Schnitt sofort im Browser ab, ohne Rendern, und lässt dich ihn dort ändern: Clips ziehen, Untertitel tippen, Musik leiser stellen, andere Aufnahmen einsetzen. Dein Agent bearbeitet dieselbe Timeline, mit gemeinsamem Rückgängig; exportiert wird erst, wenn alles passt. Läuft nur auf deinem Computer (Chrome) |
 | Ausliefern | [`video-render`](skills/media/video-render) | Rohschnitt, 1080p-Vorschau oder Final in voller Auflösung; rendert nur die geänderten Segmente neu |
 | | [`video-qc`](skills/media/video-qc) | Technische Abnahme: Lautheit, True Peak, Clipping, schwarze oder eingefrorene Frames, Dauer, Länge und Lesegeschwindigkeit der Untertitel; ändert nichts |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`, Final Cut Pro `.fcpxml`, Premiere Pro `.xml`, mit Stems, J/L-Cuts, Markern und SRT |
