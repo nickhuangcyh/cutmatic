@@ -21,7 +21,7 @@
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-24-8b5cf6)](#-все-скиллы-для-видео-24)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-25-8b5cf6)](#-все-скиллы-для-видео-25)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-с-чего-начать)
 
 </div>
@@ -161,7 +161,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 Транскрибация (Whisper на Apple Silicon), генерация музыки (ACE-Step 1.5, MIT), ffmpeg, OpenCV и librosa работают на вашем компьютере. Ни подписки, ни кредитов, ни водяного знака. Видеофайлы обрабатываются локально. Модель вашего агента видит транскрипты и маленькие контактные листы, но никогда не видит сами видеофайлы. Облачные сервисы (транскрибация через Groq или OpenAI, YouTube API) необязательны.
 
-## 📚 Все скиллы для видео (24)
+## 📚 Все скиллы для видео (25)
 
 Каждый скилл работает сам по себе и обменивается обычными JSON-файлами в папке `.edit/`, так что можно взять один, несколько или все сразу.
 

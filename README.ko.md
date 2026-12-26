@@ -21,7 +21,7 @@ AI 에이전트가 샷을 고르고, 스토리를 편집하고, 음악을 입히
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-24-8b5cf6)](#-영상-스킬-24개-전체)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-25-8b5cf6)](#-영상-스킬-25개-전체)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-여기서-시작하세요)
 
 </div>
@@ -161,7 +161,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 전사(Apple Silicon의 Whisper), 음악 생성(ACE-Step 1.5, MIT), ffmpeg, OpenCV, librosa 모두 내 컴퓨터에서 돌아갑니다. 구독도, 크레딧도, 워터마크도 없습니다. 영상 파일은 로컬에서 처리됩니다. 에이전트의 모델이 보는 건 전사본과 작은 컨택트 시트뿐이며, 영상 파일은 절대 보지 않습니다. 클라우드 서비스(Groq나 OpenAI 전사, YouTube API)는 선택 사항입니다.
 
-## 📚 영상 스킬 24개 전체
+## 📚 영상 스킬 25개 전체
 
 각 스킬은 단독으로 동작하고 `.edit/` 폴더의 평범한 JSON 파일을 공유합니다. 그래서 하나만 써도, 몇 개만 골라 써도, 전부 써도 됩니다.
 

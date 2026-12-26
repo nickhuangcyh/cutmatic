@@ -21,7 +21,7 @@ Vous validez chaque étape en parlant, comme avec un assistant monteur.
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-24-8b5cf6)](#-les-24-skills-vidéo)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-25-8b5cf6)](#-les-25-skills-vidéo)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-commencez-ici)
 
 </div>
@@ -161,7 +161,7 @@ Ces remarques sont réelles, traduites de la session qui a produit le film.
 
 La transcription (Whisper sur Apple Silicon), la génération de musique (ACE-Step 1.5, MIT), ffmpeg, OpenCV et librosa tournent tous sur votre ordinateur. Pas d'abonnement, pas de crédits, pas de filigrane. Vos fichiers vidéo sont traités en local. Le modèle de votre agent voit des transcriptions et de petites planches contact, jamais les fichiers vidéo. Les services cloud (transcription Groq ou OpenAI, l'API YouTube) sont facultatifs.
 
-## 📚 Les 24 skills vidéo
+## 📚 Les 25 skills vidéo
 
 Chaque skill fonctionne seul et partage de simples fichiers JSON dans un dossier `.edit/` : vous pouvez en utiliser un, plusieurs ou tous.
 

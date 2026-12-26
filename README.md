@@ -21,7 +21,7 @@ By hand, the same film took me 6 to 18 hours over 2 to 4 days.
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-24-8b5cf6)](#-all-24-video-skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-25-8b5cf6)](#-all-25-video-skills)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-start-here)
 
 </div>
@@ -161,7 +161,7 @@ The notes above are real, translated from the session that made the film.
 
 Transcription (Whisper on Apple Silicon), music generation (ACE-Step 1.5, MIT), ffmpeg, OpenCV and librosa all run on your computer. There's no subscription, no credits and no watermark. Your video files are processed locally. Your agent's model sees transcripts and small contact sheets, never the video files. Cloud services (Groq or OpenAI transcription, the YouTube API) are optional.
 
-## 📚 All 24 video skills
+## 📚 All 25 video skills
 
 Each skill works on its own and shares plain JSON files in a `.edit/` folder, so you can use one, some or all of them.
 

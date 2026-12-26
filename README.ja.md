@@ -21,7 +21,7 @@ AI エージェントがショットを選び、ストーリーを組み、音�
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-24-8b5cf6)](#-動画スキル全-24-種)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-25-8b5cf6)](#-動画スキル全-25-種)
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-ここから始める)
 
 </div>
@@ -161,7 +161,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 文字起こし（Apple Silicon 上の Whisper）、音楽生成（ACE-Step 1.5、MIT）、ffmpeg、OpenCV、librosa は、すべてお使いのコンピューター上で動きます。サブスクリプションも、従量課金のクレジットも、透かしもありません。動画ファイルはローカルで処理されます。エージェントのモデルが見るのは文字起こしと小さなコンタクトシートだけで、動画ファイルそのものは見ません。クラウドサービス（Groq や OpenAI の文字起こし、YouTube API）は任意です。
 
-## 📚 動画スキル全 24 種
+## 📚 動画スキル全 25 種
 
 どのスキルも単体で動き、`.edit/` フォルダ内のプレーンな JSON ファイルでデータを共有します。1 つだけでも、いくつかでも、全部でも使えます。
 
