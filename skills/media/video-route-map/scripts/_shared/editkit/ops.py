@@ -446,12 +446,13 @@ def _card(e: Edit, cid: str) -> dict:
     return o
 
 
-def _plan_of(tl: dict, but: str) -> dict:
+def plan_of(tl: dict, but: str | None = None) -> dict:
     """A plan that says what the cards already on the timeline say, so rendering from it keeps them."""
     spans, cards = timemap.scene_spans(tl), []
     for x in tl["overlays"]:
-        if x.get("id") and x["id"] != but and x.get("scene") in spans:
-            cards.append({"id": x["id"], "scene": x["scene"], "at": round(max(0.0, x["at"] - spans[x["scene"]][0]), 4), "duration": x["duration"],
+        scene = x["scene"] if x.get("scene") in spans else next((s for s, (a, b) in spans.items() if a <= x["at"] < b), None)
+        if x.get("id") and x["id"] != but and scene:
+            cards.append({"id": x["id"], "scene": scene, "at": round(max(0.0, x["at"] - spans[scene][0]), 4), "duration": x["duration"],
                           **({"template": x["template"]} if x["template"] != "place" else {}), "title": x["params"].get("title", ""),
                           **({"subtitle": x["params"]["subtitle"]} if x["params"].get("subtitle") else {})})
     return {"version": 1, "cards": cards}
@@ -480,7 +481,7 @@ def _place_card(e: Edit, o: dict) -> None:
         if o["at"] > b - CARD_TAIL:
             raise OpError(f"the card starts less than {CARD_TAIL:g} s before {scene} ends: put it a little earlier or later")
         o["scene"] = scene
-        plan = e.docs["graphics_plan"] = e.docs["graphics_plan"] or _plan_of(tl, but=o["id"])
+        plan = e.docs["graphics_plan"] = e.docs["graphics_plan"] or plan_of(tl, but=o["id"])
         p = next((p for p in plan["cards"] if p["id"] == o["id"]), None)
         if p is None:
             plan["cards"].append(p := {"id": o["id"], "title": ""})

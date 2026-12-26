@@ -31,7 +31,9 @@ def stale_reason(ws: Workspace, timeline: dict) -> str | None:
     """Why the cards on the timeline don't match .edit/plan/graphics.json, or None when they do
     (or there is no plan: no cards wanted)."""
     if not ws.graphics_plan.exists():
-        return None
+        bare = [str(o.get("id")) for o in timeline.get("overlays") or [] if not o.get("file")]
+        return (f"cards on the timeline have no rendered file and no plan ({', '.join(bare[:3])}): they would be missing "
+                "from the video; write .edit/plan/graphics.json and run graphics.py render") if bare else None
     plan = json.loads(ws.graphics_plan.read_text(encoding="utf-8"))
     placement = ws.graphics_dir / "placement.json"
     if not placement.exists():

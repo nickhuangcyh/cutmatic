@@ -42,6 +42,10 @@ BODY = {
     "video-render/scripts/render.py": 'print("rendered 1/2"); print("  warning: odd colour")\n'
                                       'time.sleep(60 if (root / "slow").exists() else 0)\n'
                                       'p = root / ".edit/render/final.mp4"; p.parent.mkdir(exist_ok=True); p.write_text("video")\n',
+    "video-motion-graphics/scripts/graphics.py": 'plan = json.loads((state / "plan/graphics.json").read_text())\n'
+                                                 'for o, c in zip(tl["overlays"], plan["cards"], strict=True):\n'
+                                                 '    o["file"] = c["id"] + ".mov"; (root / o["file"]).touch()\n'
+                                                 '(state / "timeline.json").write_text(json.dumps(tl))\n',
     "music-library/scripts/library.py": 'tl["music"][0].pop("fitted"); tl["music"][0]["how"] = "fitted"\n'
                                         '(state / "timeline.json").write_text(json.dumps(tl))\n',
 }
@@ -92,9 +96,10 @@ def test_an_export_uses_the_moment_it_was_asked_for(ws, monkeypatch):
     assert X.run(ws, ident) == 0
     st = X.status(ws)
     assert (st["state"], st["file"], st["report"]["passed"], st["warnings"]) == ("done", ".edit/render/final.mp4", True, ["odd colour"])
-    assert [s["state"] for s in st["steps"]] == ["done", "skip", "skip", "done", "done", "done"]
-    assert [r[0] for r in ran(ws)] == ["qc", "mix", "render", "qc"] and all(r[2] is None for r in ran(ws))
-    assert read_json(ws.timeline)["mix"]["duck_db"] == 22
+    assert [s["state"] for s in st["steps"]] == ["done", "skip", "done", "done", "done", "done"]
+    assert [r[0] for r in ran(ws)] == ["qc", "graphics", "mix", "render", "qc"] and all(r[2] is None for r in ran(ws))
+    now = read_json(ws.timeline)
+    assert now["mix"]["duck_db"] == 22 and now["overlays"][0]["file"] == "P1.mov"       # a card without a plan is drawn, not dropped
     assert [x["n"] for x in ops.since_approval(ws, read_json(ws.timeline))] == [1]
 
 

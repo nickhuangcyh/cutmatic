@@ -212,6 +212,12 @@ class Export:
         if overlays.stale_reason(self.snap, tl) is None:
             return self.step("cards", state="skip")
         self.need("cards")
+        if not self.snap.graphics_plan.exists():           # cards that came without a plan: they are drawn as they are
+            plan = ops.plan_of(timemap.normalize(copy.deepcopy(tl)))
+            if len(plan["cards"]) < len(tl["overlays"]):
+                self.step("cards", state="failed")
+                raise Failed("some cards on the timeline have no id or lie outside every scene: delete them and add them again")
+            write_json(self.snap.graphics_plan, plan, schema="graphics-plan")
         self.tool("cards", "render", "--root", str(self.ws.root))
         self.give_back(tl)
 
