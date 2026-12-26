@@ -104,7 +104,10 @@ class Media:
             blocks = read_json(self.ws.timeline).get("music") or []
             k = int(rest[0]) if rest and rest[0].isdigit() else -1
             src = (self.ws.root / blocks[k]["track"]).resolve() if 0 <= k < len(blocks) else None
-            if src is None or not src.is_relative_to(self.ws.root) or not src.exists():
+            if src is None or not src.is_relative_to(self.ws.root.resolve()) or not src.exists():
+                raise NotFound(sid)
+            import view
+            if sid != view.music_sound(k, src):            # the page asks for the block as it was a moment ago
                 raise NotFound(sid)
             return self._make(self.dir / "sound" / f"{_key(VERSION, str(src), _stamp(src))}.s16", ["-i", str(src), *fmt])
         try:

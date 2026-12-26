@@ -9,7 +9,7 @@ import copy
 import json
 from pathlib import Path
 
-from editkit import assets, audio, channel, ducking, lock, mixing, ops, overlays, timemap
+from editkit import assets, audio, channel, cutting, ducking, lock, mixing, ops, overlays, timemap
 from editkit.cues import load_words
 from editkit.jsonio import read_json
 from editkit.paths import Workspace, short_id
@@ -67,6 +67,12 @@ def duck_curve(tl: dict, words: dict) -> list[list[float]]:
     return [[round(i / ducking.RATE, 3), round(float(amount[i]), 4)] for i in np.flatnonzero(keep)]
 
 
+def music_sound(k: int, path: Path) -> str:
+    """Names a music block's sound as its file is now: fitted again, it is another sound."""
+    st = path.stat()
+    return f"music~{k}~{st.st_size:x}{st.st_mtime_ns:x}"
+
+
 def music(ws: Workspace, tl: dict) -> list[dict]:
     out = []
     for k, m in enumerate(tl.get("music") or []):
@@ -75,7 +81,9 @@ def music(ws: Workspace, tl: dict) -> list[dict]:
             continue
         start = float(m.get("in", 0.0))
         end = float(m["out"]) if m.get("out") is not None else audio_seconds(path)
-        out.append({"block": m.get("block") or f"M{k}", "sound": f"music~{k}", "at": float(m["at"]), "offset": start,
+        if m.get("fitted") is not None:                     # the block is longer than its file until it is fitted again
+            end = min(end, start + float(m["fitted"]))
+        out.append({"block": m.get("block") or f"M{k}", "sound": music_sound(k, path), "at": float(m["at"]), "offset": start,
                     "length": round(min(end - start, tl["settings"]["duration"] - m["at"]), 6),
                     "gain_db": float(m.get("gain_db", 0.0)), "ducked": m.get("duck_under_voice", True),
                     "title": m.get("source") or path.stem, "file": m["track"]})
@@ -167,6 +175,16 @@ def build(ws: Workspace) -> dict:
         "cues": cues, "cards": cards(tl), "mix": mix_settings(ws, timeline),
         "history": history(ws), "warnings": warnings,
     }
+
+
+def stops(ws: Workspace, mid: str) -> dict | None:
+    """Where a clip of this media may start and end without cutting a word, and the words themselves (source seconds)."""
+    e = assets.load_media(ws).get(mid)
+    if e is None:
+        return None
+    words = load_words(ws, [mid]).get(mid, [])
+    end = e.get("duration") or max([w["end"] for w in words], default=0.0)
+    return {**cutting.stops(words, end), "words": [[w["start"], w["end"]] for w in words]}
 
 
 def watched(ws: Workspace) -> list[Path]:

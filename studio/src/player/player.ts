@@ -1,4 +1,5 @@
 import type { View } from "../api";
+import { sameMoment } from "../cutting";
 import { Picture } from "./picture";
 import { SoundTrack } from "./sound";
 
@@ -11,7 +12,7 @@ export class Player {
   frame = 0;
   playing = false;
   stats: Stats = { frames: 0, late: 0, skipped: 0, worst: 0, lateAt: [], startMs: 0 };
-  private view: View | null = null;
+  view: View | null = null;              // the cut being played
   private listeners = new Set<() => void>();
   private run = 0;                       // changes on every start / stop: an old loop sees it and ends
   private warm: ReturnType<typeof setTimeout> | undefined;
@@ -22,12 +23,16 @@ export class Player {
   private tell() { for (const fn of this.listeners) fn(); }
 
   setCut(v: View) {
-    const first = !this.view;
+    if (v === this.view) return;
+    const first = !this.view, frame = this.view ? sameMoment(this.view.clips, v.clips, this.frame, v.fps) : this.frame;
+    const jumps = this.playing && frame !== this.frame;    // the clock runs in seconds of video: start it again from the new place
+    if (jumps) this.halt();
     this.view = v;
     this.picture.setCut(v.spans, v.fps);
     this.sound.setCut(v);
-    this.frame = Math.min(this.frame, Math.max(0, v.frames - 1));
-    if (this.playing) this.picture.prime(this.frame);
+    this.frame = Math.min(frame, Math.max(0, v.frames - 1));
+    if (jumps) void this.play();
+    else if (this.playing) this.picture.prime(this.frame);
     else { void this.picture.show(this.frame); if (first) this.warmUp(); }
     this.tell();
   }
@@ -52,6 +57,13 @@ export class Player {
       this.picture.prime(this.frame);
       void this.sound.prime(this.frame / this.view!.fps);
     }, 150);
+  }
+
+  /** While an edge is dragged: the picture at a source second. `null` goes back to the playhead. */
+  peek(at: { media: string; t: number } | null) {
+    if (at) { if (this.playing) this.pause(); clearTimeout(this.warm); }
+    void this.picture.show(at ?? this.frame);
+    if (!at) this.warmUp();
   }
 
   toggle() { if (this.playing) this.pause(); else void this.play(); }

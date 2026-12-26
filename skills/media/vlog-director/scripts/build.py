@@ -28,14 +28,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
-from editkit import lock, ops, timemap  # noqa: E402
+from editkit import cutting, lock, ops, timemap  # noqa: E402
+from editkit.cutting import GUARD, LEAD, TAIL  # noqa: E402
 from editkit.filelock import editing  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from footage import Footage  # noqa: E402
 
-LEAD = 0.10         # s of room before the first word of a sentence
-TAIL = 0.18         # s after the last word
-GUARD = 0.03        # s kept clear of a neighbouring (excluded) word
 MAX_PAUSE = 0.8     # s; longer pauses inside a spoken run are cut down to KEEP_PAUSE
 KEEP_PAUSE = 0.25
 JOIN_GAP = 1.5      # s; listed sentences this close in the same clip play as one continuous take
@@ -108,20 +106,7 @@ def run_pieces(fx: Footage, run: dict, drop_fillers: bool, tighten: bool,
 
 def bounds(fx: Footage, media: str, piece: list[dict]) -> tuple[float, float]:
     """In/out around a list of consecutive words, kept clear of the neighbouring words."""
-    all_w = fx.words.get(media, [])
-    first, last = piece[0], piece[-1]
-    before = [w for w in all_w if w["end"] <= first["start"] + 1e-6 and w["id"] != first["id"]]
-    after = [w for w in all_w if w["start"] >= last["end"] - 1e-6 and w["id"] != last["id"]]
-    lo = first["start"] - LEAD
-    hi = last["end"] + TAIL
-    if before:
-        lo = max(lo, before[-1]["end"] + GUARD)
-        lo = min(lo, first["start"])
-    if after:
-        hi = min(hi, after[0]["start"] - GUARD)
-        hi = max(hi, last["end"])
-    dur = fx.media[media].get("duration") or hi
-    return round(max(0.0, lo), 3), round(min(dur, hi), 3)
+    return cutting.bounds(fx.words.get(media, []), piece[0], piece[-1], fx.media[media].get("duration"))
 
 
 def limit_pieces(fx: Footage, pieces: list[tuple[str, float, float, list[dict]]], max_len: float):

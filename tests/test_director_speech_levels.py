@@ -66,3 +66,9 @@ def test_apply_writes_only_missing_gains_and_keeps_the_file_style(tmp_path):
     items = {it["id"]: it for it in cut["scenes"][0]["items"]}
     assert items["c001"]["gain_db"] == 13 and items["c004"]["gain_db"] == 4 and "gain_db" not in items["c002"]
     assert cut["last_ids"] == {"c": 5}
+
+
+def test_after_the_first_cut_gains_go_to_the_timeline():
+    tl = {"edited": True, "clips": [{"id": "c001-1"}, {"id": "c001-2", "audio": {"gain_db": 3}}, {"id": "c0011"}, {"id": "b001", "track": "overlay"}]}
+    assert levels.on_timeline(tl) and not levels.on_timeline({"lock": {"picture": False}})
+    assert levels.clip_gains(tl, {"c001": 9, "b001": 5}) == [{"op": "set_clip_audio", "clip": "c001-1", "gain_db": 9}]

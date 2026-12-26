@@ -88,10 +88,24 @@ aside section { padding: 12px 14px; min-height: 0; }
 .clip img { height: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .clip span { line-height: 18px; overflow: hidden; }
 .clip em { display: block; font-style: normal; color: #ffffffb0; overflow: hidden; text-overflow: ellipsis; }
-.wave[aria-pressed="true"], .clip[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.wave[aria-pressed="true"], .clip[aria-pressed="true"]:not(.drag-in, .drag-out) { outline: 2px solid var(--accent); outline-offset: -2px; }
 .sound .wave { height: 30px; background: #24382c; }
 .sound.ambience .wave { background: #23323a; }
 .sound.music .wave { background: #352c45; }
 .wave canvas { display: block; width: 100%; height: 30px; }
 .wave span { position: absolute; left: 0; top: 0; color: #fffc; text-shadow: 0 1px 2px #000; }
 .playhead { position: absolute; z-index: 5; top: 0; bottom: 0; left: 0; width: 0; border-left: 2px solid var(--accent); margin-left: -1px; pointer-events: none; }
+.clip { touch-action: pan-y; }
+.edge { position: absolute; top: 0; bottom: 0; width: min(7px, 22%); cursor: ew-resize; touch-action: none; }
+.edge.in { left: 0; } .edge.out { right: 0; }
+.edge:hover, .drag-in .edge.in, .drag-out .edge.out { background: var(--accent); }
+.later { transform: translateX(var(--by, 0)); }
+.track > div > .drag-out, .track > div > .drag-in { z-index: 2; overflow: visible; }
+.drag-out::before, .drag-in::before { content: ""; position: absolute; inset: 0; z-index: -1; background: inherit; border-radius: 3px; outline: 2px solid var(--accent); outline-offset: -2px; }
+.drag-out::before { right: calc(-1 * var(--by, 0px)); } .drag-in::before { left: var(--by, 0px); }
+.drag-out .edge.out { transform: translateX(var(--by, 0)); } .drag-in .edge.in { transform: translateX(var(--by, 0)); }
+.track > div > .drag-move { z-index: 3; transform: translateX(var(--by, 0)); opacity: 0.8; cursor: grabbing; box-shadow: 0 4px 14px #000a; }
+.drop { position: absolute; z-index: 4; top: 22px; bottom: 0; left: var(--drop, 0); width: 0; border-left: 3px solid var(--accent); margin-left: -2px; pointer-events: none; }
+.tracks[data-tip]::after { content: attr(data-tip); position: absolute; left: var(--tip); top: 1px; z-index: 6; translate: -50% 0; padding: 0 8px; font-size: 12px; line-height: 20px; border-radius: 6px; background: #000c; font-variant-numeric: tabular-nums; }
+.tracks[data-held]::after { color: var(--accent); }
+.zoom span { width: 10px; }

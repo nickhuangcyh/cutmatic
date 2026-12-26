@@ -18,6 +18,7 @@ import threading
 from pathlib import Path
 
 import context
+import refit
 import view as V
 from editkit import cardhtml, cues, ops, timemap
 from editkit.filelock import Busy
@@ -78,6 +79,8 @@ class Studio:
         self._again = False
         self.stopping = False
         self.last: list = []
+        self.fitting = False
+        self.unfit: str | None = None                      # why the music could not be fitted
         self._looking = asyncio.Lock()
 
     def stamps(self) -> list:
@@ -112,7 +115,37 @@ class Studio:
     def view(self) -> dict:
         v = V.build(self.ws)
         v["levels"] = self.levels
+        v["fitting"] = self.fitting
+        if self.unfit:
+            v["warnings"].append(f"music: {self.unfit}")
         return v
+
+    async def refit_on_change(self) -> None:
+        """Fit the music again once nothing has changed for a moment. A state that failed is not tried twice."""
+        tried = None
+        while True:
+            seen = self.seq
+            with contextlib.suppress(OSError, ValueError, KeyError):
+                state = await run_in_threadpool(refit.loose, self.ws)
+                if state is None and self.unfit:
+                    self.unfit = None
+                    await self.bump()
+                if state is not None and state != tried:
+                    await asyncio.sleep(refit.QUIET)
+                    if seen != self.seq:
+                        continue
+                    tried, self.fitting = state, True
+                    await self.bump()
+                    try:
+                        self.unfit = await refit.fit(self.ws)
+                    finally:
+                        self.fitting = False
+                    await self.look()
+                    await self.bump()
+                    continue
+            async with self.changed:
+                if seen == self.seq:
+                    await self.changed.wait()
 
     def prepare(self, loop) -> None:
         """Media, then levels, for the current cut. One run at a time; a change meanwhile runs it once more."""
@@ -194,6 +227,12 @@ def make_app(ws: Workspace, token: str, port: int) -> Starlette:
                 out[sid] = ""
         return JSONResponse(out)
 
+    def stops(req):
+        got = V.stops(ws, req.path_params["mid"])
+        if got is None:
+            raise NotFound(req.path_params["mid"])
+        return JSONResponse(got)
+
     def card(req):
         html = V.card_page(ws, req.path_params["cid"], [(f"/card-font/{i}", w) for i, (_, w) in enumerate(fonts)])
         return HTMLResponse(html) if html else PlainTextResponse("not found", 404)
@@ -245,7 +284,8 @@ def make_app(ws: Workspace, token: str, port: int) -> Starlette:
 
     @contextlib.asynccontextmanager
     async def life(_app):
-        tasks = [asyncio.create_task(studio.watch()), asyncio.create_task(studio.prepare_on_change())]
+        tasks = [asyncio.create_task(studio.watch()), asyncio.create_task(studio.prepare_on_change()),
+                 asyncio.create_task(studio.refit_on_change())]
         yield
         studio.stopping = True
         for t in tasks:
@@ -253,7 +293,7 @@ def make_app(ws: Workspace, token: str, port: int) -> Starlette:
 
     app = Starlette(lifespan=life, middleware=[Middleware(Guard, token=token, port=port)], routes=[
         Route("/api/health", health), Route("/api/view", handler(get_view)), Route("/api/events", events),
-        Route("/api/peaks", handler(peaks)),
+        Route("/api/peaks", handler(peaks)), Route("/api/stops/{mid}", handler(stops)),
         Route("/api/ops", change(lambda b: ops.apply(ws, b["ops"], by="user")), methods=["POST"]),
         Route("/api/undo", change(lambda _b: ops.undo(ws, by="user")), methods=["POST"]),
         Route("/api/redo", change(lambda _b: ops.redo(ws, by="user")), methods=["POST"]),

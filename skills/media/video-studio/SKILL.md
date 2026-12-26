@@ -1,7 +1,7 @@
 ---
 name: video-studio
 description: >-
-  Open the edit in a browser, play it at once without rendering, and change it there or by command: `.edit/timeline.json` straight from the proxies, with B-roll, captions, place cards, voice, natural sound and ducked music at the levels of the real mix. The user drags levels and types caption fixes; the agent makes the same edits with `studio.py op` or MCP tools; both show within a second and share one undo. Use this whenever the user wants to watch or check the current cut quickly, wants a small change without waiting for a render, or edits by hand: "打開 Studio", "開編輯器", "讓我看現在的剪輯", "不要輸出直接播", "配樂小聲一點", "這句字幕打錯了", "這段大聲一點", "復原", "open the studio", "turn the music down", "fix this caption", "undo that". Needs a built timeline (vlog-director). Not for making the video file (video-render), the first cut (vlog-director) or exporting to another editor (video-export-otio, video-export-capcut).
+  Open the edit in a browser, play it at once without rendering, and change it there or by command: `.edit/timeline.json` straight from the proxies, with B-roll, captions, cards, voice, natural sound and ducked music at the real mix's levels. The user drags clips and levels and types caption fixes; the agent makes the same edits with `studio.py op` or MCP tools; both share one undo. Use this whenever the user wants to watch the current cut quickly, wants a small change without waiting for a render, or edits by hand: "打開 Studio", "讓我看現在的剪輯", "配樂小聲一點", "這句字幕打錯了", "這段放長到講完", "這句剪掉", "把這段移到前面", "復原", "open the studio", "turn the music down", "fix this caption", "make this clip longer", "undo that". Needs a built timeline (vlog-director). Not for the video file (video-render), the first cut (vlog-director) or other editors (video-export-otio, video-export-capcut).
 compatibility: Needs uv, ffmpeg and Google Chrome. Runs on this computer only; nothing is uploaded. Place cards show their text live when video-motion-graphics is installed alongside. MCP is optional.
 ---
 
@@ -17,8 +17,9 @@ the user is happy.
 2. From the footage folder: `uv run scripts/studio.py open`. It starts a small local server
    (or finds the one already running), opens the page and returns. `--no-browser` only
    prints the address. The address holds a key: give it to the user, nobody else.
-3. Tell the user it is open and what they can do there: drag levels, click a caption to fix it,
-   undo with ⌘Z. Leave it running while you work.
+3. Tell the user it is open and what they can do there: drag a clip's edge or the clip itself,
+   split (⌘B) and delete at the playhead, drag levels, click a caption to fix it, undo with ⌘Z.
+   Leave it running while you work.
 4. `uv run scripts/studio.py stop` when the user is done.
 
 ## Edit with the user
@@ -41,6 +42,15 @@ page open or closed.
   "講話時配樂太大聲" → only `duck_db`.
 - `set_clip_audio`: one clip louder or quieter, muted, or treated as natural sound.
 - `set_music_gain`: one music block against the others.
+- `trim_clip`: longer or shorter at either end; everything after it moves along. "這段放長到講完" →
+  `context` (or `find c012`) lists what is said right after the clip (`source_after`) with the `out`
+  that takes each sentence in: use that number. "短一秒" → `end_by: -1`.
+- `cut_out`: one sentence out of the middle of a clip ("這句剪掉"), by source seconds.
+- `split_clip`, `delete_clips`, `move_clip` (after which clip; B-roll: from which second).
+- Cuts never land inside a word (`snap: false` turns that off; only if the user asks). B-roll, cards
+  and caption fixes stay on their moment; B-roll over a deleted clip goes with it, so say so.
+- Music blocks move with their scenes at once. With the page open, music-library fits their files
+  to the new length a few seconds later; with it closed, run its `place` before mixing.
 - `set_caption`: new text; ` / ` splits, empty removes. If the same mistake is in other lines,
   `find` them and fix them in the same call.
 - A refused command changes nothing and says why. If undo says a value was changed again since,
@@ -60,7 +70,9 @@ After changes to clips made here, vlog-director's `build.py` refuses to build ov
 - Sound from the original files, cleaned and levelled like audio-master: music goes down
   under talking by the same curve. The first opening measures the levels in the background.
 - Transitions play as cuts with crossfaded sound, as in the rough cut.
-- Keys: space plays and stops, ← → one frame, shift + ← → one second, ↑ ↓ previous / next cut.
+- Keys: space plays and stops, ← → one frame, shift + ← → one second, ↑ ↓ previous / next cut,
+  ⌘B splits at the playhead, Q / W cuts away the clip's part before / after the playhead, Delete
+  removes the selected clip. While dragging: Option turns snapping off, Esc puts it back.
 
 What the page shows is for judging the edit. The finished loudness, 4K picture and colour are
 checked on the rendered file (video-render, video-qc).

@@ -253,6 +253,9 @@ def main() -> int:
             timeline["mix"] = {**(timeline.get("mix") or {}), **asked}
             write_json(ws.timeline, timeline, schema="timeline")
     tl = timemap.normalize(copy.deepcopy(timeline))
+    if loose := [m.get("block") or m["track"] for m in tl.get("music") or [] if m.get("fitted") is not None]:
+        print(f"The cut changed under the music ({', '.join(loose)}): run music-library place to fit it again, then mix.")
+        return 1
     warnings: list[str] = []
     # what the user asked for earlier on this video stays until they ask for something else;
     # where they never did, the channel's preferences (metadata.py channel edit) apply

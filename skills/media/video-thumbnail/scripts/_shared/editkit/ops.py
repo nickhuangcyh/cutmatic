@@ -8,17 +8,21 @@ command is checked against `studio-op.schema.json`. `.edit/studio/ops.jsonl` kee
 the values it changed, before and after; undo puts the old values back only where nobody has changed
 them since, so it never throws away someone else's later work.
 
-Captions are built files: they are made again from the cut and the corrections after each step.
+Captions are built files: they are made again from the cut and the corrections after each step. An
+edit to the cut gives the timeline a revision number never used before; undoing it gives the old one
+back, so renders of that cut count again.
 """
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import json
+import re
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from . import audio, cues, schemas, timemap
+from . import assets, audio, cues, cutting, overlays, schemas, timemap
 from .filelock import editing
 from .jsonio import read_json, write_json
 from .paths import Workspace
@@ -35,7 +39,7 @@ class OpError(ValueError):
 
 def _paths(ws: Workspace) -> dict:
     return {"timeline": (ws.timeline, "timeline"), "corrections": (cues.corrections_path(ws), "caption-corrections"),
-            "music_plan": (ws.music_plan, "music-plan")}
+            "music_plan": (ws.music_plan, "music-plan"), "graphics_plan": (ws.graphics_plan, "graphics-plan")}
 
 
 class Edit:
@@ -50,6 +54,8 @@ class Edit:
         self.before = copy.deepcopy(self.docs)
         self._cues: list[dict] | None = None
         self._stale = False
+        self._words: dict[str, list[dict]] = {}
+        self._media: dict[str, dict] | None = None
         self._heard: dict[str, str] | None = None
 
     @property
@@ -62,10 +68,22 @@ class Edit:
             raise OpError(f"no clip {cid} in the cut")
         return c
 
+    def media(self, mid: str) -> dict:
+        if self._media is None:
+            self._media = assets.load_media(self.ws)
+        return self._media.get(mid) or {}
+
+    def words(self, mid: str) -> list[dict]:
+        if mid not in self._words:
+            self._words[mid] = cues.load_words(self.ws, [mid]).get(mid, [])
+        return self._words[mid]
+
+    @property
+    def fps(self) -> float:
+        return float(self.timeline["settings"]["fps"])
+
     def corrections(self) -> dict:
-        if self.docs["corrections"] is None:
-            self.docs["corrections"] = {"version": 1, "items": []}
-        return self.docs["corrections"]
+        return self.docs["corrections"] or {"version": 1, "items": []}
 
     def captions(self) -> list[dict]:
         """The captions as they are now, commands of this step included."""
@@ -138,18 +156,215 @@ def set_music_gain(e: Edit, block: str, gain_db: float) -> None:
             b["gain_db"] = m["gain_db"]
 
 
+@contextlib.contextmanager
+def recut(e: Edit, moved: frozenset = frozenset(), rest: dict[str, str] | None = None):
+    """Around a change to the main track: B-roll, cards, markers and music follow it."""
+    tl = timemap.normalize(e.timeline)
+    ties = cutting.Ties(tl)
+    yield tl
+    ties.rest = rest or {}
+    if not cutting.main_clips(tl):
+        raise OpError("that would leave no clips in the video")
+    timemap.normalize(tl)
+    cutting.safe_transitions(tl, ties.old, {c["media"]: e.words(c["media"]) for c in cutting.main_clips(tl)
+                                            if c.get("transition_in")})
+    timemap.normalize(tl)
+    cutting.align(tl, ties.old, e.fps, lambda mid: e.media(mid).get("duration"))
+    ties.settle(tl, moved)
+    _plans(e, ties)
+    tl["edited"] = True
+    e.recaption()
+
+
+def _plans(e: Edit, ties: cutting.Ties) -> None:
+    """The plans the music and cards came from say the same as the timeline, so placing them again changes nothing."""
+    spans = timemap.scene_spans(e.timeline)
+    gone = set(ties.scenes) - set(spans)
+    if (plan := e.docs["music_plan"]) and gone:
+        for b in plan["blocks"]:
+            b["scenes"] = [s for s in b["scenes"] if s not in gone]
+        plan["blocks"] = [b for b in plan["blocks"] if b["scenes"]]
+    if plan := e.docs["graphics_plan"]:
+        now, was = ({o.get("id"): o for o in tl.get("overlays") or []} for tl in (e.timeline, ties.old))
+        plan["cards"] = [c for c in plan["cards"] if c["id"] in now or c["id"] not in was]
+        for c in plan["cards"]:
+            if (o := now.get(c["id"])) and o.get("scene") in spans:
+                at = round(max(0.0, o["at"] - spans[o["scene"]][0]), 4)
+                if c["scene"] != o["scene"] or abs(c["at"] - at) > 1e-3:
+                    c["scene"], c["at"] = o["scene"], at
+
+
+def _cut(fn: Callable, *args) -> None:
+    try:
+        fn(*args)
+    except cutting.CutError as ex:
+        raise OpError(str(ex)) from None
+
+
+@command
+def trim_clip(e: Edit, clip: str, snap: bool = True, start_by: float | None = None, end_by: float | None = None,
+              **edges) -> None:
+    c = e.clip(clip)
+    if (start_by is not None and "in" in edges) or (end_by is not None and "out" in edges):
+        raise OpError("trim_clip: give in / out or start_by / end_by for an end, not both")
+    sp, length = c.get("speed", 1.0), e.media(c["media"]).get("duration")
+    want = {"in": edges.get("in", c["in"] - (start_by or 0.0) * sp), "out": edges.get("out", c["out"] + (end_by or 0.0) * sp)}
+    past = [k for k, x in (("start", -want["in"]), ("end", want["out"] - (length or want["out"]))) if x > sp / e.fps]
+    want = {"in": max(0.0, want["in"]), "out": min(length or want["out"], want["out"])}
+    if snap and audio.role_of(c) == "voice" and (words := e.words(c["media"])):
+        points = cutting.stops(words, length or max(c["out"], want["out"]))
+        for k in ("in", "out"):
+            if abs(want[k] - c[k]) > 1e-3 and cutting.cuts_word(words, want[k]):
+                want[k] = cutting.nearest(points[k], want[k])
+    new = dict(c)
+    _cut(cutting.set_edges, new, want["in"], want["out"], e.fps, length)
+    if past and (new["in"], new["out"]) == (c["in"], c["out"]):
+        raise OpError(f"{clip} already uses its source right to the {' and '.join(past)}: there is nothing more to show")
+    if c.get("track", "main") == "main":
+        with recut(e):
+            c.update({"in": new["in"], "out": new["out"]})
+        return
+    was = c["in"]
+    c.update({"in": new["in"], "out": new["out"]})
+    c["at"] = round(max(0.0, c["at"] + (c["in"] - was) / sp), 6)       # what shows later stays where it is
+    cutting.end_by(c, cutting.end_of(cutting.main_clips(timemap.normalize(e.timeline))[-1]))
+    timemap.normalize(e.timeline)
+    e.timeline["edited"] = True
+
+
+def next_id(e: Edit, prefix: str) -> str:
+    """An id never used in this project: the user has learned the old ones."""
+    seen = [c["id"] for c in e.timeline["clips"]] + [p.split("/")[1] for x in log(e.ws) for p in x.get("changes", {}).get("timeline", {})
+                                                     if p.startswith("clips/") and "#" not in p]
+    cut = e.ws.edit / "plan" / "cut.json"
+    if cut.exists():
+        text = cut.read_text(encoding="utf-8")
+        seen += re.findall(r'"id":\s*"([^"]+)"', text)
+        seen.append(f"{prefix}{(json.loads(text).get('last_ids') or {}).get(prefix, 0)}")
+    n = max([int(i[len(prefix):]) for i in seen if i.startswith(prefix) and i[len(prefix):].isdigit()], default=0)
+    return f"{prefix}{n + 1:03d}"
+
+
+@command
+def split_clip(e: Edit, clip: str, at: float, snap: bool = True) -> None:
+    tl, c = timemap.normalize(e.timeline), e.clip(clip)
+    sp = c.get("speed", 1.0)
+    if snap and audio.role_of(c) == "voice":
+        src = cutting.gap_near(e.words(c["media"]), c["in"] + (at - c["at"]) * sp)
+        at = c["at"] + (src - c["in"]) / sp
+    at = cutting.whole_frames(at, e.fps)
+    line = cutting.main_clips(tl)
+    after = line[line.index(c) + 1:][:1] if c in line else []
+    fade = lambda x: (x.get("transition_in") or {}).get("duration", 0.0)  # noqa: E731
+    if not c["at"] + fade(c) + cutting.MIN_CLIP <= at <= cutting.end_of(c) - sum(map(fade, after)) - cutting.MIN_CLIP:
+        raise OpError(f"{clip} runs from {c['at']:.2f} to {cutting.end_of(c):.2f} s: {at:.2f} s is not far enough inside it to split there")
+    src = round(c["in"] + (at - c["at"]) * sp, 6)
+    main = c.get("track", "main") == "main"
+    new = {**copy.deepcopy(c), "id": next_id(e, "c" if main else "b"), "in": src, "at": round(at, 6)}
+    new.pop("transition_in", None)
+    c["out"] = src
+    if sound := c.get("audio"):
+        sound.pop("l_cut", None)
+        new["audio"].pop("j_cut", None)
+    tl["clips"].insert(tl["clips"].index(c) + 1, new)
+    timemap.normalize(tl)
+    tl["edited"] = True
+    e.recaption()
+
+
+@command
+def cut_out(e: Edit, clip: str, snap: bool = True, **edges) -> None:
+    c = e.clip(clip)
+    if c.get("track", "main") != "main":
+        raise OpError(f"{clip} is B-roll: trim, split or delete it")
+    a, b = max(edges["in"], c["in"]), min(edges["out"], c["out"])
+    if snap and audio.role_of(c) == "voice":
+        words = e.words(c["media"])
+        a, b = (cutting.gap_near(words, x) if c["in"] < x < c["out"] else x for x in (a, b))
+    if b - a < 1 / e.fps:
+        raise OpError(f"{clip} shows {c['in']:.2f}–{c['out']:.2f} s of its source: nothing between {edges['in']:.2f} and {edges['out']:.2f} s to cut out")
+    sp, length = c.get("speed", 1.0), e.media(c["media"]).get("duration")
+    least = cutting.MIN_CLIP * sp
+    head, tail = a - c["in"] >= least, c["out"] - b >= least
+    if not head and not tail:
+        return delete_clips(e, [clip])
+    rest: dict[str, str] = {}
+    with recut(e, rest=rest) as tl:
+        if head and tail:
+            new = {**copy.deepcopy(c), "id": next_id(e, "c")}
+            new.pop("transition_in", None)
+            _cut(cutting.set_edges, new, b, c["out"], e.fps, length)
+            if sound := c.get("audio"):
+                sound.pop("l_cut", None)
+                new["audio"].pop("j_cut", None)
+            tl["clips"].insert(tl["clips"].index(c) + 1, new)
+            rest[clip] = new["id"]
+        _cut(cutting.set_edges, c, c["in"] if head else b, a if head else c["out"], e.fps, length)
+
+
+@command
+def delete_clips(e: Edit, clips: list[str]) -> None:
+    gone = {e.clip(i)["id"] for i in clips}
+    if any(c["id"] in gone for c in cutting.main_clips(e.timeline)):
+        with recut(e) as tl:
+            tl["clips"] = [c for c in tl["clips"] if c["id"] not in gone]
+    else:
+        e.timeline["clips"] = [c for c in e.timeline["clips"] if c["id"] not in gone]
+        e.timeline["edited"] = True
+        e.recaption()
+
+
+@command
+def move_clip(e: Edit, clip: str, after: str | None = None, at: float | None = None) -> None:
+    c = e.clip(clip)
+    if c.get("track", "main") != "main":
+        if at is None:
+            raise OpError(f"{clip} is B-roll: say where with `at`")
+        end = cutting.end_of(cutting.main_clips(timemap.normalize(e.timeline))[-1])
+        at = min(cutting.whole_frames(at, e.fps), end - cutting.MIN_LAID)
+        c["at"] = round(max(0.0, at), 6)
+        if host := cutting.under(e.timeline, c["at"]):
+            c["scene"] = host.get("scene", c.get("scene"))
+        cutting.end_by(c, end)
+        timemap.normalize(e.timeline)
+        e.timeline["edited"] = True
+        e.recaption()
+        return
+    if after is None:
+        raise OpError(f"{clip} is on the main track: say which clip it comes after with `after`")
+    if after == clip or (after and e.clip(after).get("track", "main") != "main"):
+        raise OpError(f"{clip} cannot come after {after}")
+    order = [x["id"] for x in cutting.main_clips(e.timeline)]
+    k = order.index(clip)
+    if (order[k - 1] if k else "") == after:
+        return
+    with recut(e) as tl:
+        tl["clips"].remove(c)
+        rest = cutting.main_clips(tl)
+        prev = next((x for x in rest if x["id"] == after), None)
+        nxt = rest[rest.index(prev) + 1] if prev and rest.index(prev) + 1 < len(rest) else (rest[0] if not prev and rest else None)
+        tl["clips"].insert(tl["clips"].index(prev) + 1 if prev else 0, c)
+        near = [x.get("scene") for x in (prev, nxt) if x]
+        if near and c.get("scene") not in near and near[0]:
+            c["scene"] = near[0]
+
+
 @command
 def set_caption(e: Edit, id: str, text: str) -> None:  # noqa: A002 - the command's own word
     lines = e.captions()
     if not any(c["id"] == id for c in lines):
         raise OpError(f"no caption {id}")
-    corr = e.docs["corrections"] or {"version": 1, "items": []}
+    corr = e.corrections()
     if cues.set_text(corr, lines, id, text, e.heard(), e.by):
         e.docs["corrections"] = corr
         e.recaption()
 
 
 # ------------------------------------------------------------------ what changed, and putting it back
+
+FOLLOWS = re.compile(r"music/[^/]+/(at|out)$|overlays/[^/]+/at$|settings$|revision$")     # placed again by other skills, or counted
+DERIVED = re.compile(r"music/[^/]+/fitted$")
+
 
 def _ident(x) -> str | None:
     return str(x.get("id") or x.get("block") or "") or None if isinstance(x, dict) else None
@@ -186,7 +401,7 @@ def diff(old: dict | None, new: dict | None) -> dict:
                 out[f"{sec}/{i}"] = [_keep(x), _keep(y)]
             else:
                 for k in dict.fromkeys([*x, *y]):
-                    if x.get(k) != y.get(k):
+                    if x.get(k) != y.get(k) and not DERIVED.match(f"{sec}/{i}/{k}"):
                         out[f"{sec}/{i}/{k}"] = [_keep(x.get(k)), _keep(y.get(k))]
         if list(ka) != list(kb):
             out[f"{sec}/#order"] = [list(ka), list(kb)]
@@ -209,7 +424,7 @@ def patch(doc: dict | None, changes: dict, back: bool) -> dict:
             home, name = lists.setdefault(sec, _keyed(doc.get(sec)) or {}), item
         if key:
             home, name = home.get(item) or {}, key
-        if _keep(home.get(name)) != pair[was]:
+        if _keep(home.get(name)) != pair[was] and not FOLLOWS.match(path):
             raise OpError(f"{item or sec} was changed again since")
         if pair[to] == MISSING:
             home.pop(name, None)
@@ -281,6 +496,7 @@ def _save(ws: Workspace, e: Edit, entry: dict, gone: list[dict]) -> None:
         if n := cues.unapplied(ws):
             raise OpError(f"review.md has {n} edited line(s) that are not applied yet: run captions.py apply first")
         old = read_json(ws.captions_dir / "cues.json")["cues"]
+    cards_fresh = _cards_fresh(ws, e.before)
     for k in sorted(changed):
         path = names[k][0]
         if e.docs[k] is None:
@@ -293,7 +509,22 @@ def _save(ws: Workspace, e: Edit, entry: dict, gone: list[dict]) -> None:
         if left := [{k: c[k] for k in ("id", "start", "words")} for c in old if c["id"] not in have]:
             entry["gone"] = left
         (ws.render_dir / "roughcut_captions.mp4").unlink(missing_ok=True)       # it shows the captions before this step
+    if cards_fresh and changed & {"timeline", "graphics_plan"}:                 # the card files still fit: only times moved
+        p = ws.graphics_dir / "placement.json"
+        write_json(p, {**read_json(p), **_card_keys(e.docs)})
     _write_log(ws, entry)
+
+
+def _card_keys(docs: dict) -> dict:
+    return {"plan_key": overlays.plan_key(docs["graphics_plan"]), "overlays_key": overlays.overlays_key(docs["timeline"])}
+
+
+def _cards_fresh(ws: Workspace, docs: dict) -> bool:
+    p = ws.graphics_dir / "placement.json"
+    if not docs["graphics_plan"] or not p.exists():
+        return False
+    done, now = read_json(p), _card_keys(docs)
+    return all(done.get(k) == v for k, v in now.items())
 
 
 def _write_log(ws: Workspace, entry: dict) -> None:
@@ -325,6 +556,13 @@ def check(op) -> None:
         raise OpError(f"{name}: {'/'.join(map(str, x.path))}{': ' if x.path else ''}{x.message}")
 
 
+def _new_revision(ws: Workspace, tl: dict) -> int:
+    """One more than any this project ever had, so nothing made from an undone cut passes for a new one."""
+    used = [r for x in log(ws) for r in [*x.get("changes", {}).get("timeline", {}).get("revision", []), x.get("revision")]
+            if isinstance(r, int)]
+    return max([tl.get("revision", 0), *used]) + 1
+
+
 def apply(ws: Workspace, ops: list[dict], by: str, label: str | None = None) -> dict | None:
     """Do the commands as one step. Returns the log entry, or None if nothing changed."""
     if not ops:
@@ -338,6 +576,9 @@ def apply(ws: Workspace, ops: list[dict], by: str, label: str | None = None) -> 
         changes = {k: d for k in e.docs if (d := diff(e.before[k], e.docs[k]))}
         if not changes:
             return None
+        if _heard_parts(e.before["timeline"]) != _heard_parts(e.timeline):
+            changes["timeline"]["revision"] = [_keep(e.timeline.get("revision")), _new_revision(ws, e.timeline)]
+            e.timeline["revision"] = changes["timeline"]["revision"][1]
         entry = _entry(ws, by, **({"label": label} if label else {}), ops=ops, changes=changes)
         _save(ws, e, entry, [])
     return entry
@@ -352,16 +593,28 @@ def _step(ws: Workspace, by: str, back: bool) -> dict:
             raise OpError(f"nothing to {word}")
         target, e = pile[-1], Edit(ws, by)
         try:
+            made_for = {m.get("block"): m.get("fitted", round(cutting.block_length(m), 3)) for m in e.timeline.get("music") or []}
+            left = target["changes"].get("timeline", {}).get("revision", [None, None])[1 if back else 0]
+            exact = left in (None, _keep(e.timeline.get("revision")))
             for k, changes in target["changes"].items():
                 e.docs[k] = patch(e.docs[k], changes, back)
                 if not e.docs[k] and k != "timeline":
                     e.docs[k] = None                                   # the step had made this file
+            if not exact:                                              # a step between was left out: this is a cut of its own
+                timemap.normalize(e.timeline)
+                e.timeline["revision"] = _new_revision(ws, e.before["timeline"])
         except OpError as ex:
             _write_log(ws, _entry(ws, by, drop=target["n"]))
             raise OpError(f"step {target['n']} cannot be {'undone' if back else 'redone'}: {ex}. "
                           f"It stays as it is; {word} again takes the step before it.") from None
+        entry = _entry(ws, by, **{word: target["n"]})
+        for m in e.timeline.get("music") or []:                        # the files stay as they are now
+            if m.get("block") in made_for:
+                cutting.mark_fitted(m, made_for[m["block"]])
+        if not exact:
+            entry["revision"] = e.timeline["revision"]
         gone = [c for x in entries if target["n"] in (x["n"], x.get("undo"), x.get("redo")) for c in x.get("gone", [])]
-        _save(ws, e, _entry(ws, by, **{word: target["n"]}), gone)
+        _save(ws, e, entry, gone)
     return target
 
 

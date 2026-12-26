@@ -53,6 +53,71 @@
       },
       "required": ["id", "text"],
       "additionalProperties": false
+    },
+    {
+      "title": "trim_clip",
+      "description": "Make a clip longer or shorter, up to the whole of its source. Give `in` / `out` (source seconds; `find` and `get_context` show them, with the words before and after), or `start_by` / `end_by` (seconds to add, minus to take away, at that end). Everything after it moves along.",
+      "properties": {
+        "op": {"const": "trim_clip"},
+        "clip": {"type": "string"},
+        "in": {"type": "number", "minimum": 0},
+        "out": {"type": "number", "minimum": 0},
+        "start_by": {"type": "number"},
+        "end_by": {"type": "number"},
+        "snap": {"type": "boolean", "description": "Default true: never cut inside a word."}
+      },
+      "required": ["clip"],
+      "minProperties": 3,
+      "additionalProperties": false
+    },
+    {
+      "title": "split_clip",
+      "description": "Cut a clip in two at a moment of the video (output seconds). The second half gets a new id.",
+      "properties": {
+        "op": {"const": "split_clip"},
+        "clip": {"type": "string"},
+        "at": {"type": "number", "minimum": 0},
+        "snap": {"type": "boolean", "description": "Default true: never cut inside a word."}
+      },
+      "required": ["clip", "at"],
+      "additionalProperties": false
+    },
+    {
+      "title": "cut_out",
+      "description": "Take a stretch out of the middle of a clip, such as one sentence: `in` / `out` in source seconds, as in the clip's `source_in` / `source_out`. What comes before and after it stays, as two clips.",
+      "properties": {
+        "op": {"const": "cut_out"},
+        "clip": {"type": "string"},
+        "in": {"type": "number", "minimum": 0},
+        "out": {"type": "number", "minimum": 0},
+        "snap": {"type": "boolean", "description": "Default true: never cut inside a word."}
+      },
+      "required": ["clip", "in", "out"],
+      "additionalProperties": false
+    },
+    {
+      "title": "delete_clips",
+      "description": "Take clips out; what follows closes the gap. B-roll laid over a deleted clip goes with it.",
+      "properties": {
+        "op": {"const": "delete_clips"},
+        "clips": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": true}
+      },
+      "required": ["clips"],
+      "additionalProperties": false
+    },
+    {
+      "title": "move_clip",
+      "description": "A main clip: play it right after the clip `after` ('' = first). A B-roll clip: show it from `at` (output seconds).",
+      "properties": {
+        "op": {"const": "move_clip"},
+        "clip": {"type": "string"},
+        "after": {"type": "string"},
+        "at": {"type": "number", "minimum": 0}
+      },
+      "required": ["clip"],
+      "minProperties": 3,
+      "maxProperties": 3,
+      "additionalProperties": false
     }
   ]
 }

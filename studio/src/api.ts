@@ -1,3 +1,5 @@
+import type { Stops } from "./cutting";
+
 /** What the server says about the cut (skills/media/video-studio/scripts/view.py). Seconds unless named otherwise. */
 export interface Span { f0: number; frames: number; clip: string | null; media: string | null; src_in: number; speed: number }
 export interface Sound {
@@ -22,7 +24,12 @@ export type Op =
   | { op: "set_mix"; music_up_db?: number; duck_db?: number; ambience_db?: number; voice?: Mix["voice"] }
   | { op: "set_clip_audio"; clip: string; gain_db?: number; role?: string }
   | { op: "set_music_gain"; block: string; gain_db: number }
-  | { op: "set_caption"; id: string; text: string };
+  | { op: "set_caption"; id: string; text: string }
+  | { op: "trim_clip"; clip: string; in?: number; out?: number; snap?: boolean }
+  | { op: "split_clip"; clip: string; at: number; snap?: boolean }
+  | { op: "cut_out"; clip: string; in: number; out: number; snap?: boolean }
+  | { op: "delete_clips"; clips: string[] }
+  | { op: "move_clip"; clip: string; after?: string; at?: number };
 export interface Step { n: number; by: "user" | "agent"; label?: string; ops: Op[] }
 export interface Picked { kind: "clip" | "music"; id: string }
 export interface View {
@@ -30,7 +37,7 @@ export interface View {
   lock: { picture: boolean; captions: boolean };
   scenes: Scene[]; clips: Clip[]; spans: Span[]; sounds: Sound[]; music: Music[]; duck: [number, number][];
   cues: Cue[]; cards: Card[]; mix: Mix; history: { undo: Step | null; redo: Step | null };
-  levels: Levels | null; warnings: string[];
+  levels: Levels | null; fitting: boolean; warnings: string[];
 }
 
 export class SignedOut extends Error {}
@@ -60,6 +67,19 @@ export function follow(onChange: () => void, onLink: (up: boolean) => void): () 
   es.onopen = () => onLink(true);
   es.onerror = () => onLink(false);
   return () => es.close();
+}
+
+const stopCache = new Map<string, Promise<Stops>>();
+
+/** Where clips of this media may be cut. Kept: transcripts do not change while cutting. */
+export function getStops(media: string): Promise<Stops> {
+  let p = stopCache.get(media);
+  if (!p) {
+    p = fetch(`/api/stops/${encodeURIComponent(media)}`).then((r) => { if (!r.ok) throw new Error(r.statusText); return r.json(); });
+    p.catch(() => stopCache.delete(media));
+    stopCache.set(media, p);
+  }
+  return p;
 }
 
 const peakCache = new Map<string, Promise<Uint8Array>>();

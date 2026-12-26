@@ -56,7 +56,8 @@ Keep each item's `id`: it is how the next rough cut stays recognisable to the us
   talking item of the current timeline (EBU R128 integrated loudness of its clips) and
   suggests `gain_db = min(16, round(−19 − I))` for items more than 4.5 LU under −19 LUFS;
   `--apply` writes it into the items that have no `gain_db` yet (`--target`, `--items
-  c011,c041`). Then build and render. Run it before the first rough cut whenever the
+  c011,c041`). Then build and render. (Once the cut was edited in the Studio or is locked,
+  `--apply` raises the clips on the timeline itself: nothing to build.) Run it before the first rough cut whenever the
   levels differ a lot — always with a voiceover (about −18 LUFS) next to selfie talk
   (−26…−38). "still low" means an item with a gain that is still too quiet: raise it by
   hand. The gain carries into audio-master's mix (its compression evens out what is

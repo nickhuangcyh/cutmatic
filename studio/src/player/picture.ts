@@ -77,13 +77,15 @@ function inTime(p: Promise<VideoSample | null>): Promise<VideoSample | null> {
   });
 }
 
+type Wish = number | { media: string; t: number };          // an output frame, or a moment of a source
+
 export class Picture {
   private files = new Map<string, Promise<Source>>();
   private readers = new Map<number, Reader>();
   private spans: Span[] = [];
   private fps = 30;
   private g: CanvasRenderingContext2D;
-  private still: { want: number | null; busy: boolean } = { want: null, busy: false };
+  private still: { want: Wish | null; busy: boolean } = { want: null, busy: false };
   shown = -1;                // output frame on the canvas
 
   constructor(readonly canvas: HTMLCanvasElement) {
@@ -159,7 +161,7 @@ export class Picture {
   }
 
   /** While stopped: show output frame `f`. Only the latest wish counts, so scrubbing never queues up. */
-  async show(f: number): Promise<void> {
+  async show(f: Wish): Promise<void> {
     this.still.want = f;
     if (this.still.busy) return;
     this.still.busy = true;
@@ -167,16 +169,18 @@ export class Picture {
       while (this.still.want !== null) {
         const want = this.still.want;
         this.still.want = null;
-        const s = this.spans[spanAt(this.spans, want)];
-        if (!s?.media) { this.paint(null); this.shown = want; continue; }
+        const s = typeof want === "number" ? this.spans[spanAt(this.spans, want)] : null;
+        const media = typeof want === "number" ? s?.media : want.media;
+        if (!media) { this.paint(null); if (typeof want === "number") this.shown = want; continue; }
         for (let tries = 0; tries < 2; tries++) {
           try {
-            const pic = await inTime(this.decode(s, want - s.f0));
-            if (pic) { this.paint(pic); pic.close(); this.shown = want; }
+            const pic = await inTime(typeof want === "number" ? this.decode(s!, want - s!.f0)
+              : this.open(media).then((x) => x.sink.getSample(Math.max(0, Math.min(want.t, x.end - 1e-3)))));
+            if (pic) { this.paint(pic); pic.close(); this.shown = typeof want === "number" ? want : -1; }
             break;
           } catch (e) {
-            console.warn(`picture ${s.clip}:`, e);
-            this.forget(s.media);                          // a decoder that hangs or fails: start afresh once
+            console.warn(`picture ${media}:`, e);
+            this.forget(media);                          // a decoder that hangs or fails: start afresh once
           }
         }
       }

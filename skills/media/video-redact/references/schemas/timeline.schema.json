@@ -290,6 +290,11 @@
           "clean": {
             "type": "boolean",
             "description": "False when the fit has an audible loop or seam."
+          },
+          "fitted": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Seconds the file was fitted to, while the block has another length since an edit in video-studio: run music-library place before mixing."
           }
         },
         "required": [

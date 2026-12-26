@@ -7,7 +7,7 @@ import json
 from datetime import UTC, datetime
 
 import view as V
-from editkit import mixing, ops
+from editkit import cues, cutting, mixing, ops
 from editkit.jsonio import read_json, write_json
 from editkit.paths import Workspace
 
@@ -35,6 +35,29 @@ def _clip(v: dict, c: dict) -> dict:
     return {k: x for k, x in out.items() if x not in (None, "")}
 
 
+NEARBY = 15.0        # s of source looked at on each side of a clip
+
+
+def around(ws: Workspace, c: dict) -> dict:
+    """What is said in the source just outside a clip, sentence by sentence, with the `in` / `out` that takes each one in."""
+    words = cues.load_words(ws, [c["media"]]).get(c["media"], [])
+    end = c["media_duration"] or c["out"]
+    near = [w for w in words if c["in"] - NEARBY < w["start"] < c["out"] + NEARBY]
+
+    def runs(ws_: list[dict]) -> list[list[dict]]:
+        out: list[list[dict]] = []
+        for w in ws_:
+            if out and w["start"] - out[-1][-1]["end"] < 0.35:
+                out[-1].append(w)
+            else:
+                out.append([w])
+        return out
+    text = lambda r: "".join(w["text"] for w in r).strip()  # noqa: E731
+    before = [{"said": text(r), "in": cutting.bounds(words, r[0], r[-1], end)[0]} for r in runs([w for w in near if w["end"] <= c["in"] + 0.05])]
+    after = [{"said": text(r), "out": cutting.bounds(words, r[0], r[-1], end)[1]} for r in runs([w for w in near if w["start"] >= c["out"] - 0.05])]
+    return {"source_length": round(end, 2), **({"source_before": before} if before else {}), **({"source_after": after} if after else {})}
+
+
 def _cue(c: dict) -> dict:
     return {"id": c["id"], "from": clock(c["start"]), "to": clock(c["end"]), "text": c["text"]}
 
@@ -48,11 +71,11 @@ def _during(items: list[dict], t: float, start: str, end) -> list[dict]:
     return [x for x in items if x[start] <= t < end(x)]
 
 
-def at(v: dict, t: float) -> dict:
+def at(ws: Workspace, v: dict, t: float) -> dict:
     """Everything on the timeline at output second `t`."""
     clip_end = lambda c: c["at"] + c["duration"]  # noqa: E731
     return {"time": clock(t), "scene": next((f"{s['id']} {s['title']}" for s in v["scenes"] if s["start"] <= t < s["end"]), None),
-            "clips": [_clip(v, c) for c in _during(v["clips"], t, "at", clip_end)],
+            "clips": [{**_clip(v, c), **around(ws, c)} for c in _during(v["clips"], t, "at", clip_end)],
             "captions": [_cue(c) for c in _during(v["cues"], t, "start", lambda c: c["end"])],
             "cards": [{"id": c["id"], "title": c["title"], "subtitle": c["subtitle"]} for c in _during(v["cards"], t, "at", clip_end)],
             "music": [_music(m) for m in _during(v["music"], t, "at", lambda m: m["at"] + m["length"])]}
@@ -67,9 +90,9 @@ def get(ws: Workspace) -> dict:
            "last_steps": [ops.summary(e) for e in done[-5:]], "can_undo": bool(done), "can_redo": bool(undone)}
     if here:
         picked = here.get("picked") or {}
-        out["user"] = {"seen_at": here["at"], "playhead": at(v, here["frame"] / v["fps"])}
+        out["user"] = {"seen_at": here["at"], "playhead": at(ws, v, here["frame"] / v["fps"])}
         if picked.get("kind") == "clip":
-            out["user"]["selected"] = next((_clip(v, c) for c in v["clips"] if c["id"] == picked["id"]), None)
+            out["user"]["selected"] = next(({**_clip(v, c), **around(ws, c)} for c in v["clips"] if c["id"] == picked["id"]), None)
         elif picked.get("kind") == "music":
             out["user"]["selected"] = next((_music(m) for m in v["music"] if m["block"] == picked["id"]), None)
     return out
@@ -93,14 +116,14 @@ def find(ws: Workspace, text: str, limit: int = 20) -> dict:
     """Places by time ('2:14'), by id (c012, k0034, S03, M2) or by words said, shown, captioned or on a card."""
     v = V.build(ws)
     if (t := seconds(text)) is not None:
-        return at(v, t)
+        return at(ws, v, t)
     q = "".join(text.lower().split())
     has = lambda *xs: any(q in "".join(str(x or "").lower().split()) for x in xs)  # noqa: E731
     if not q:
         return {}
     got = {"scenes": [{"id": s["id"], "title": s["title"], "from": clock(s["start"]), "to": clock(s["end"])}
                       for s in v["scenes"] if has(s["title"]) or q == s["id"].lower()],
-           "clips": [_clip(v, c) for c in v["clips"] if q == c["id"].lower() or has(c["text"], c["summary"], c["reason"], c["label"])],
+           "clips": [{**_clip(v, c), **(around(ws, c) if q == c["id"].lower() else {})} for c in v["clips"] if q == c["id"].lower() or has(c["text"], c["summary"], c["reason"], c["label"])],
            "captions": [_cue(c) for c in v["cues"] if q == c["id"] or has(c["text"])],
            "cards": [{"id": c["id"], "title": c["title"], "subtitle": c["subtitle"], "from": clock(c["at"])}
                      for c in v["cards"] if q == c["id"].lower() or has(c["title"], c["subtitle"])],

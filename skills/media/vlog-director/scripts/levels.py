@@ -14,7 +14,9 @@ of each speech item's main-track clips in the current timeline, read from the cl
 source file at the clip's in/out. Items more than 4.5 LU under the target get a suggested
 `gain_db` = min(16, round(target − I)), so a quiet selfie can be judged next to a close
 voiceover (−18 LUFS against −26…−38 is common). `--apply` writes it into the cut.json
-items that have no `gain_db` yet; then run build.py. Only raises, never lowers.
+items that have no `gain_db` yet; then run build.py. Once the cut was edited in the
+Studio or its picture is locked, it changes the timeline instead, as one step the user can
+undo, and nothing has to be built again. Only raises, never lowers.
 
 `--from`/`--to` only narrow what is shown; the levels are always judged on the whole clip.
 
@@ -37,7 +39,7 @@ How it decides (a heuristic, not speaker recognition):
    loud frame. Use them as a picture item's `in`/`out`; if none is long enough, drop
    the clip.
 
-Only reads the clip; writes nothing (except `speech --apply`, which writes cut.json).
+Only reads the clip; writes nothing (except `speech --apply`).
 """
 
 from __future__ import annotations
@@ -52,7 +54,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE / "_shared")]
-from editkit import ffmpeg  # noqa: E402
+from editkit import ffmpeg, ops  # noqa: E402
 from editkit.jsonio import read_json  # noqa: E402
 from editkit.paths import Workspace, short_id  # noqa: E402
 
@@ -231,6 +233,8 @@ def measure(tl: dict, cut: dict, source: Callable[[str], Path | None],
                 total, acc = total + d, acc + d * v
         lufs = round(acc / total, 1) if total else None
         has = items[iid].get("gain_db")
+        if on_timeline(tl):
+            has = next((g for c in cs if (g := (c.get("audio") or {}).get("gain_db"))), None)
         heard = None if lufs is None else lufs + float(has or 0)
         rows.append({"id": iid, "why": items[iid].get("why", ""), "seconds": round(sum(c["out"] - c["in"] for c in cs), 1),
                      "lufs": lufs, "gain_db": has, "suggest": suggest_gain(lufs, target, slack, max_gain),
@@ -252,6 +256,17 @@ def apply_gains(cut_path: Path, gains: dict[str, int]) -> list[str]:
     if done:
         cut_path.write_text(json.dumps(cut, ensure_ascii=False, indent=indent) + "\n", encoding="utf-8")
     return done
+
+
+def on_timeline(tl: dict) -> bool:
+    """Is the timeline, not cut.json, what the video is made from now?"""
+    return bool(tl.get("edited") or (tl.get("lock") or {}).get("picture"))
+
+
+def clip_gains(tl: dict, gains: dict[str, int]) -> list[dict]:
+    """The commands that give each talking item's clips its gain."""
+    return [{"op": "set_clip_audio", "clip": c["id"], "gain_db": gains[c["id"].split("-")[0]]} for c in tl["clips"]
+            if c.get("track", "main") == "main" and c["id"].split("-")[0] in gains and not (c.get("audio") or {}).get("gain_db")]
 
 
 def speech_main(argv: list[str]) -> int:
@@ -299,12 +314,16 @@ def speech_main(argv: list[str]) -> int:
     todo = {r["id"]: r["suggest"] for r in rows if r["suggest"] and r["gain_db"] is None}
     if not a.apply:
         if todo:
-            print(f"\n{len(todo)} quiet items. --apply writes their gain_db into cut.json; then build.py and render.")
+            print(f"\n{len(todo)} quiet items. --apply " + ("raises them on the timeline." if on_timeline(tl) else
+                  "writes their gain_db into cut.json; then build.py and render."))
         return 0
-    if (tl.get("lock") or {}).get("picture"):
-        print("The picture is locked: cut.json is not changed. audio-master evens the voice in the mix; "
-              "to change gain_db here, release the lock first (the user agrees).")
-        return 1
+    if on_timeline(tl):
+        steps = clip_gains(tl, todo)
+        if steps:
+            ops.apply(ws, steps, by="agent", label="raise the quiet talking")
+        print(f"\nraised {len(steps)} clips on the timeline: {', '.join(s['clip'] for s in steps) or '—'}"
+              + (" (one step in the Studio: undo takes it back)" if steps else ""))
+        return 0
     done = apply_gains(cut_path, todo)
     print(f"\nwrote gain_db to {len(done)} items: {', '.join(done) or '—'}" + ("; now run build.py" if done else ""))
     return 0

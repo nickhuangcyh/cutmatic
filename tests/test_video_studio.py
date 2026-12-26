@@ -200,3 +200,55 @@ def test_open_and_stop(tmp_path):
         assert again.returncode == 0 and again.stdout != r.stdout
     finally:
         assert "stopped" in run("stop").stdout
+
+
+def test_stops_are_between_words_and_only_by_id(client):
+    got = client.get("/api/stops/A", headers=AUTH).json()
+    assert got["words"] == [[1.5, 2.0]] and got["in"] == [0.0, 1.4] and got["out"] == [2.18, 6.0]
+    assert client.get("/api/stops/nope", headers=AUTH).status_code == 404
+
+
+def test_the_agent_sees_what_is_said_just_outside_a_clip(tmp_path):
+    import context
+
+    ws = project(tmp_path)
+    words = [{"id": f"A:w{i}", "start": s, "end": s + 0.3, "text": x} for i, (s, x) in enumerate([(0.2, "先"), (1.5, "走"), (4.4, "再"), (4.7, "見"), (5.5, "好")])]
+    (ws.analysis("A") / "transcript.json").write_text(json.dumps({"segments": [{"id": "A:s0", "words": words}]}), encoding="utf-8")
+    c = context.find(ws, "c001")["clips"][0]
+    assert c["source_length"] == 6 and [x["said"] for x in c["source_after"]] == ["再見", "好"] and c["source_before"][0]["said"] == "先"
+    assert c["source_after"][0]["out"] == pytest.approx(5.18)
+    assert "source_after" not in context.find(ws, "走")["clips"][0]
+
+
+def test_music_is_fitted_again_once_after_the_cut_changed(tmp_path, monkeypatch):
+    import asyncio
+
+    import refit
+
+    ws = project(tmp_path, music=[{"block": "M1", "track": "A.wav", "at": 0, "in": 0, "out": 5.5, "fitted": 6.0}],
+                 lock={"picture": True, "captions": True})
+    monkeypatch.setattr(refit, "QUIET", 0.01)
+    monkeypatch.setattr(refit.shutil, "which", lambda _x: "uv")
+    assert refit.loose(ws) is None                                       # no plan, no library: nothing to run
+    ws.music_plan.parent.mkdir(parents=True, exist_ok=True)
+    ws.music_plan.write_text("{}")
+    ws.project.write_text('{"music": {"library": "/x"}}')
+    assert refit.loose(ws) is not None
+    ran = []
+
+    async def fails(_ws):
+        ran.append(1)
+        return "no such library"
+    monkeypatch.setattr(refit, "fit", fails)
+
+    async def go():
+        studio = S.Studio(ws)
+        task = asyncio.create_task(studio.refit_on_change())
+        await asyncio.sleep(0.3)
+        for _ in range(3):
+            await studio.bump()
+            await asyncio.sleep(0.05)
+        task.cancel()
+        return studio.view()
+    v = asyncio.run(go())
+    assert ran == [1] and v["warnings"][-1] == "music: no such library" and v["fitting"] is False
