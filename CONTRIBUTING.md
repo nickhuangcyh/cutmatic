@@ -8,10 +8,11 @@ Thanks for helping. Bug reports, fixes and new skills are all welcome. If you ma
 cutmatic/
 ├── .claude-plugin/         marketplace.json: one plugin per category (the groups in npx skills)
 ├── skills/                 ← npx skills scans here: skills/<category>/<skill>/SKILL.md
-│   └── media/              23 video-editing skills
+│   └── media/              24 video-editing skills
 ├── shared/
 │   ├── py/editkit/         shared Python (paths, timeline maths, ffmpeg, locks…)
 │   └── schemas/            JSON schemas for every file in the .edit/ workspace
+├── studio/                 the page of video-studio (TypeScript); `npm run build` writes it into the skill
 ├── tools/                  sync_shared.py · validate_skills.py
 └── tests/                  pytest suite with synthetic footage fixtures
 ```

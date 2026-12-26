@@ -1,0 +1,359 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nickhuangcyh/cutmatic/schemas/shorts.schema.json",
+  "title": "shorts",
+  "description": "Vertical promo Shorts / Reels cut from a finished vlog, their metadata and where they went (`.edit/shorts/shorts.json`). Written by video-shorts; youtube-publish reads `defaults`, each short's `meta`, `youtube_id` and `publish_at` and writes back `sent`.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "source": {
+      "type": "string",
+      "description": "The render the Shorts are cut from, relative to the footage root (usually .edit/render/final.mp4)."
+    },
+    "revision": {
+      "type": "integer",
+      "description": "timeline.json revision of that render; a newer revision makes the Shorts stale."
+    },
+    "full_video": {
+      "type": "object",
+      "properties": {
+        "youtube_id": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "description": "The long video every Short points to (YouTube's related-video link, set by hand in Studio)."
+    },
+    "defaults": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "YouTube category id, e.g. 19 Travel & Events."
+        },
+        "language": {
+          "type": "string",
+          "description": "Language of the title and the speech, e.g. zh-TW."
+        },
+        "playlist": {
+          "type": "string"
+        },
+        "privacy": {
+          "enum": [
+            "private",
+            "unlisted",
+            "public"
+          ]
+        }
+      }
+    },
+    "shorts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^S\\d+$"
+          },
+          "hook": {
+            "type": "string",
+            "description": "The one promise of this Short, in a sentence: why someone keeps watching and then opens the full video."
+          },
+          "title_lines": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "string"
+            },
+            "description": "The title burned in at the top, one or two lines; {word} marks the accent word."
+          },
+          "end": {
+            "type": "string",
+            "description": "End call to action burned in over the last seconds, e.g. 完整版 ↓."
+          },
+          "segs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "a": {
+                  "type": "number",
+                  "description": "Start, seconds in the source render."
+                },
+                "b": {
+                  "type": "number",
+                  "description": "End, seconds in the source render."
+                },
+                "box": {
+                  "enum": [
+                    "4:3",
+                    "16:9",
+                    "1:1",
+                    "full"
+                  ],
+                  "description": "Picture box: 4:3 for people, 16:9 for wide views and action, full = full-bleed 9:16 crop (only for a subject that fills the frame). Default 4:3."
+                },
+                "cx": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    ]
+                  },
+                  "description": "Horizontal crop centre keyframes [film seconds, 0–1]; linear between them, held before the first and after the last (film seconds also when vsrc gives the picture). Default 0.5."
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Short label shown when this segment starts (第 2 天, 隔天早上…)."
+                },
+                "caps": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "minItems": 3
+                  },
+                  "description": "Caption overrides [start, end, text] in film seconds, shown instead of the film's captions during this segment; an empty list shows none."
+                },
+                "vsrc": {
+                  "type": "string",
+                  "description": "Take the picture from this raw clip instead (a media id of .edit/media/index.json or a path from the footage root); the sound stays from the source render."
+                },
+                "vin": {
+                  "type": "number",
+                  "description": "Seconds into vsrc where the picture starts."
+                },
+                "why": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "file": {
+            "type": "string",
+            "description": "Rendered vertical video, relative to .edit/shorts/."
+          },
+          "variants": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "end": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "string"
+                },
+                "duration": {
+                  "type": "number"
+                },
+                "rendered": {
+                  "type": "object",
+                  "description": "What video-shorts rendered (to skip unchanged renders and report the real length and loudness).",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "frames": {
+                      "type": "integer"
+                    },
+                    "lufs": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "true_peak": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "width": {
+                      "type": "integer"
+                    },
+                    "height": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Other renders of the same cut, e.g. ig: the end text points to the link in the profile instead of YouTube's related video."
+          },
+          "cover": {
+            "type": "object",
+            "properties": {
+              "t": {
+                "type": "number",
+                "description": "Seconds into the Short."
+              },
+              "file": {
+                "type": "string",
+                "description": "Relative to .edit/shorts/, 1080×1920 JPEG. YouTube's API can't set a Short's cover: the user picks the frame in the app."
+              }
+            }
+          },
+          "duration": {
+            "type": "number",
+            "description": "Seconds, measured on the rendered file."
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "description": {
+                "type": "string"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "localizations": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title"
+                  ]
+                },
+                "description": "Other-language title and description, keyed by BCP-47 code (en, ja, ko, zh-Hans…)."
+              }
+            },
+            "required": [
+              "title"
+            ]
+          },
+          "pinned_comment": {
+            "type": "string"
+          },
+          "youtube_id": {
+            "type": "string",
+            "description": "Set when the user has uploaded the Short and given its link."
+          },
+          "publish_at": {
+            "type": "string",
+            "description": "ISO 8601 date-time with zone; the Short stays private until then."
+          },
+          "sent": {
+            "type": "object",
+            "description": "What youtube-publish last sent for this Short (digests and times)."
+          },
+          "rendered": {
+            "type": "object",
+            "description": "What video-shorts rendered (to skip unchanged renders and report the real length and loudness).",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "revision": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "frames": {
+                "type": "integer"
+              },
+              "lufs": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "true_peak": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              }
+            }
+          },
+          "planned_duration": {
+            "type": "number",
+            "description": "The length promised to the user when the plan was approved; render reports how far the real one is off."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "style": {
+      "type": "object",
+      "description": "How the burned-in text looks (video-shorts).",
+      "properties": {
+        "font": {
+          "type": "string",
+          "description": "Font file or name (default: a heavy CJK font such as Source Han Sans TC Heavy / Noto Sans TC Black)."
+        },
+        "accent": {
+          "type": "string",
+          "description": "Accent-word and end-text colour, #RRGGBB (default #FFC800)."
+        }
+      }
+    }
+  },
+  "required": [
+    "version",
+    "shorts"
+  ]
+}

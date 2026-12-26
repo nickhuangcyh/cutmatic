@@ -1,0 +1,66 @@
+/** What the server says about the cut (skills/media/video-studio/scripts/view.py). Seconds unless named otherwise. */
+export interface Span { f0: number; frames: number; clip: string | null; media: string | null; src_in: number; speed: number }
+export interface Sound {
+  sound: string; at: number; offset: number; length: number; gain_db: number;
+  clip: string; role: "voice" | "ambience"; clip_gain_db: number; fade_in: number; fade_out: number;
+}
+export interface Music {
+  sound: string; at: number; offset: number; length: number; gain_db: number;
+  block: string; ducked: boolean; title: string;
+}
+export interface Clip {
+  id: string; scene?: string; track: "main" | "overlay"; media: string; label: string; at: number; duration: number;
+  in: number; out: number; speed: number; role: string; media_duration: number | null; text: string; summary: string; reason: string;
+}
+export interface Cue { id: string; start: number; end: number; text: string; low?: boolean; scene?: string }
+export interface Card { id: string; at: number; duration: number; title: string; subtitle: string; live: boolean }
+export interface Scene { id: string; title: string; start: number; end: number }
+export interface Levels { voice_db: number; ambience_db: number; music_db: Record<string, number>; master_db: number }
+export interface View {
+  seq: number; name: string; revision: number; fps: number; width: number; height: number; duration: number; frames: number;
+  lock: { picture: boolean; captions: boolean };
+  scenes: Scene[]; clips: Clip[]; spans: Span[]; sounds: Sound[]; music: Music[]; duck: [number, number][];
+  cues: Cue[]; cards: Card[]; mix: { duck: number; music_up: number; ambience: number; voice: string };
+  levels: Levels | null; warnings: string[];
+}
+
+export class SignedOut extends Error {}
+
+export async function getView(): Promise<View> {
+  const r = await fetch("/api/view");
+  if (r.status === 401) throw new SignedOut();
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? r.statusText);
+  return r.json();
+}
+
+/** Calls `onChange` when anything in the project changes, `onLink` when the server comes and goes. */
+export function follow(onChange: () => void, onLink: (up: boolean) => void): () => void {
+  const es = new EventSource("/api/events");
+  es.onmessage = onChange;
+  es.onopen = () => onLink(true);
+  es.onerror = () => onLink(false);
+  return () => es.close();
+}
+
+const peakCache = new Map<string, Promise<Uint8Array>>();
+let batch: { ids: string[]; done: Promise<Record<string, string>> } | null = null;
+
+/** The waveform of a sound: one byte per 1/50 s. Requests made together travel together. */
+export function peaks(id: string): Promise<Uint8Array> {
+  let p = peakCache.get(id);
+  if (!p) {
+    if (!batch || batch.ids.length >= 40) {
+      const b = { ids: [] as string[], done: Promise.resolve({}) as Promise<Record<string, string>> };
+      b.done = new Promise((ok, fail) => setTimeout(() => {
+        if (batch === b) batch = null;
+        fetch(`/api/peaks?${b.ids.map((s) => `s=${encodeURIComponent(s)}`).join("&")}`).then((r) => r.json()).then(ok, fail);
+      }, 30));
+      batch = b;
+    }
+    batch.ids.push(id);
+    p = batch.done.then((all) => Uint8Array.from(atob(all[id] ?? ""), (c) => c.charCodeAt(0)));
+    p.catch(() => peakCache.delete(id));
+    peakCache.set(id, p);
+  }
+  return p;
+}
