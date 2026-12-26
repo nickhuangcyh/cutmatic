@@ -39,3 +39,15 @@ def register(ws: Workspace, generator: str, entries: list[dict]) -> None:
 
 def load_footage_ids(ws: Workspace) -> list[str]:
     return [m["id"] for m in read_json(ws.media_index)["media"]] if ws.media_index.exists() else []
+
+
+def picture_entry(ws: Workspace, entry: dict) -> dict:
+    """The media entry whose files hold the picture to show. `redacted`: {"path", "proxy"} is a copy
+    with faces / plates pixelated (same length and frame rate): it replaces the original's picture
+    everywhere, while the sound still comes from the original."""
+    e = dict(entry)
+    red = e.get("redacted") or {}
+    if red.get("path") and (ws.root / red["path"]).exists():
+        e["path"] = red["path"]
+        e["proxy"] = red.get("proxy") if red.get("proxy") and (ws.root / red["proxy"]).exists() else None
+    return e

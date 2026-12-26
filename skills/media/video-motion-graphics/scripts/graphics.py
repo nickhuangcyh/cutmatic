@@ -39,7 +39,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
 import cards as C  # noqa: E402
-from editkit import assets, avoid, ffmpeg, lock, overlays, probe, timemap  # noqa: E402
+from editkit import assets, avoid, cardhtml, ffmpeg, lock, overlays, probe, timemap  # noqa: E402
+from editkit.cardhtml import card_font  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace  # noqa: E402
 
@@ -49,11 +50,6 @@ HF_VERSION = "0.10.15"       # HyperFrames CLI, pinned so a card renders the sam
 GRAPHICS_VERSION = 1         # part of a card's cache key; bump when the rendering changes
 QUIET = {"HYPERFRAMES_NO_TELEMETRY": "1", "DO_NOT_TRACK": "1", "HYPERFRAMES_NO_UPDATE_CHECK": "1",
          "HYPERFRAMES_NO_AUTO_INSTALL": "1", "HYPERFRAMES_NO_OPTIONAL_INSTALL": "1"}
-FALLBACK_FAMILIES = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif'
-FONT_DIRS = ["~/Library/Fonts", "/Library/Fonts", "~/.local/share/fonts", "~/.fonts", "/usr/share/fonts",
-             "/usr/local/share/fonts", "C:/Windows/Fonts", "~/AppData/Local/Microsoft/Windows/Fonts"]
-WEIGHTS = [("thin", 100), ("extralight", 200), ("light", 300), ("regular", 400), ("medium", 500),
-           ("semibold", 600), ("extrabold", 800), ("bold", 700), ("black", 900)]
 
 
 # ------------------------------------------------------------------ helpers
@@ -64,30 +60,6 @@ def fps_arg(fps: float) -> str:
         if abs(fps - base * 1000 / 1001) < 0.01:
             return f"{base * 1000}/1001"
     return f"{fps:g}"
-
-
-def card_font() -> list[tuple[Path, str]]:
-    """Noto Sans TC files to embed: [(path, css weight)]. A variable font covers every weight;
-    otherwise the Medium and Bold cuts. Empty: no file found, the system font is used."""
-    env = os.environ.get("EDITKIT_CARD_FONT")
-    if env and Path(env).is_file():
-        return [(Path(env), "100 900")]
-    found = []
-    for d in FONT_DIRS:
-        root = Path(d).expanduser()
-        if root.is_dir():
-            found += [p for p in root.rglob("NotoSansTC*") if p.suffix.lower() in (".ttf", ".otf")]
-    var = [p for p in found if "wght" in p.name or "variable" in p.name.lower() or "-vf" in p.name.lower()]
-    if var:
-        return [(sorted(var)[0], "100 900")]
-    by_weight = {}
-    for p in found:
-        low = p.stem.lower().replace("-", "").replace("_", "")
-        w = next((v for k, v in WEIGHTS if low.endswith(k)), None)
-        if w:
-            by_weight.setdefault(w, p)
-    pick = [(by_weight[w], str(w)) for w in (500, 700) if w in by_weight]
-    return pick or ([(by_weight[400], "400")] if 400 in by_weight else [])
 
 
 def npx() -> str | None:
@@ -109,24 +81,15 @@ def compose(tmpl: dict, card: dict, w: int, h: int, font: list, work: Path,
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
-    faces, family = [], FALLBACK_FAMILIES
+    names = []
     for i, (p, wt) in enumerate(font):
         name = f"font{i}{p.suffix.lower()}"
         try:
             (work / name).symlink_to(p)
         except OSError:
             shutil.copy2(p, work / name)
-        faces.append(f'@font-face {{ font-family: "CardFont"; src: url("{name}"); font-weight: {wt}; }}')
-    if faces:
-        family = '"CardFont", ' + FALLBACK_FAMILIES
-    fade = float(tmpl.get("fade_out", 0.5))
-    subs = {"__FONT_FACE__": "\n  ".join(faces), "__FONT_FAMILY__": family, "__W__": str(w), "__H__": str(h),
-            "__STAGE_H__": f"{1920 * h / w:.2f}", "__SCALE__": f"{w / 1920:.6f}",
-            "__DURATION__": f"{card['duration']:g}", "__FADE__": f"{fade:g}",
-            "__OUT_AT__": f"{max(0.0, card['duration'] - fade):g}", **(extra or {})}
-    html = (tmpl["dir"] / "index.html").read_text(encoding="utf-8")
-    for k, v in subs.items():
-        html = html.replace(k, v)
+        names.append((name, wt))
+    html = cardhtml.fill(tmpl, card["duration"], w, h, names, extra)
     (work / "index.html").write_text(html, encoding="utf-8")
     if variables is None:
         variables = {"title": card["title"], "subtitle": card["text_subtitle"]}

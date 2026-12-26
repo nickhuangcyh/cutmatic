@@ -62,16 +62,6 @@ def output_size(settings: dict, mode: str) -> tuple[int, int]:
     return even(w), even(h)
 
 
-def frame_spans(spans: list[dict], fps: float) -> list[dict]:
-    """Snap span edges to frames so segment lengths add up exactly to the total."""
-    out = []
-    for s in spans:
-        fa, fb = round(s["start"] * fps), round(s["end"] * fps)
-        if fb > fa:
-            out.append({**s, "f0": fa, "frames": fb - fa})
-    return out
-
-
 def intentional_black(timeline: dict, spans: list[dict]) -> list[list[float]]:
     rng = [[s["start"], s["end"]] for s in spans if s["clip"] is None]
     for c in timeline["clips"]:
@@ -332,14 +322,7 @@ def main() -> int:
     graded_later = set()
 
     def source_for(mid: str) -> str:
-        e = dict(index[mid])
-        # media index `redacted`: {"path", "proxy"} — a copy with faces / plates pixelated
-        # (same length and frame rate). Its picture replaces the original's everywhere;
-        # the sound still comes from the original.
-        red = e.get("redacted") or {}
-        if red.get("path") and (ws.root / red["path"]).exists():
-            e["path"] = red["path"]
-            e["proxy"] = red.get("proxy") if red.get("proxy") and (ws.root / red["proxy"]).exists() else None
+        e = assets.picture_entry(ws, index[mid])
         if m != "roughcut":
             # original footage, unless it needs a colour transform the proxy already has
             # (HLG / log): that is video-color's job, until then the proxy stands in
@@ -360,7 +343,7 @@ def main() -> int:
 
     cache = ws.edit / "cache" / "render" / m
     cache.mkdir(parents=True, exist_ok=True)
-    spans = frame_spans(timemap.picture_spans(tl), fps)
+    spans = timemap.frame_spans(timemap.picture_spans(tl), fps)
     for s in spans:
         s["f0_time"] = s["f0"] / fps
 

@@ -39,29 +39,27 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
-import duck  # noqa: E402
 import numpy as np  # noqa: E402
 from editkit import assets, channel, ffmpeg, lock, timemap  # noqa: E402
+from editkit import ducking as duck  # noqa: E402
 from editkit.audio import SR, audio_key, lanes_mix, loudness, render_window, role_of, sound_fades  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
+from editkit.mixing import (  # noqa: E402
+    AMBIENCE_CHAIN,
+    DEFAULTS,
+    SETTING,
+    TARGET,
+    TRUE_PEAK,
+    VOICE_CHAIN,
+    VOICE_REF,
+    describe_settings,
+    loud_part,
+    resolve_settings,
+)
 from editkit.paths import Workspace  # noqa: E402
 
-VOICE_REF = -16.0         # LUFS the voice stem is set to before mastering (the mix is shifted later)
-TARGET = -14.0            # LUFS, YouTube's playback reference
-TRUE_PEAK = -3.0          # dBTP in the master: AAC encoding adds 0.5–1.5 dB (1.5 measured on a voiceover in a 23-min vlog), video-qc allows −1.0
-VOICE_CHAIN = {
-    # rumble and handling noise out, a light noise reduction that tracks the wind, gentle
-    # levelling: natural, never the "underwater" sound of heavy denoising
-    "light": "highpass=f=80,afftdn=nr=10:nf=-45:tn=1,acompressor=threshold=-22dB:ratio=2.5:attack=8:release=150",
-    "strong": "highpass=f=100,afftdn=nr=20:nf=-40:tn=1,acompressor=threshold=-24dB:ratio=3:attack=6:release=120",
-    "none": "",
-}
-AMBIENCE_CHAIN = "highpass=f=60"
 BLOCK = SR * 10
 VOICED = 10 ** (-40 / 20)  # 10 ms RMS above −40 dBFS (voice set to −16 LUFS) counts as the voice sounding
-DEFAULTS = {"duck": 18.0, "music_up": 4.0, "ambience": 12.0, "voice": "light"}
-SETTING = {"duck": "duck_db", "music_up": "music_up_db", "ambience": "ambience_db", "voice": "voice"}
-CHOSEN = ("flag", "video")  # sources that mean the user asked for it on this video
 
 
 def ff(*args: str, what: str) -> subprocess.CompletedProcess:
@@ -124,19 +122,6 @@ def process(src: Path | None, chain: str, out: Path) -> Path | None:
     ff("-i", str(src), "-af", chain, "-c:a", "pcm_s16le", "-ar", str(SR), "-ac", "2", str(out), what=f"processing {out.stem}")
     src.unlink(missing_ok=True)
     return out
-
-
-_S = re.compile(r"\bS:\s*(-?[\d.]+)")
-
-
-def loud_part(path: Path) -> float | None:
-    """A music block's level where it is loud: the 90th percentile of its 3-second loudness.
-    The integrated loudness would let a quiet intro or a long fading ending push the loud
-    bars up over the voice."""
-    r = ff("-nostats", "-i", str(path), "-af", "ebur128", "-f", "null", "-", what=f"measuring {path.name}")
-    st = [float(x) for x in _S.findall(r.stderr)]
-    st = [x for x in st[30:] if x > -70]                 # the first 3 s are still filling the window
-    return float(np.percentile(st, 90)) if st else loudness(path)["integrated_lufs"]
 
 
 def music_blocks(ws: Workspace, tl: dict) -> list[dict]:
@@ -234,41 +219,6 @@ def master(raw: Path, out: Path) -> None:
     tmp = out.with_name(out.stem + ".part.wav")
     ff(*inp, "-af", af, "-c:a", "pcm_s24le", "-ar", str(SR), str(tmp), what="mastering")
     os.replace(tmp, out)
-
-
-# ------------------------------------------------------------------ settings
-
-def resolve_settings(flags: dict, prev: dict, chan: dict) -> tuple[dict, dict]:
-    """Each level from: the command-line flag → this video's earlier mix → the channel's
-    `edit.mix` → the built-in default. Returns (values, where each came from) keyed like
-    DEFAULTS. An earlier mix only counts where the user chose the value for this video
-    (an old mix.json without sources: where it differs from the default)."""
-    src = prev.get("source") or {}
-    values, sources = {}, {}
-    for k, default in DEFAULTS.items():
-        name = SETTING[k]
-        earlier = name in prev and (src.get(name) in CHOSEN if src else prev[name] != default)
-        if flags.get(k) is not None:
-            values[k], sources[k] = flags[k], "flag"
-        elif earlier:
-            values[k], sources[k] = prev[name], "video"
-        elif chan.get(name) is not None:
-            values[k], sources[k] = chan[name], "channel"
-        else:
-            values[k], sources[k] = default, "default"
-        if not isinstance(default, str):
-            values[k] = float(values[k])
-    return values, sources
-
-
-FROM = {"flag": "flag", "video": "kept from the earlier mix", "channel": "channel", "default": "default"}
-
-
-def describe_settings(values: dict, sources: dict) -> str:
-    """One line: every level and where it came from."""
-    def show(v):
-        return v if isinstance(v, str) else f"{v:g}"
-    return "mix settings: " + ", ".join(f"{k.replace('_', '-')} {show(values[k])} ({FROM[sources[k]]})" for k in DEFAULTS)
 
 
 # ------------------------------------------------------------------ main

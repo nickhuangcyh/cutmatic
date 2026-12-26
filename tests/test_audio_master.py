@@ -12,7 +12,7 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "skills" / "media" / "audio-master" / "scripts"
 sys.path[:0] = [str(SCRIPTS), str(SCRIPTS / "_shared")]
-duck = pytest.importorskip("duck")
+from editkit import ducking as duck  # noqa: E402
 from editkit import ffmpeg, timemap  # noqa: E402
 
 needs_ffmpeg = pytest.mark.skipif(ffmpeg.find("ffmpeg") is None, reason="ffmpeg not installed")

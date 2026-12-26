@@ -197,3 +197,13 @@ def picture_spans(timeline: dict) -> list[dict]:
             spans.append({"start": a, "end": b, "clip": c["id"], "media": c["media"],
                           "src_in": round(c["in"] + (a - c["at"]) * sp, 6), "speed": sp})
     return spans
+
+
+def frame_spans(spans: list[dict], fps: float) -> list[dict]:
+    """Snap span edges to frames so segment lengths add up exactly to the total."""
+    out = []
+    for s in spans:
+        fa, fb = round(s["start"] * fps), round(s["end"] * fps)
+        if fb > fa:
+            out.append({**s, "f0": fa, "frames": fb - fa})
+    return out
