@@ -70,14 +70,15 @@ def running(ws: Workspace) -> dict | None:
         return None
 
 
-def free_port() -> int:
+def free_port() -> socket.socket:
+    """A socket on the first free port. It stays bound, so two Studios opened at once never get the same one."""
     for port in [*range(FIRST_PORT, FIRST_PORT + 50), 0]:
-        with socket.socket() as s:
-            try:
-                s.bind(("127.0.0.1", port))
-                return s.getsockname()[1]
-            except OSError:
-                continue
+        s = socket.socket()
+        try:
+            s.bind(("127.0.0.1", port))
+            return s
+        except OSError:
+            s.close()
     raise SystemExit("no free port")
 
 
@@ -85,7 +86,8 @@ def serve(ws: Workspace) -> int:
     import uvicorn
     from server import make_app
 
-    port, key = free_port(), secrets.token_urlsafe(24)
+    sock, key = free_port(), secrets.token_urlsafe(24)
+    port = sock.getsockname()[1]
     path = state_file(ws)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.unlink(missing_ok=True)
@@ -93,8 +95,8 @@ def serve(ws: Workspace) -> int:
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump({"port": port, "key": key, "pid": os.getpid()}, f)
     try:
-        uvicorn.run(make_app(ws, key, port), host="127.0.0.1", port=port, log_level="warning",
-                    timeout_graceful_shutdown=1)
+        with contextlib.suppress(KeyboardInterrupt):
+            uvicorn.Server(uvicorn.Config(make_app(ws, key, port), log_level="warning", timeout_graceful_shutdown=1)).run(sockets=[sock])
     finally:
         forget(ws, os.getpid())
     return 0

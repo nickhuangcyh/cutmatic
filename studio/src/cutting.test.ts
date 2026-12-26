@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Clip } from "./api";
-import { dragEdge, dropAfter, sameMoment, snapEdge } from "./cutting";
+import { dragEdge, dropAfter, sameCut, sameMoment, snapEdge } from "./cutting";
 
 const FPS = 30;
 const clip = (id: string, at: number, from: number, to: number, more: Partial<Clip> = {}) =>
@@ -43,4 +43,13 @@ test("the playhead stays on its moment when the cut changes", () => {
   const split = [was[0], clip("b", 4, 1, 2), clip("d", 5, 2, 5, { media: "b" }), was[2]];
   expect(sameMoment(was, split, 180, FPS)).toBe(180);
   expect(sameMoment(was, [was[0], clip("b", 4, 1, 1.5), clip("c", 4.5, 0, 4)], 180, FPS)).toBe(134);   // cut off: the last picture left
+});
+
+test("only a moved, trimmed or replaced item makes it another cut", () => {
+  const cut = (...clips: Clip[]) => ({ fps: FPS, clips, cards: [] });
+  const a = clip("a", 0, 1, 4), b = clip("b", 3, 0, 2);
+  expect(sameCut(cut(a, b), cut({ ...a, text: "new" }, { ...b }))).toBe(true);
+  expect(sameCut(cut(a, b), cut(a, clip("b", 3, 0, 2.5)))).toBe(false);
+  expect(sameCut(cut(a, b), cut(b, a))).toBe(false);
+  expect(sameCut(cut(a), { ...cut(a), cards: [{ id: "k", at: 0, duration: 2, title: "", subtitle: "", live: true }] })).toBe(false);
 });

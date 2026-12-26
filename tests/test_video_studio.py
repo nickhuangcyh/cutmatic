@@ -202,6 +202,22 @@ def test_open_and_stop(tmp_path):
         assert "stopped" in run("stop").stdout
 
 
+def test_studios_opened_at_once_get_their_own_ports(tmp_path):
+    cmd = [sys.executable, str(SKILL / "scripts" / "studio.py")]
+    roots = [tmp_path / n for n in "abcd"]
+    for r in roots:
+        r.mkdir()
+        project(r)
+    try:
+        started = [subprocess.Popen([*cmd, "open", "--no-browser", "--root", str(r)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for r in roots]
+        said = [p.communicate(timeout=60)[0] for p in started]
+        assert all(p.returncode == 0 for p in started), said
+        assert len({json.loads((r / ".edit" / "studio" / "server.json").read_text())["port"] for r in roots}) == 4
+    finally:
+        for r in roots:
+            subprocess.run([*cmd, "stop", "--root", str(r)], capture_output=True, timeout=60)
+
+
 def test_stops_are_between_words_and_only_by_id(client):
     got = client.get("/api/stops/A", headers=AUTH).json()
     assert got["words"] == [[1.5, 2.0]] and got["in"] == [0.0, 1.4] and got["out"] == [2.18, 6.0]
