@@ -21,7 +21,8 @@ like the channel.
 - **tags**: a few of the long video's, the place names first.
 - **localizations**: when the long video has other-language titles and descriptions
   (video-localize), give each Short the same languages — translate the title and the
-  description, keep the hashtags meaningful in that language.
+  description, keep the hashtags meaningful in that language. Use the film's names for places
+  (`.edit/localize/glossary.json`); `check` warns when one differs.
 - **pinned_comment**: a short question that invites a reply 「楓葉跟雪景，你比較想看哪一個？」.
 
 `check` refuses avoid_terms and a title over 100 characters, and warns about more than 3

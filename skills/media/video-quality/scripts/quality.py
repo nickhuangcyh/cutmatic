@@ -24,7 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_shared"))
 from editkit.jsonio import read_json, write_json  # noqa: E402
-from editkit.paths import Workspace  # noqa: E402
+from editkit.paths import Workspace, pick_media  # noqa: E402
 
 BURSTS_PER_SEC = 1.5     # sample points per second of shot
 MAX_BURSTS = 24
@@ -239,8 +239,7 @@ def main() -> int:
         print("No .edit/media/index.json — run video-ingest first.")
         return 1
     media = [m for m in read_json(ws.media_index)["media"] if m["kind"] == "video"]
-    if args.media:
-        media = [m for m in media if m["id"] in set(args.media)]
+    media = pick_media(media, args.media)
     missing = [m["id"] for m in media if not (ws.analysis(m["id"]) / "scenes.json").exists()]
     if missing:
         print(f"No scenes.json for {len(missing)} clip(s) ({', '.join(missing[:5])}…) — run video-scenes first.")

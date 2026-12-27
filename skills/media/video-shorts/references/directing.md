@@ -37,7 +37,8 @@ Then show the full plan (`check`'s table) and wait for their OK before rendering
   slip), not a build-up. People decide in a second whether to keep watching.
 - Then tell the story fast: one sentence or one picture per segment, 1.5–4 s each. Cut
   pauses and "um"s by choosing segment edges on word gaps.
-- Day labels (第 1 天 …) when the Short jumps through time; ≤ 3 s each.
+- Day labels (第 1 天 …) when the Short jumps through time; ≤ 3 s each. A label with a time in it
+  (「4 小時前」) comes from the `filmed` times `plan` prints per scene, not from the film's order.
 - End on a **question or a promise that points to the full video**: 「隔天看到什麼？完整
   版 ↓」. The end text covers the last 2.8 s; keep a calm shot there.
 - **≤ 60 s recommended** (30–50 s is typical); YouTube's limit is 3 minutes. State the

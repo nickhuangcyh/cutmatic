@@ -93,6 +93,20 @@ def command_arg(text: str) -> str:
 
 # ------------------------------------------------------------------ digest
 
+def drop_resent(users: list[dict]) -> list[dict]:
+    """A long message sent again within minutes with its end changed (stopped, fixed, sent again): keep the last."""
+    out = []
+    for u in users:
+        if out and u["t"] and out[-1]["t"] and (u["t"] - out[-1]["t"]).total_seconds() < 600:
+            a, b = out[-1]["text"], u["text"]
+            same = len(os.path.commonprefix([a, b]))
+            if same >= 40 and same >= 0.6 * len(a):
+                out[-1] = u
+                continue
+        out.append(u)
+    return out
+
+
 def scan(paths: list[Path], root: Path) -> dict:
     users, errors, adhoc, edits, skills = [], [], [], [], Counter()
     skill_times = defaultdict(list)
@@ -151,6 +165,9 @@ def scan(paths: list[Path], root: Path) -> dict:
                         elif f.endswith((".py", ".sh")) and "/skills/" not in f:
                             adhoc.append({"t": t, "what": f"wrote {f}", "lines": str(inp.get("content", "")).count("\n") + 1,
                                           "desc": ""})
+    for rows in (users, errors, adhoc, edits):      # several sessions: one story, in time order
+        rows.sort(key=lambda r: r["t"].timestamp() if r["t"] else 0)
+    users = drop_resent(users)
     return {"sessions": [str(p) for p in paths], "first": first, "last": last, "users": users, "errors": errors,
             "adhoc": adhoc, "edits": edits, "skills": skills, "skill_times": skill_times}
 
@@ -360,6 +377,8 @@ def main() -> int:
     s = sub.add_parser("insight")
     s.add_argument("text")
     s.add_argument("--tag", help="title, thumbnail, edit, music, captions, localize, publish …")
+    for s in sub.choices.values():      # `digest --root DIR` works as well as `--root DIR digest`
+        s.add_argument("--root", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     a = ap.parse_args()
     root = Path(a.root).expanduser().resolve() if a.root else Path.cwd()
     return {"digest": cmd_digest, "skills": cmd_skills, "insight": cmd_insight}[a.cmd](root, a)

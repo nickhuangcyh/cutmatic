@@ -10,6 +10,9 @@
     uv run scripts/thumbnail.py frame --clip ID --at 2.9    add a frame of any clip (seconds in that clip)
     uv run scripts/thumbnail.py burst --clip ID --from 9 --to 12.6 [--fps 6] [--face] [--pick 10.5]
                                                             every frame of a moment, labelled and ranked
+    uv run scripts/thumbnail.py faces [--clip ID …] [--every 1]
+                                                            the person's best moment of every second
+                                                            in all the footage
     uv run scripts/thumbnail.py render [--lang en] [--only T1,T2]
                                                             draw .edit/plan/thumbnails.json's variants
     uv run scripts/thumbnail.py choose T2 [T1 T3]           the user's pick, in order (≤ 3)
@@ -45,6 +48,8 @@ THUMB_VERSION = 4                 # part of a variant's cache key; bump when dra
 SAMPLES = 6                       # frames tried per shot for the sharpest one
 EDGE = 0.2                        # s kept clear of a cut
 CARD_MARGIN = 0.3                 # s kept clear of a place card
+FACE_MIN = 0.12                   # of the frame's height: smaller faces are no portrait
+FACES_PER_SHEET = 48
 FACE_TYPES = {"selfie", "closeup", "medium", "talking"}
 FACE_MODEL = HERE.parent / "assets" / "models" / "face_detection_yunet_2023mar.onnx"
 BURST_W = 640                     # burst frames are read from the proxy at this width
@@ -491,6 +496,98 @@ def cmd_burst(ws: Workspace, a) -> int:
     return 0
 
 
+# ------------------------------------------------------------------ the person, across all the footage
+
+def frontal(face) -> float:
+    """1 when the nose sits midway between the eyes, 0 in profile (YuNet's landmarks)."""
+    right_eye, left_eye, nose = float(face[4]), float(face[6]), float(face[8])
+    span = abs(left_eye - right_eye)
+    return max(0.0, 1 - 2 * abs(nose - (left_eye + right_eye) / 2) / span) if span > 1 else 0.0
+
+
+def best_moments(rows: list[dict], every: float, most: int) -> list[dict]:
+    """The best row of each `every` seconds (longer steps when that gives more than `most`), in time
+    order. Spread over the clip on purpose: a smile is often at its end and not the sharpest frame."""
+    if not rows:
+        return []
+    t0 = min(r["t"] for r in rows)
+    step = max(every, (max(r["t"] for r in rows) - t0 + 1e-3) / most)
+    best: dict[int, dict] = {}
+    for r in rows:
+        k = int((r["t"] - t0) / step)
+        if k not in best or r["score"] > best[k]["score"]:
+            best[k] = r
+    return [best[k] for k in sorted(best)]
+
+
+def clip_faces(ws: Workspace, m: dict, fps: float, every: float, most: int) -> list[dict]:
+    """One clip's clearest, most frontal moment per `every` s of its largest face: [{clip, t, score, img}]."""
+    import cv2
+    import numpy as np
+    det = face_detector()                                   # one per clip: a detector is not thread-safe
+    proxy = ws.root / m["proxy"] if m.get("proxy") and (ws.root / m["proxy"]).exists() else None
+    rows = []
+    for t, img in burst_frames(proxy or ws.root / m["path"], 0, max(0.0, float(m["duration"]) - 1 / fps), fps,
+                               [] if proxy else clip_filters(m)):
+        a = cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2BGR)
+        det.setInputSize((a.shape[1], a.shape[0]))
+        _, found = det.detect(a)
+        if found is None or not len(found):
+            continue
+        f = max(found, key=lambda f: f[2] * f[3])
+        box = tuple(int(v) for v in f[:4])
+        if box[3] < FACE_MIN * img.height:
+            continue
+        rows.append({"clip": m["id"], "t": t, "sharp": T.sharpness(img.crop(face_window(box, img.size, 1.0))),
+                     "frontal": frontal(f), "img": img.crop(face_window(box, img.size, 2.0)).resize((240, 240), Image.LANCZOS)})
+    top = max((r["sharp"] for r in rows), default=0) or 1
+    for r in rows:
+        r["score"] = r["sharp"] / top * (0.4 + 0.6 * r["frontal"])
+    return best_moments(rows, every, most)
+
+
+def cmd_faces(ws: Workspace, a) -> int:
+    from concurrent.futures import ThreadPoolExecutor
+    if face_detector() is None:
+        print("no face detector here (OpenCV with FaceDetectorYN) — use burst on the talking clips instead")
+        return 1
+    if not ws.media_index.exists():
+        raise SystemExit("no .edit/media/index.json — run video-ingest first")
+    if a.clip:
+        media = [media_entry(ws, c) for c in a.clip]
+    else:
+        media = [m for m in read_json(ws.media_index, "media-index")["media"] if m.get("kind", "video") == "video"
+                 and Path(m["path"]).parts[:1] != ("voiceover",) and has_face(ws, m["id"])]
+    if not media:
+        print("no clip with a face in it (video-quality counts them)")
+        return 1
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        per_clip = list(pool.map(lambda m: clip_faces(ws, m, a.fps, a.every, a.most), media))
+    shown = [r for rows in per_clip for r in rows]
+    out = tdir(ws)
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("faces-*.jpg"):
+        old.unlink()
+    font = T.font_for("zh")
+    for k in range(0, len(shown), FACES_PER_SHEET):
+        f = out / f"faces-{k // FACES_PER_SHEET + 1}.jpg"
+        T.grid([(r["img"], f"{short_id(r['clip'])} {r['t']:.1f}s") for r in shown[k:k + FACES_PER_SHEET]],
+               font, cols=8, tile_w=240).save(f, "JPEG", quality=88)
+        print(f.relative_to(ws.root))
+    print(f"{len(shown)} moments from {sum(1 for r in per_clip if r)} of {len(media)} clips, in shooting order. "
+          "Look at every sheet: the clearest, most frontal frame of each second is picked here; the smile, open "
+          "eyes and flattering light are yours to see.")
+    print("Then: burst --clip CLIP --from … --to … --face for the best two or three, --pick the frames, and show "
+          "the user the same design with each face side by side.")
+    return 0
+
+
+def has_face(ws: Workspace, mid: str) -> bool:
+    """video-quality found a face in one of the clip's shots (True when the clip was not scored)."""
+    q = ws.analysis(mid) / "quality.json"
+    return not q.exists() or any(s.get("faces") for s in read_json(q).get("shots", []))
+
+
 # ------------------------------------------------------------------ render
 
 TEXT_KEYS = ("text", "subtext", "badge", "pill", "label")
@@ -739,6 +836,11 @@ def main() -> int:
     s.add_argument("--face", action="store_true", help="also a grid of face crops, ranked by face sharpness")
     s.add_argument("--pick", type=float, action="append", help="add the frame at these clip seconds as candidates")
     s.add_argument("--note", help="what the picked frame shows (for the sheet)")
+    s = sub.add_parser("faces", help="contact sheets of the person's best moments in all the footage")
+    s.add_argument("--clip", nargs="+", help="only these clips (default: every clip with a face)")
+    s.add_argument("--every", type=float, default=1, help="one face per this many seconds (default 1)")
+    s.add_argument("--most", type=int, default=16, help="faces per clip at most (default 16)")
+    s.add_argument("--fps", type=float, default=3)
     s = sub.add_parser("render")
     s.add_argument("--lang", help="draw the localized texts of this language (video-localize)")
     s.add_argument("--only")
@@ -747,7 +849,7 @@ def main() -> int:
     a = ap.parse_args()
     ws = Workspace(a.root) if a.root else Workspace()
     try:
-        return {"candidates": cmd_candidates, "frame": cmd_frame, "burst": cmd_burst, "render": cmd_render,
+        return {"candidates": cmd_candidates, "frame": cmd_frame, "burst": cmd_burst, "faces": cmd_faces, "render": cmd_render,
                 "choose": cmd_choose}[a.cmd](ws, a)
     except (FileNotFoundError, RuntimeError, ValueError) as e:      # ValueError: a file that fails its schema
         print(e)

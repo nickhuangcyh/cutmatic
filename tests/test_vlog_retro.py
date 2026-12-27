@@ -99,3 +99,23 @@ def test_skills_compares_with_repo(tmp_path):
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "youtube-publish" in r.stdout and "differ" in r.stdout and "not installed here" in r.stdout
+
+
+def test_digest_of_two_sessions_is_in_time_order(tmp_path):
+    root = tmp_path / "ep8"
+    (root / ".edit").mkdir(parents=True)
+    cwd = str(root.resolve())
+
+    def said(hhmm, text):
+        return line(type="user", timestamp=f"2026-12-26T{hhmm}:00Z", cwd=cwd, origin={"kind": "human"},
+                    message={"role": "user", "content": text})
+    long = "我改完 review.md 了，幫我套用到字幕，然後把第三段的配樂換成比較安靜的一首，音量也再小一點，"
+    a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    a.write_text("\n".join([said("01:00", "第一句"), said("05:00", long + "還有"), said("05:02", long + "最後輸出預覽")]), encoding="utf-8")
+    b.write_text(said("03:00", "打開 Studio"), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPT), "digest", "--session", str(a), "--session", str(b), "--root", str(root)],
+                       capture_output=True, text=True, env={"CLAUDE_PROJECTS_DIR": str(tmp_path / "none"), "PATH": "/usr/bin:/bin"})
+    assert r.returncode == 0, r.stdout + r.stderr
+    md = (root / ".edit" / "retro" / "digest.md").read_text(encoding="utf-8")
+    assert md.index("第一句") < md.index("打開 Studio") < md.index("最後輸出預覽") and "+-" not in md
+    assert "3 user messages" in r.stdout                     # the message sent again counts once

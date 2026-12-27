@@ -66,10 +66,15 @@ contrast, room for text on one side.
   the frames sharpest first. **Look at both grids.** Pick the frame where the gesture is
   complete, the eyes are open and the mouth is closed (or the expression is clear), and the
   picture is sharp. Then add it: `burst ... --pick 10.5` (or `frame --clip … --at 10.5`).
-- **The user's face is their choice.** Before building a thumbnail around it, show them the
-  face grid (each crop has its second) with 2–3 you recommend, and wait. What people picked
-  and rejected in real use: a slight natural smile, a straight head and open eyes; never a
-  mouth caught mid-word, even when that frame is the sharpest.
+- **The user's face is their choice.** Before building a thumbnail around it, look through
+  *all* their footage, not just the moment that fits the story:
+  `thumbnail.py faces` writes `faces-1.jpg …`, their clearest, most frontal frame of every
+  second of every clip with a face, labelled clip + second. Look at every sheet, `burst` the
+  best moments, show the user 2–3 you recommend side by side, and wait. What people picked
+  and rejected in real use: a slight natural smile, a straight head and open eyes, soft light
+  (dusk, open shade); never a mouth caught mid-word, even when that frame is the sharpest,
+  nor a face lit from below or by a lamp at night, even when the story is the night (put the
+  dusk portrait in front of the night view: "person" below).
 - The user has a photo: `thumbnail.py frame --image ~/Desktop/photo.jpg`.
 - No good frame at all: say so. A weak thumbnail costs more than the time to shoot one.
 
@@ -157,6 +162,7 @@ translated text must say what the gesture says (`references/design.md`).
   `candidates.jpg`. Running `candidates` again replaces the automatic film frames with new ids
   (never reused) and their masks; photos, AI versions, clip frames and frames picked with
   `frame --at` are kept
+- `faces-1.jpg …`: the person across all the footage (rewritten by each `faces`)
 - `burst-<clip>-<from>-<to>.jpg` and `…-faces.jpg`: the frames of a moment
 - `T1.jpg …`, `T1.en.jpg …`: 1280×720 JPEG, under 2 MB
 - `preview.jpg`

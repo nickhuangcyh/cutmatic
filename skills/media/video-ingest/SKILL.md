@@ -38,6 +38,7 @@ It is read-only towards the originals: it writes only inside `<footage>/.edit/`.
      ```bash
      uv run scripts/ingest.py --assume-color rec709                      # everything
      uv run scripts/ingest.py --assume-color dlogm --for-device Pocket   # one camera
+     uv run scripts/ingest.py --assume-color rec709 --media DJI_0106 DJI_0111   # these clips
      ```
      This sets `color.confidence` to 1.0 with evidence `"stated by user"`; later steps treat it as fact.
    - Otherwise, if the summary lists `colour space uncertain`, look at a frame of
@@ -47,9 +48,11 @@ It is read-only towards the originals: it writes only inside `<footage>/.edit/`.
      ```
      Log looks grey and washed-out even in bright, colourful scenes; a dull subject
      (concrete, fog, shade) in normal mode still has deep blacks and real contrast.
-     If you can tell, re-run with `--assume-color` for those devices; if not, ask the
-     user which mode they shot in. Don't silently leave uncertain clips — video-color
-     would grade them wrongly.
+     **Night footage** is flat and grey in numbers too: one dark clip among normal ones
+     from the same camera is almost always normal footage.
+     If you can tell, re-run with `--assume-color` for those devices or clips (`--media`);
+     if not, ask the user which mode they shot in. Don't silently leave uncertain clips:
+     the final render draws a "log" clip from its 720p proxy, so it looks soft.
 
 ## What the catalogue contains
 
@@ -60,7 +63,7 @@ Each entry in `.edit/media/index.json` (schema: `references/schemas/media-index.
 | `id` | Stable media id (file stem, de-duplicated). Every other file in `.edit/` refers to clips by this id. |
 | `duration`, `fps`, `vfr` | VFR phone clips get CFR proxies so cuts land on real frames. |
 | `rotation`, `display_width/height` | Portrait phone clips are stored landscape + a rotation tag. |
-| `color.guess` / `confidence` / `evidence` | Input colour for video-color: `rec709`, `hlg`, `pq`, `dlogm`, `log_other`, `unknown`. |
+| `color.guess` / `confidence` / `evidence` | Input colour of the clip: `rec709`, `hlg`, `pq`, `dlogm`, `log_other`, `unknown`. |
 | `creation_time` + `creation_time_source` | Orders clips and groups them into days. `metadata` > `filename` > `mtime` in trust. |
 | `gps`, `device` | Groups clips by location and camera. |
 | `proxy` | 720p (short side) H.264 CFR ≤ 30 fps; used for analysis and rough-cut renders. Final renders use originals. |

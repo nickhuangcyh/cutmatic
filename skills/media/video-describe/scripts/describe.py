@@ -28,7 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_shared"))
 from editkit.jsonio import read_json, write_json  # noqa: E402
-from editkit.paths import Workspace  # noqa: E402
+from editkit.paths import Workspace, pick_media  # noqa: E402
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 RUBRIC = SKILL_DIR / "references" / "rubric.md"
@@ -251,7 +251,8 @@ def cmd_prepare(args) -> int:
     if not ws.media_index.exists():
         print("No .edit/media/index.json — run video-ingest first.")
         return 1
-    cands, st = collect(ws, set(args.media) if args.media else None, args.include_rejects, args.redo)
+    only = {m["id"] for m in pick_media(read_json(ws.media_index)["media"], args.media)} if args.media else None
+    cands, st = collect(ws, only, args.include_rejects, args.redo)
     out_dir = ws.edit / "describe"
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob("batch-*"):

@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_shared"))
 from editkit.jsonio import read_json, write_json  # noqa: E402
-from editkit.paths import Workspace  # noqa: E402
+from editkit.paths import Workspace, pick_media  # noqa: E402
 
 THUMB_W = 320
 FRAMES_PER_SHOT = 3          # at 15 %, 50 %, 85 % of the shot
@@ -142,8 +142,7 @@ def main() -> int:
         print("No .edit/media/index.json — run video-ingest first.")
         return 1
     media = [m for m in read_json(ws.media_index)["media"] if m["kind"] == "video"]
-    if args.media:
-        media = [m for m in media if m["id"] in set(args.media)]
+    media = pick_media(media, args.media)
     todo = []
     for m in media:
         out = ws.analysis(m["id"]) / "scenes.json"

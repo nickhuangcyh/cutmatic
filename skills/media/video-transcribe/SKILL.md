@@ -61,6 +61,14 @@ download of the big mlx model is ~3 GB.
 - It runs with `--model` too, unless the model already is the bigger one.
   `--no-fallback` turns it off; low-coverage clips are then only listed.
 
+## A second hearing for unclear lines
+
+`uv run scripts/listen.py --media DJI_0019 DJI_0083` prints the transcript of those clips next to
+what the bigger model hears, with and without the glossary. It changes nothing. Where they
+agree, the words are right; where they differ, choose the one that fits the place and the
+sentence, or ask the user. A name that only appears **with** the glossary may have been put
+there by it. Corrections go into the captions (video-captions `review.md`).
+
 ## Adding a line Whisper missed
 
 When the user says a line was said but it is not in the transcript (and coverage did

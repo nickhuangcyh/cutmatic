@@ -32,6 +32,7 @@ CHANNEL_FILE = "channel.json"
 INSIGHTS_FILE = "insights.md"
 GLOSSARY_FILE = "glossary.json"
 DEFAULTS = "~/.config/cutmatic/defaults.json"   # $CUTMATIC_CONFIG overrides the folder
+FOLDER_DEFAULTS = ("channel", "music_library")
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 ZH_NUM = "零一二三四五六七八九十"
 
@@ -87,18 +88,25 @@ def defaults_path() -> Path:
 
 def defaults() -> dict:
     """What the user linked last ({"channel": folder, "music_library": folder}); {} when nothing yet.
-    Only a hint for a new footage folder: the agent confirms it with the user before linking."""
+    Only a hint for a new footage folder: the agent confirms it with the user before linking.
+    A folder that no longer exists is left out: it can't be linked, so it is no hint."""
+    return {k: v for k, v in _saved_defaults().items()
+            if k not in FOLDER_DEFAULTS or Path(str(v)).expanduser().is_dir()}
+
+
+def _saved_defaults() -> dict:
     try:
-        return json.loads(defaults_path().read_text(encoding="utf-8"))
+        d = json.loads(defaults_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
+    return d if isinstance(d, dict) else {}
 
 
 def remember(key: str, value: str) -> None:
     """Record `key` (channel, music_library) as the user's default; never fails the caller."""
     try:
         f = defaults_path()
-        d = defaults()
+        d = _saved_defaults()          # an unplugged drive's folder stays recorded
         d[key] = value
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

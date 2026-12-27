@@ -156,6 +156,30 @@ class Film:
         return sorted(((sid, titles.get(sid, ""), a, b) for sid, (a, b) in spans.items()), key=lambda x: x[2])
 
 
+def filmed_between(ws: Workspace, tl: dict, scene: str) -> str:
+    """"14:18–14:32": when a scene's own footage was filmed, on the camera's clock. A label like 「4 小時前」
+    has to come from these times, not from the order of the film."""
+    if not ws.media_index.exists():
+        return ""
+    media = {m["id"]: m for m in read_json(ws.media_index).get("media", [])}
+    ts = []
+    for c in tl.get("clips", []):
+        m = media.get(c.get("media"))
+        if c.get("scene") != scene or not m or m.get("creation_time_source") == "mtime" \
+                or Path(m.get("path", "")).parts[:1] == ("voiceover",):
+            continue
+        try:
+            t = datetime.fromisoformat(m.get("creation_time") or "")
+        except ValueError:
+            continue
+        ts.append((t.astimezone() if t.tzinfo else t).replace(tzinfo=None))
+    if not ts:
+        return ""
+    a, b = min(ts), max(ts)
+    day = "%m-%d %H:%M" if a.date() != b.date() else "%H:%M"
+    return f"{a:{day}}–{b:{day}}" if f"{a:{day}}" != f"{b:{day}}" else f"{a:{day}}"
+
+
 def parse_srt(text: str) -> list[tuple[float, float, str]]:
     def ts(s: str) -> float:
         h, mi, rest = s.replace(",", ".").split(":")
@@ -261,7 +285,9 @@ def vsrc_info(ws: Workspace, name: str) -> dict | None:
 
 def context(ws: Workspace, film: Film, font: Font) -> dict:
     terms = avoid.load(ws.root)
-    return {"fps": film.fps, "src_dur": film.dur, "transitions": film.transitions(), "cards": film.cards(),
+    gl = ws.localize_dir / "glossary.json"
+    names = read_json(gl).get("terms") or {} if gl.exists() else {}
+    return {"names": names, "fps": film.fps, "src_dur": film.dur, "transitions": film.transitions(), "cards": film.cards(),
             "cuts": film.cuts(), "film_caps": film.captions(), "measure": font.measure, "cmap": font.cmap,
             "avoid": (lambda texts: avoid.describe(avoid.find(texts, terms))) if terms else None,
             "vsrc": lambda n: vsrc_info(ws, n)}
@@ -398,7 +424,8 @@ def cmd_plan(ws: Workspace, a) -> int:
             continue
         say("")
         say(f"## {sid} {title} — {K.fmt(s0)}–{K.fmt(s1)} ({s0:.2f}–{s1:.2f})"
-            + (f" · chapter「{chapters[sid]}」" if sid in chapters else ""))
+            + (f" · chapter「{chapters[sid]}」" if sid in chapters else "")
+            + (f" · filmed {clock}" if (clock := filmed_between(ws, film.tl, sid)) else ""))
         for t, _k, line in rows:
             if s0 - 1e-6 <= t < s1 - 1e-6:
                 say(line)

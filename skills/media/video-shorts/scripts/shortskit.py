@@ -350,6 +350,28 @@ def meta_texts(short: dict) -> dict[str, str]:
     return {k: v for k, v in out.items() if v}
 
 
+def name_warnings(short: dict, terms: dict[str, dict]) -> list[str]:
+    """Places the localized texts name differently from the film's own translation (「社子島」 is Shezi
+    Island in the film's captions and was Shezidao in the Short's title). One line per place; a name
+    that is only a hashtag in the original, or part of a longer name, is not checked."""
+    m = short.get("meta") or {}
+    plain = lambda x: re.sub(r"[\s#]", "", x).lower()   # noqa: E731 - #TaipeiGrandTrail is the name too
+    out = []
+    for part in ("title", "description"):
+        text = re.sub(r"#\S+", "", m.get(part) or "")
+        for term in sorted(terms, key=len, reverse=True):
+            if term not in text:
+                continue
+            text = text.replace(term, " ")
+            differ = [f"{lang} {want}" for lang, loc in (m.get("localizations") or {}).items()
+                      if (want := (terms[term] or {}).get(lang)) and loc.get(part)
+                      and plain(want) not in plain(loc[part])]
+            if differ:
+                out.append(f"{short.get('id', '?')} {part}: '{term}' is left out or named differently from the film's "
+                           f"translation, which has: {', '.join(differ)}")
+    return out
+
+
 def has_zone(iso: str) -> bool:
     """An ISO 8601 date-time with a time zone (Z or ±hh:mm)."""
     from datetime import datetime
@@ -489,6 +511,7 @@ def check_short(short: dict, ctx: dict, variants: list[str] | None = None) -> tu
     if (avoid := ctx.get("avoid")):
         extra = {k: v for k, v in ends.items() if k != "end"}
         E += avoid({**burned_texts(short, ctx.get("film_caps", []), extra), **meta_texts(short)})
+    W += name_warnings(short, ctx.get("names") or {})
     if short.get("publish_at") and not has_zone(short["publish_at"]):
         E.append(f"{sid} publish_at {short['publish_at']!r}: write an ISO 8601 time with its zone, "
                  "e.g. 2026-12-20T20:00:00+08:00")

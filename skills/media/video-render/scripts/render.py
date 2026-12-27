@@ -391,8 +391,7 @@ def main() -> int:
         return 1
 
     if graded_later:
-        warnings.append(f"{len(graded_later)} HLG/log clips use their tone-mapped proxy until video-color grades "
-                        "them: " + ", ".join(sorted(short_id(x) for x in graded_later)[:8]))
+        warnings.append(proxy_warning(graded_later, index))
 
     # ---- sound: the rough cut's original sound, or audio-master's mix
     if mix is not None:
@@ -441,6 +440,17 @@ def current_mix(ws: Workspace, timeline: dict, tl: dict) -> tuple[dict | None, s
     if not (ws.root / mix["file"]).exists():
         return None, f"{mix['file']} is missing: run audio-master again."
     return mix, None
+
+
+def proxy_warning(ids: set[str], index: dict) -> str:
+    """Clips drawn from their small proxy because of their colour mode: what it costs and the way out."""
+    out = (f"{len(ids)} HLG/log clip(s) are drawn from their small proxy, so they look softer than the rest: "
+           + ", ".join(sorted(short_id(x) for x in ids)[:8]))
+    unsure = sorted(short_id(x) for x in ids if (index[x].get("color") or {}).get("confidence", 0) < 0.6)
+    if unsure:
+        out += (f". For {', '.join(unsure[:8])} the colour mode is only a guess: look at a frame, and if it is normal "
+                f"footage run ingest.py --assume-color rec709 --media {' '.join(unsure)} (video-ingest), then render again")
+    return out
 
 
 def rough_sound(ws: Workspace, tl: dict, index: dict, clips: dict, cache: Path, seconds: float, jobs: int,

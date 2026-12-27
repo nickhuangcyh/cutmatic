@@ -50,7 +50,7 @@ import textproc  # noqa: E402
 import vad  # noqa: E402
 from editkit import ffmpeg  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
-from editkit.paths import Workspace  # noqa: E402
+from editkit.paths import Workspace, pick_media  # noqa: E402
 
 LANG_NAMES = {"chinese": "zh", "mandarin": "zh", "english": "en", "japanese": "ja", "korean": "ko",
               "cantonese": "yue", "taiwanese": "zh"}
@@ -88,6 +88,19 @@ def extract_audio(src: Path, dst: Path) -> None:
     tmp = dst.with_suffix(".part.wav")
     ffmpeg.run(["-i", str(src), "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(tmp)])
     tmp.replace(dst)
+
+
+def audio_file(ws: Workspace, m: dict) -> Path:
+    """The clip's 16 kHz audio, extracted again when the file behind the id changed. The stamp beside
+    it says which file it came from: a voiceover recorded over its placeholder keeps the id VO01, and
+    an old copy would give the placeholder's words again, with no sign that anything is wrong."""
+    wav = ws.edit / "cache" / "audio" / f"{m['id']}.wav"
+    stamp = wav.with_suffix(".source")
+    now = f"{m.get('path', '')}|{m.get('fingerprint', '')}"
+    if not wav.exists() or not stamp.exists() or stamp.read_text(encoding="utf-8") != now:
+        extract_audio(ws.root / m["path"], wav)
+        stamp.write_text(now, encoding="utf-8")
+    return wav
 
 
 def normalise(media_id: str, raw: list[dict], language: str, caption_script: str,
@@ -238,8 +251,7 @@ def main() -> int:
 
     media = [m for m in read_json(ws.media_index)["media"] if m.get("audio")]
     no_audio = [m["id"] for m in read_json(ws.media_index)["media"] if m["kind"] == "video" and not m.get("audio")]
-    if args.media:
-        media = [m for m in media if m["id"] in set(args.media)]
+    media = pick_media(media, args.media)
     todo = []
     for m in media:
         out = ws.analysis(m["id"]) / "transcript.json"
@@ -254,14 +266,11 @@ def main() -> int:
         print("note: groq uploads each clip's audio to api.groq.com", file=sys.stderr)
 
     t0, langs = time.time(), {}
-    cache = ws.edit / "cache" / "audio"
     can_retry = not args.no_fallback and bigger_backend(backend) is not None
     retry = []  # (media, wav, speech, first result): re-run after the first pass, so the big model loads once
     for i, m in enumerate(todo, 1):
-        wav = cache / f"{m['id']}.wav"
         try:
-            if not wav.exists():
-                extract_audio(ws.root / m["path"], wav)
+            wav = audio_file(ws, m)
             speech = vad.speech_intervals(str(wav))
             res = run_clip(backend, m, wav, speech, language, prompt, caption_script, terms)
         except Exception as e:  # noqa: BLE001 — one bad clip must not stop a 200-clip folder
