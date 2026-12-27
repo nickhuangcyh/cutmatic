@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Cutter } from "./App";
 import { getStops, peaks, type Card, type Change, type Clip, type Op, type Picked, type Sound, type View } from "./api";
-import { dragEdge, dropAfter, endOf, nearest, type Stops } from "./cutting";
+import { dragEdge, dropAfter, endOf, nearest, sameCut, type Stops } from "./cutting";
 import { clock, t } from "./i18n";
 import { carried } from "./Library";
 import type { Player } from "./player/player";
@@ -110,7 +110,7 @@ export function Timeline({ view, player, picked, pick, change, cut }: Props) {
   const before = useRef({ view, frame: player.frame });
   useLayoutEffect(() => {
     const s = scroll.current!, was = before.current.view, px = pxRef.current;
-    if (was !== view) {
+    if (was !== view && !sameCut(was, view)) {             // an update without a new cut must not take a drag out of the user's hand
       const left = s.scrollLeft, on = (sec: number) => sec * px >= left && sec * px < left + s.clientWidth - HEAD;
       const now = (id: string) => view.clips.find((c) => c.id === id);
       const held = anchor.current && now(anchor.current.clip), head = before.current.frame / was.fps;

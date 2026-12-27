@@ -1,4 +1,4 @@
-import type { Clip } from "./api";
+import type { Card, Clip } from "./api";
 
 export const FRAME_EPS = 1e-6;
 
@@ -6,6 +6,12 @@ export const FRAME_EPS = 1e-6;
 export interface Stops { in: number[]; out: number[]; words: [number, number][] }
 
 export const endOf = (c: Clip) => c.at + c.duration;
+
+interface Cut { fps: number; clips: Clip[]; cards: Card[] }
+const shape = (v: Cut) => JSON.stringify([v.fps, v.clips.map((c) => [c.id, c.track, c.media, c.at, c.in, c.out, c.speed]), v.cards.map((c) => [c.id, c.at, c.duration])]);
+
+/** Is everything still where it was? Captions, levels and refitted music also bring a new view. */
+export const sameCut = (a: Cut, b: Cut) => shape(a) === shape(b);
 
 export function nearest(points: number[], t: number): number | undefined {
   let best: number | undefined;

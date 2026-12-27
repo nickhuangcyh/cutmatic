@@ -16,11 +16,12 @@ try {
   const clip = async (id) => (await view()).clips.find((c) => c.id === id);
   const settled = (n) => page.waitForFunction((n) => window.studio.view.revision === n && !document.querySelector("[data-drag]"), n);
   const at = async (sel) => { const b = await page.locator(sel).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
-  const drag = async (sel, by) => {
+  const drag = async (sel, by, hold = 0) => {
     const [x, y] = await at(sel);
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + by / 2, y, { steps: 4 });
+    await page.waitForTimeout(hold);
     await page.mouse.move(x + by, y, { steps: 4 });
     await page.mouse.up();
   };
@@ -52,7 +53,7 @@ try {
   await settled(rev);
   check("undo brings the length back", (await clip("c001")).duration === 3);
 
-  await drag("[data-clip=c002]", -640);
+  await drag("[data-clip=c002]", -640, 600);                // the updates that follow the undo arrive while it is held
   await settled(rev + 2);
   check("a dragged clip changes places", (await view()).clips.filter((c) => c.track === "main").map((c) => c.id).join() === "c002,c001");
   await press();
