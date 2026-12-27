@@ -169,3 +169,53 @@ def test_prepare_matches_the_apps_distance_and_places_waypoints(tmp_path, capsys
         route.cmd_prepare(Namespace(**{**vars(args), "waypoint": ["晚上=20:00"]}), ws)
     with pytest.raises(SystemExit, match="recorded GPX itself"):
         route.cmd_prepare(Namespace(**{**vars(args), "out": str(src)}), ws)
+
+
+def test_stops_split_the_route_and_the_other_waypoints_stay_labels(tmp_path, hill):
+    route = pytest.importorskip("route")
+    from editkit.paths import Workspace
+    track = [(LAT0 + k * 0.0005, LON0 + k * 0.0005, 0) for k in range(21)]
+    wpts = [("起點", LAT0, LON0, 400), ("山頂", LAT0 + 0.005, LON0 + 0.005, 1000), ("終點", LAT0 + 0.01, LON0 + 0.01, 400)]
+    ws, g = Workspace(tmp_path), make_gpx(tmp_path, track, wpts)
+    m = route.build_model(ws, g, None, stops=["起點", "終點"], app_climb=[164, 184])
+    assert [(leg["from"], leg["to"]) for leg in m["legs"]] == [("起點", "終點")]
+    assert [w["name"] for w in m["waypoints"]] == ["起點", "山頂", "終點"]
+    assert (m["up"], m["down"]) == (164, 184) and m["stops"] == ["起點", "終點"]        # the app's total, kept in the plan
+    with pytest.raises(SystemExit, match="沒有這個"):
+        route.build_model(ws, g, None, stops=["起點", "沒有這個"])
+    with pytest.raises(SystemExit, match="walking order"):
+        route.build_model(ws, g, None, stops=["終點", "起點"])
+
+
+def test_altitude_never_dips_below_the_sea_under_a_bridge():
+    route = pytest.importorskip("route")
+    assert route.above_water([5.0, -13.0, 4.0], [5, None, 4]) == [5.0, 0.0, 4.0]
+    assert route.above_water([5.0, -13.0], [-3.0, 5]) == [5.0, -13.0]              # really below sea level
+
+
+def test_a_voiceover_or_a_borrowed_clip_does_not_make_it_another_days_gpx(tmp_path):
+    route = pytest.importorskip("route")
+    from editkit.jsonio import write_json
+    from editkit.paths import Workspace
+    ws = Workspace(tmp_path)
+
+    def clip(k, when, path=None, source="metadata"):
+        return {"id": f"C{k}", "path": path or f"C{k}.MP4", "creation_time": when, "creation_time_source": source}
+    walk = [clip(k, f"2026-12-24T{6 + k:02d}:10:00+00:00") for k in range(4)]
+    other = [clip(8, "2026-12-26T02:00:00+00:00", "voiceover/VO01.m4a"), clip(9, "2026-12-20T02:00:00+00:00"),
+             clip(10, "2026-12-27T02:00:00+00:00", source="mtime")]
+    write_json(ws.media_index, {"version": 1, "media": walk + other})
+    assert len(route.filming_times(ws)) == 5
+    track = [(LAT0 + k * 0.001, LON0, 10) for k in range(9)]
+    for day, warned in (("24", False), ("10", True)):
+        times = [f"2026-12-{day}T{6 + k // 2:02d}:{30 * (k % 2):02d}:00Z" for k in range(9)]
+        p = make_gpx(tmp_path, track, [("A", LAT0, LON0, 10), ("B", LAT0 + 0.008, LON0, 10)], times=times)
+        got = [w for w in route.track_warnings(gpx.parse(p), track, ws) if "clips were filmed" in w]
+        assert bool(got) is warned
+
+
+@pytest.mark.parametrize("title, counted", [("台北大縱走第八段", False), ("Taipei Grand Trail Section 8", False),
+                                            ("七星山主東峰", True)])
+def test_a_trail_section_is_not_counted_twice(title, counted):
+    route = pytest.importorskip("route")
+    assert bool(route.SECTION.search(title)) is not counted

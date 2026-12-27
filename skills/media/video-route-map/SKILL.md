@@ -29,7 +29,13 @@ film (vlog-director does) and doesn't render the film (video-render does).
    uv run scripts/route.py plan --gpx ~/Downloads/trail.gpx [--legs "二子坪,大屯山西峰,大屯山南峰"] [--title "臺北大縱走第二段"]
    ```
    Legs run between the GPX's named waypoints (`<wpt><name>`) in walking order;
-   `--legs` picks and orders them (the user's list of "A → B" stretches gives the names).
+   `--legs` picks and orders them (the user's list of "A → B" stretches gives the names);
+   the others leave the map. To keep them as labels but split the route at fewer places, use
+   `--stops "萬壽橋,大稻埕碼頭,關渡宮"`: one clip per stretch between stops.
+   **Take the climb from the user's app** when they have it (its screenshot):
+   `--climb 164 184` (up, down). On a flat or urban route the computed climb adds up noise
+   (274 m instead of 164 m on a riverside ride). Leg cards then show the distance only, since
+   computed legs would not add up to the app's total. All these choices are kept in the plan.
    It prints each leg's distance and climb and **warnings**. Warnings never stop the job:
    carry on through stills and render, then report every warning with the clips, saying
    what it means on screen and how to fix it. The user asked for clips. A finished set
@@ -44,8 +50,8 @@ film (vlog-director does) and doesn't render the film (video-render does).
      then offer a corrected GPX (references/gpx.md).
    - *track looks drawn rather than recorded*: a planned route, not the walk, so
      distances and the line are approximate. Say so, because these numbers go on screen.
-   - *GPX times don't match the footage*: probably another day's recording. Times are
-     never shown, so this affects nothing on screen.
+   - *only N of M clips were filmed during the GPX's times*: probably another day's
+     recording. Times are never shown, so this affects nothing on screen.
    See `references/gpx.md` for how to export a recorded track from common apps.
 3. **Check the look** before the full render (seconds, not minutes):
    `uv run scripts/route.py still route-01` (also `route-00` = overview) → PNGs in
@@ -65,7 +71,8 @@ film (vlog-director does) and doesn't render the film (video-render does).
   is drawn faint instead of on top.
 - Labels on every waypoint (name + stated height); the leg's destination is outlined and
   pulses when the line arrives.
-- Title card: route name, "第 2 段 / 共 5 段", "A → B", distance, climb, descent.
+- Title card: route name, "第 2 段 / 共 5 段" (left out when the route's own name has a section
+  number, 「台北大縱走第八段」), "A → B", distance, climb, descent.
 - Bottom panel: running distance from the start and altitude, over the elevation
   profile of the whole route with the current leg filling in.
 - Leg clips: line draws from 0.35 s to ~3.9 s, then ~1 s to arrive. The camera keeps

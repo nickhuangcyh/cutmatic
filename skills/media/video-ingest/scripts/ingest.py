@@ -8,7 +8,8 @@
 
 Writes `.edit/media/index.json` (schema: references/schemas/media-index.schema.json)
 and `.edit/proxies/<id>.mp4`. Never modifies the original files. Re-running is
-cheap: files whose size and mtime are unchanged keep their entry and proxy.
+cheap: files whose size and mtime are unchanged keep their entry and proxy; a changed
+file (a voiceover recorded again under the same name) gets a new one.
 """
 
 from __future__ import annotations
@@ -26,12 +27,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_shared"))
 from editkit import ffmpeg, probe  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
-from editkit.paths import Workspace, iter_footage, kind_of, media_id_for  # noqa: E402
+from editkit.paths import Workspace, iter_footage, kind_of, media_id_for, pick_media  # noqa: E402
 
 STD_FPS = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 100, 119.88, 120, 240]
 PROXY_MAX_FPS = 30
 LOG_MAX_SAT = 0.02      # median normalised SATAVG below which an image may be log
 LOG_MAX_SPREAD = 0.30   # median (YHIGH - YLOW) / max below which an image may be log
+NIGHT_MAX_LOW = 0.14    # shadows this close to video black (0.063) …
+NIGHT_MIN_PEAK = 0.93   # … with lamps past legal white (0.919) in the same frame: log holds back both ends
 ISO6709 = re.compile(r"([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)?")
 NAME_TIME = re.compile(r"(20\d{2})[-_]?(\d{2})[-_]?(\d{2})[-_ T]?(\d{2})[-_.]?(\d{2})[-_.]?(\d{2})")
 
@@ -146,7 +149,8 @@ def frame_stats(path: Path, duration: float, depth: int) -> list[dict]:
             # scale=480 keeps bit depth for 10-bit input; stats are in the frame's own range
             scale_max = maxv if float(vals.get("YMAX", 0)) > 255 else 255.0
             out.append({"sat": float(vals["SATAVG"]) / scale_max,
-                        "spread": (float(vals["YHIGH"]) - float(vals["YLOW"])) / scale_max})
+                        "spread": (float(vals["YHIGH"]) - float(vals["YLOW"])) / scale_max,
+                        "low": float(vals["YLOW"]) / scale_max, "peak": float(vals.get("YMAX", 0)) / scale_max})
     return out
 
 
@@ -168,6 +172,13 @@ def guess_color(stream: dict, dev: str | None, path: Path, duration: float) -> d
     # sat 0.03 / spread 0.34, so image statistics alone cannot separate log from normal.
     # Only call it log when it is extremely flat, and always at a confidence that asks for a look.
     flat = sat < LOG_MAX_SAT and spread < LOG_MAX_SPREAD
+    if flat:
+        # the extremes over the frames: a lamp may be in the picture only part of the time
+        low, peak = min(s["low"] for s in stats), max(s["peak"] for s in stats)
+        if low <= NIGHT_MAX_LOW and peak >= NIGHT_MIN_PEAK:
+            return {**base, "guess": "rec709", "confidence": 0.55,
+                    "evidence": ev + f"; probably a dark scene, not log: shadows at {low:.2f} and "
+                                     f"lights at {peak:.2f} of full range — confirm visually"}
     is_dji = bool(dev and "DJI" in dev.upper())
     if flat and (depth or 8) >= 10:
         return {**base, "guess": "dlogm" if is_dji else "log_other", "confidence": 0.5,
@@ -266,7 +277,10 @@ def main() -> int:
                     help="the user says how this footage was shot; overrides the guess with confidence 1.0")
     ap.add_argument("--for-device", default="",
                     help="with --assume-color: only clips whose device contains this text (e.g. 'Pocket')")
+    ap.add_argument("--media", nargs="+", help="with --assume-color: only these clips (id, short id or file name)")
     args = ap.parse_args()
+    if args.media and not args.assume_color:
+        ap.error("--media goes with --assume-color; without it ingest always covers the whole folder")
 
     ws = Workspace(args.root)
     root = ws.root
@@ -304,7 +318,12 @@ def main() -> int:
                   file=sys.stderr)
             return None
 
-    new_count = sum(1 for _, _, p in plan if p is None)
+    changed = {mid for _, mid, prev in plan if prev is None}
+    # a new or changed file never keeps the proxy of the file that had its id before
+    # (--force makes every proxy again below; with --no-proxy it must not delete good ones)
+    for mid in () if args.force else changed:
+        (ws.proxies / f"{mid}.mp4").unlink(missing_ok=True)
+    new_count = len(changed)
     if new_count:
         print(f"probing {new_count} new or changed file(s)…", file=sys.stderr)
     with ThreadPoolExecutor(max_workers=max(2, min(8, os.cpu_count() or 4))) as pool:
@@ -331,7 +350,7 @@ def main() -> int:
 
     if args.assume_color:
         n = 0
-        for e in entries:
+        for e in pick_media(entries, args.media):
             if e["kind"] == "video" and args.for_device.lower() in (e.get("device") or "").lower():
                 e["color"].update(guess=args.assume_color, confidence=1.0, evidence="stated by user")
                 e["warnings"] = [w for w in e["warnings"] if not w.startswith("colour space uncertain")]

@@ -41,7 +41,10 @@ A new source clip always starts a new caption (teaser bites don't run together).
    - remove stutters and repeated words (去去 → 去) that the transcription kept;
    - split an awkward line with ` / `.
    Don't rephrase, shorten or "improve" what was said — the user chose spoken wording.
-   When unsure, leave it and list it for the user. Then:
+   When unsure, get a second hearing of those clips first: video-transcribe
+   `uv run scripts/listen.py --media DJI_0019 DJI_0083` prints what the bigger model hears, with and
+   without the glossary (景美萬榮 came back as 景美萬龍: the place is 萬隆). Still unsure: leave it and list it for the
+   user. Then:
    `uv run scripts/captions.py apply --by agent` (records fixes, rebuilds, and lists every
    new / changed / removed caption — read it, see step 5).
 

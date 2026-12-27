@@ -41,6 +41,9 @@ Three templates:
    user corrects text or numbers, adds or drops cards; edit graphics.json and check again.
    `check` also prints a `hint:` when the vlogger names the place with an arrival word
    ("我人現在已經抵達了擎天崗") in the card's scene and the card is not on that line.
+   And it looks at the rough cut: a place card that would **cover a face** (the lower left is
+   where a selfie has its chin) is a warning with the first later start that is clear. Move the
+   card there, or onto the shot of the place itself.
 5. When they agree: `uv run scripts/graphics.py render`. It refuses until the captions
    are locked. A card that didn't change is not rendered again (~10 s per 4K card).
 6. Next: video-render `--preview`. The user judges the cards in the preview.

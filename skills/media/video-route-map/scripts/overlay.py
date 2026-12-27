@@ -170,7 +170,8 @@ class Overlay:
         lab, big = self.f(17), self.f(40, bold=True)
         d.text((lx, y0 + 22 * s), self.t["distance"], font=lab, fill=MUTED)
         d.text((lx, y0 + 44 * s), fmt_km(st["progress"]["d_head"]), font=big, fill=WHITE)
-        ax = lx + 150 * s
+        # one column for the whole clip: past 10 km the distance is wider and ran into the altitude
+        ax = lx + max(150 * s, d.textlength(fmt_km(self.route["dist"][-1]), font=big) + 26 * s)
         d.text((ax, y0 + 22 * s), self.t["altitude"], font=lab, fill=MUTED)
         d.text((ax, y0 + 44 * s), fmt_m(st["head_elev"]), font=big, fill=ACCENT_LIGHT)
         # leg stats underneath

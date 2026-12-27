@@ -28,6 +28,10 @@ went. Use them to calibrate, not as a checklist.
 | a thumbnail script exec'd from the channel folder to draw the green series label | the thumbnail templates had no series label | `"series": true` and `pill` in video-thumbnail |
 | tags 894/500 found only at metadata check, after all languages were written | nothing showed the shared budget while translating | `localize.py apply` prints the budget per language |
 | two translation subagents overwrote each other's helper scripts in a shared scratchpad | no rule for parallel translators | video-localize: one folder per language, only the main agent applies |
+| two place cards covered the vlogger's chin; found in the finished preview | `check` read the card's text and time, never the picture under it | video-motion-graphics `check` finds faces under a card and gives a clear start |
+| 「我覺得縮圖我的人像沒有很帥，請幫我挑一張最好看的」; the agent scanned every clip for faces with an inline script | video-thumbnail only looked at one moment the agent already had in mind | `thumbnail.py faces`: every clip's best face per second on sheets |
+| the user's recorded voiceover was transcribed as the placeholder's words | the audio was cached by clip id, not by the file behind it | the cache is stamped with the file and made again when it changes |
+| three night clips were guessed to be log, so the 4K final drew them from their 720p proxies | the colour guess only looked at how flat the picture is | dark shadows with bright lamps are a night scene; `--assume-color --media` corrects one clip |
 
 ## Nothing to keep
 

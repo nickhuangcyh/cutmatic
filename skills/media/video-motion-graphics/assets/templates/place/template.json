@@ -7,5 +7,7 @@
   "max_duration": 8.0,
   "fade_out": 0.5,
   "title_max": 10,
-  "subtitle_max": 20
+  "subtitle_max": 20,
+  "box": {"left": 120, "bottom": 150, "extra_width": 96, "extra_height": 46,
+          "title_em": 66.6, "title_line": 73.6, "subtitle_em": 36.7, "subtitle_line": 47.6}
 }

@@ -169,6 +169,29 @@ def iter_footage(root: Path, kinds: tuple[str, ...] = ("video",)):
             yield p
 
 
+def pick_media(media: list[dict], names: list[str] | None) -> list[dict]:
+    """The clips a `--media` option names: by id, short id (DJI_0655) or file name; all when `names` is empty.
+
+    A name that matches nothing (or several clips) stops the run. It used to be ignored: nine ids
+    passed as one word by the shell gave "0 to do", which read as "already up to date"."""
+    if not names:
+        return media
+    keys = [(m, {m["id"].lower(), Path(m.get("path", "")).name.lower(), Path(m.get("path", "")).stem.lower()})
+            for m in media]
+    want, bad = set(), []
+    for n in names:
+        key = Path(n).name.lower()
+        hits = [m for m, k in keys if key in k] or [m for m, _ in keys if short_id(m["id"]).lower() == Path(key).stem]
+        if len(hits) == 1:
+            want.add(hits[0]["id"])
+        else:
+            bad.append(f"'{n}'" + (f" (matches {', '.join(m['id'] for m in hits[:4])})" if hits else ""))
+    if bad:
+        hint = " — give each clip as its own argument" if any(" " in n.strip() for n in names) else ""
+        raise SystemExit(f"--media: no single clip for {', '.join(bad)}{hint}. Ids are in .edit/media/index.json.")
+    return [m for m in media if m["id"] in want]
+
+
 def short_id(media_id: str) -> str:
     """DJI_20261128114925_0655_D -> DJI_0655: camera file ids are long; labels need the counter."""
     parts = media_id.split("_")

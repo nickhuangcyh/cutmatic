@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["jsonschema>=4.22", "pillow>=10.4"]
+# dependencies = ["jsonschema>=4.22", "numpy>=1.26", "opencv-python-headless>=4.9", "pillow>=10.4"]
 # ///
 """Render the on-screen cards of .edit/plan/graphics.json and lay them on the timeline.
 
@@ -42,6 +42,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
+import cardfaces  # noqa: E402
 import cards as C  # noqa: E402
 import photo as P  # noqa: E402
 from editkit import assets, avoid, cardhtml, ffmpeg, lock, overlays, probe, timemap  # noqa: E402
@@ -165,6 +166,7 @@ def prepare(ws: Workspace) -> tuple[dict, dict, list[dict], list[str], list[str]
         if len(c["text_subtitle"]) > t["subtitle_max"]:
             warnings.append(f"{c['id']}: subtitle '{c['text_subtitle']}' is long (≤ {t['subtitle_max']} characters fits one line)")
     warnings += [f"hint: {h}" for h in C.arrival_lines(cards, spoken(ws, timeline), timemap.scene_spans(tl))]
+    warnings += cardfaces.warnings_for(ws, timeline.get("revision"), cards, tmpls, timemap.scene_spans(tl))
     errors += avoid_errors(ws, cards)
     return timeline, tl, cards, errors, warnings
 

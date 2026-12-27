@@ -5,7 +5,7 @@
 """Animated 3D route maps from a GPX file: one short clip per leg (and an overview).
 
     uv run scripts/route.py prepare --gpx recorded.gpx [--distance 11.9] [--waypoint "指南宮=10:36:30" "貓空站=DJI_0926"]
-    uv run scripts/route.py plan --gpx route.gpx [--legs "二子坪,大屯山西峰,…"] [--title T] [--root DIR]
+    uv run scripts/route.py plan --gpx route.gpx [--legs "二子坪,大屯山西峰,…"] [--stops "二子坪,…"] [--climb 164 184] [--title T] [--root DIR]
     uv run scripts/route.py still route-02 [--t 2.5] [--root DIR]
     uv run scripts/route.py render [--only route-01 …] [--leg-len 5] [--overview-len 6] [--no-overview]
 
@@ -29,7 +29,7 @@ import math
 import re
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -51,7 +51,11 @@ WARN_OFF_TRACK = 150     # m between a waypoint and the track
 WARN_ELEV = 40           # m between a waypoint's stated height and the ground under it
 SNAP_RADIUS = 600        # m: how far a slipped summit waypoint may be from the track's high point
 SNAP_ELEV = 30           # m: that high point must match the stated height this closely
+NEAR_TRACK = timedelta(minutes=30)     # clips filmed this close to the recording belong to it
 SNAP_WINDOW = 100        # m along the track: the high point is the highest within ± this
+
+
+SECTION = re.compile(r"第\s*[0-9０-９一二三四五六七八九十]+\s*段|\b(section|stage|leg)\s*\d+", re.I)
 
 
 # ---------------------------------------------------------------------- model
@@ -60,7 +64,30 @@ def short_title(name: str) -> str:
     return re.sub(r"[（(].*?[）)]", "", name).strip() or name.strip()
 
 
-def build_model(ws: Workspace, gpx_path: Path, leg_names: list[str] | None, snap: bool = True) -> dict:
+def leg_pairs(wps: list[dict], stops: list[str] | None) -> list[tuple[int, int]]:
+    """Which waypoints each leg joins: neighbours, or neighbouring `stops` (the others stay labels)."""
+    if not stops:
+        return [(k, k + 1) for k in range(len(wps) - 1)]
+    names = [w["name"] for w in wps]
+    missing = [n for n in stops if n not in names]
+    if missing:
+        raise SystemExit(f"--stops not among the waypoints: {', '.join(missing)} (have: {', '.join(names)})")
+    at = [names.index(n) for n in stops]
+    if len(at) < 2 or any(b <= a for a, b in zip(at, at[1:])):
+        raise SystemExit("--stops needs at least two waypoints, in walking order")
+    return list(zip(at, at[1:]))
+
+
+def above_water(elev: list[float], stated: list[float | None]) -> list[float]:
+    """The profile without dips below sea level, unless the GPX itself has a place down there. Under a
+    river bridge the elevation grid reads the river bed: a riverside ride showed 海拔 -13 m."""
+    if any(e is not None and e < 0 for e in stated):
+        return elev
+    return [max(0.0, e) for e in elev]
+
+
+def build_model(ws: Workspace, gpx_path: Path, leg_names: list[str] | None, snap: bool = True,
+                stops: list[str] | None = None, app_climb: list[int] | None = None) -> dict:
     g = gpx.parse(gpx_path)
     if len(g["track"]) < 2:
         raise SystemExit(f"{gpx_path}: no track points (<trkpt>) — export the recorded track, not only waypoints.")
@@ -91,7 +118,8 @@ def build_model(ws: Workspace, gpx_path: Path, leg_names: list[str] | None, snap
                 moved[k] = (marks[k], float(T.sample(*marks[k])))
                 marks[k] = path[i]
     near = gpx.nearest_in_order(path, marks)
-    elev = gpx.corrected_profile(dist, dem, [(i, w["ele"]) for (i, _), w in zip(near, wps)])
+    elev = above_water(gpx.corrected_profile(dist, dem, [(i, w["ele"]) for (i, _), w in zip(near, wps)]),
+                       [w["ele"] for w in wps] + [p["ele"] for p in g["track"]])
     warnings = []
     wp_out = []
     for k, (w, (i, off), (mx, my)) in enumerate(zip(wps, near, marks)):
@@ -117,17 +145,18 @@ def build_model(ws: Workspace, gpx_path: Path, leg_names: list[str] | None, snap
                        **extra})
     warnings += track_warnings(g, raw, ws)
     legs = []
-    for k in range(len(wp_out) - 1):
-        a, b = wp_out[k], wp_out[k + 1]
+    for k, (ia, ib) in enumerate(leg_pairs(wp_out, stops)):
+        a, b = wp_out[ia], wp_out[ib]
         if b["index"] <= a["index"]:
             raise SystemExit(f"{b['name']} comes before {a['name']} along the track — check the --legs order.")
         up, down = gpx.climb(elev[a["index"]:b["index"] + 1])
         legs.append({"id": f"route-{k + 1:02d}", "from": a["name"], "to": b["name"], "i0": a["index"],
                      "i1": b["index"], "distance": round(dist[b["index"]] - dist[a["index"]], 1),
                      "up": round(up), "down": round(down)})
-    up, down = gpx.climb(elev)
+    up, down = app_climb or gpx.climb(elev)
     return {"version": 1, "gpx": str(gpx_path.resolve()), "gpx_sha": sha(gpx_path.read_bytes()),
             "title": short_title(g["name"]) if g["name"] else "", "legs_from": [w["name"] for w in wps], "snap": snap,
+            **({"stops": stops} if stops else {}), **({"app_climb": list(app_climb)} if app_climb else {}),
             "distance": round(dist[-1], 1), "up": round(up), "down": round(down),
             "waypoints": wp_out, "legs": legs, "warnings": warnings,
             "_runtime": {"frame": fr, "path": path, "dist": dist, "elev": elev, "terrain": T}}
@@ -180,30 +209,31 @@ def track_warnings(g: dict, raw: list, ws: Workspace) -> list[str]:
             out.append(f"the track looks drawn rather than recorded ({len(raw)} points every ~{med:.0f} m, "
                        f"{straight} dead-straight stretches): the line and distances are approximate")
     times = [p["time"] for p in g["track"] if p["time"]]
-    clips = footage_span(ws)
+    clips = filming_times(ws)
     if times and clips:
         t0, t1 = min(times), max(times)
-        f0, f1 = clips
-        span = max((f1 - f0).total_seconds(), 1.0)
-        shared = max(0.0, (min(t1, f1) - max(t0, f0)).total_seconds())
-        if shared / span < 0.5:
-            out.append(f"the GPX times ({t0.astimezone():%H:%M}–{t1.astimezone():%H:%M}) cover only "
-                       f"{shared / span:.0%} of the filming ({f0.astimezone():%H:%M}–{f1.astimezone():%H:%M}) — "
-                       "probably not this walk's recording; times are not shown")
+        during = sum(t0 - NEAR_TRACK <= c <= t1 + NEAR_TRACK for c in clips)
+        if during < len(clips) / 2:
+            out.append(f"only {during} of {len(clips)} clips were filmed during the GPX's times "
+                       f"({t0.astimezone():%Y-%m-%d %H:%M}–{t1.astimezone():%H:%M}) — probably not this walk's recording")
     return out
 
 
-def footage_span(ws: Workspace):
+def filming_times(ws: Workspace) -> list[datetime]:
+    """When each clip was filmed. Counted clip by clip, so a voiceover recorded the next day or a shot
+    borrowed from another trip doesn't stretch the filming over days; voiceover files are left out."""
     if not ws.media_index.exists():
-        return None
+        return []
     ts = []
     for m in read_json(ws.media_index)["media"]:
-        if m.get("creation_time"):
-            try:
-                ts.append(datetime.fromisoformat(m["creation_time"]))
-            except ValueError:
-                pass
-    return (min(ts), max(ts)) if ts else None
+        if m.get("creation_time_source") == "mtime" or Path(m.get("path", "")).parts[:1] == ("voiceover",):
+            continue
+        try:
+            t = datetime.fromisoformat(m.get("creation_time") or "")
+        except ValueError:
+            continue
+        ts.append(t if t.tzinfo else t.astimezone())
+    return ts
 
 
 def sha(b: bytes) -> str:
@@ -228,10 +258,13 @@ class Clip:
         n = len(model["legs"])
         if leg:
             k = int(leg["id"].split("-")[1])
-            self.card = {"line1": " · ".join(x for x in (model["title"], t["leg"].format(i=k, n=n)) if x),
+            # 「台北大縱走第八段 · 第 1 段」 reads as two sections: the trail's own number stands alone
+            count = "" if SECTION.search(model["title"] or "") else t["leg"].format(i=k, n=n)
+            self.card = {"line1": " · ".join(x for x in (model["title"], count) if x),
                          "title": f"{leg['from']} → {leg['to']}",
-                         "stats": f"{ov.fmt_km(leg['distance'])}  ·  {t['up']} {ov.fmt_m(leg['up'])}  ·  "
-                                  f"{t['down']} {ov.fmt_m(leg['down'])}"}
+                         # with the app's total climb on the overview, computed climbs would not add up to it
+                         "stats": ov.fmt_km(leg["distance"]) + ("" if model.get("app_climb") else
+                                  f"  ·  {t['up']} {ov.fmt_m(leg['up'])}  ·  {t['down']} {ov.fmt_m(leg['down'])}")}
         else:
             first, last = model["waypoints"][0]["name"], model["waypoints"][-1]["name"]
             self.card = {"line1": model["title"] or f"{first} → {last}",
@@ -402,7 +435,8 @@ def load_model(ws: Workspace) -> dict:
         raise SystemExit(f"the GPX {g} is gone — run plan again with its new path")
     if sha(g.read_bytes()) != plan["gpx_sha"]:
         print("the GPX changed since plan — re-planning", file=sys.stderr)
-    model = build_model(ws, g, plan.get("legs_from"), snap=plan.get("snap", True))
+    model = build_model(ws, g, plan.get("legs_from"), snap=plan.get("snap", True),
+                        stops=plan.get("stops"), app_climb=plan.get("app_climb"))
     model["title"] = plan.get("title", model["title"])
     return model
 
@@ -487,15 +521,16 @@ def cmd_prepare(args, ws: Workspace) -> int:
 
 def cmd_plan(args, ws: Workspace) -> int:
     model = build_model(ws, Path(args.gpx).expanduser(),
-                        [n.strip() for n in args.legs.split(",")] if args.legs else None, snap=not args.no_snap)
+                        [n.strip() for n in args.legs.split(",")] if args.legs else None, snap=not args.no_snap,
+                        stops=[n.strip() for n in args.stops.split(",")] if args.stops else None, app_climb=args.climb)
     if args.title is not None:
         model["title"] = args.title
     save_plan(ws, model)
     print(f"{model['title'] or '(no title)'}: {ov.fmt_km(model['distance'])}, up {model['up']} m, "
           f"down {model['down']} m, {len(model['legs'])} legs")
     for leg in model["legs"]:
-        print(f"  {leg['id']}  {leg['from']} → {leg['to']}  {ov.fmt_km(leg['distance'])}  "
-              f"+{leg['up']} m / -{leg['down']} m")
+        print(f"  {leg['id']}  {leg['from']} → {leg['to']}  {ov.fmt_km(leg['distance'])}"
+              + ("" if model.get("app_climb") else f"  +{leg['up']} m / -{leg['down']} m"))
     for w in model["warnings"]:
         print(f"  warning: {w}")
     print(f"→ {plan_path(ws).relative_to(ws.root)}. Next: route.py still route-01 (check the look), then render.")
@@ -592,6 +627,11 @@ def main() -> int:
     p = sub.add_parser("plan", help="read the GPX, check it, compute legs")
     p.add_argument("--gpx", required=True)
     p.add_argument("--legs", help="comma-separated waypoint names, in walking order (default: all, file order)")
+    p.add_argument("--stops", help="comma-separated waypoints where a leg starts or ends; the others stay on the "
+                                   "map as labels (default: every waypoint is a stop)")
+    p.add_argument("--climb", nargs=2, type=int, metavar=("UP", "DOWN"),
+                   help="total climb and descent in m as the hiking app shows them (GPS and terrain noise add up on a "
+                        "flat route); leg cards then show the distance only")
     p.add_argument("--title", help="route name on the cards (default: the GPX name)")
     p.add_argument("--no-snap", action="store_true",
                    help="keep summit waypoints where the GPX puts them, even when they slipped off the summit")
