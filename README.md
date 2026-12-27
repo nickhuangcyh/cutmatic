@@ -7,10 +7,14 @@
 ### You direct. Your agent edits.
 
 Turn a folder of raw footage into a finished vlog.<br>
-Your AI agent picks the shots, cuts the story, scores and mixes it.<br>
-You approve every step by talking, like you would with an assistant editor.
+Say what you want changed, and watch the timeline change.
 
-<img src="assets/demo/making-of.gif" alt="Making of a real vlog: notes typed to the agent in a terminal on the left, and what each one produced on the right: 187 clips watched, a 3D route map from the GPX, a rough-cut fix, a title card, place cards, captions, the 4K final and thumbnails in 9 languages" width="100%">
+<img src="assets/demo/studio-demo.gif" alt="The Studio at work: 534 clips from a trip to Japan become a first cut. The note 'Let this one run until I finish the sentence' makes the clip longer on the timeline and its captions follow, then 'Make the music a bit quieter' turns the music down" width="100%"><br>
+<sub>The real Studio, on 534 clips from a trip to Japan. Waits are cut and the chat is re-created.</sub>
+
+```bash
+npx skills add nickhuangcyh/cutmatic
+```
 
 **187 clips → a 12-minute 4K film in about an hour.**<br>
 30 minutes of the agent working, 30 minutes of me giving notes.<br>
@@ -25,6 +29,16 @@ By hand, the same film took me 6 to 18 hours over 2 to 4 days.
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-start-here)
 
 </div>
+
+## 🎛️ The Studio: drag it yourself, or just say it
+
+<img src="assets/demo/studio.jpg" alt="The Studio: the picture and captions on top, and the timeline with scenes, place cards, captions, B-roll, voice and music below" width="100%">
+
+Say *"open the Studio"* and the cut opens in Chrome, ready to play. It runs only on your computer, and nothing is rendered until you export.
+
+- **By hand.** Drag a clip longer, split, delete, move or swap a shot, type over a caption, edit a place card, turn the music down. You see and hear it at once.
+- **By talking.** Pick a clip and tell the agent *"let this one run until I finish the sentence"*. It changes the same timeline while you watch, and you both share one undo.
+- **Export once.** Music, mix, render and quality check run in one go, and only what changed is made again. On a 12-minute film, a new 1080p export after changing one clip took under 3 minutes. You can keep editing while it runs.
 
 ## ⏱️ Before and after
 
@@ -115,16 +129,6 @@ It works like an assistant editor. The agent does the work. You make the calls a
 
 The notes above are real, translated from the session that made the film.
 
-## 🎛️ The Studio: drag it yourself, or just say it
-
-<img src="assets/demo/studio.jpg" alt="The Studio: the picture and captions on top, and the timeline with scenes, place cards, captions, B-roll, voice and music below" width="100%">
-
-Say *"open the Studio"* and the cut opens in Chrome, ready to play. It runs only on your computer, and nothing is rendered until you export.
-
-- **By hand.** Drag a clip longer, split, delete, move or swap a shot, type over a caption, edit a place card, turn the music down. You see and hear it at once.
-- **By talking.** Pick a clip and tell the agent *"let this one run until I finish the sentence"*. It changes the same timeline while you watch, and you both share one undo.
-- **Export once.** Music, mix, render and quality check run in one go, and only what changed is made again. On a 12-minute film, a new 1080p export after changing one clip took under 3 minutes. You can keep editing while it runs.
-
 ## ✨ What you get
 
 - **Notes by talking, as many rounds as you need.** It isn't one-click generation. You say what's wrong in your own words, and the next cut fixes it. Cuts land between words. Fillers, stutters and retakes go (the last take stays). B-roll covers the talking, and a teaser opens the film.
@@ -151,10 +155,18 @@ Say *"open the Studio"* and the cut opens in Chrome, ready to play. It runs only
 | :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
 | 繁體中文 | English | 日本語 |
+
+<details>
+<summary>6 more languages</summary>
+
+| | | |
+| :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
 | 한국어 | 简体中文 | Español |
 | <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
 | Bahasa Indonesia | ไทย | Tiếng Việt |
+
+</details>
 
 ## 🆚 How it's different
 
