@@ -7,10 +7,14 @@
 ### 你當導演，Agent 來剪。
 
 把一整個資料夾的原始素材，剪成一支完整的 vlog。<br>
-你的 AI agent 負責挑鏡頭、剪故事、配樂和混音。<br>
-每一步都由你用說的來確認，就像跟剪輯助理合作一樣。
+想改哪裡就用說的，時間軸會當場改給你看。
 
-<img src="assets/demo/making-of.gif" alt="一支真實 vlog 的製作過程：左邊是在終端機裡對 agent 說的話，右邊是每句話做出來的成果：看完 187 段素材、用 GPX 做的 3D 路線地圖、粗剪修改、字卡、地點卡、字幕、4K 成片和 9 種語言的縮圖" width="100%">
+<img src="assets/demo/studio-demo-zh-TW.gif" alt="Studio 實際操作：534 支日本旅行素材變成初剪；說「這段讓我把話講完」，時間軸上的片段就變長、字幕也跟上；再說「配樂小聲一點」，配樂就降低" width="100%"><br>
+<sub>Studio 實機操作，素材是 534 支日本旅行影片。等待時間已剪掉，對話框為重現。</sub>
+
+```bash
+npx skills add nickhuangcyh/cutmatic
+```
 
 **187 段素材 → 一支 12 分鐘的 4K 影片，大約一小時。**<br>
 agent 自己跑 30 分鐘，我給意見 30 分鐘。<br>
@@ -25,6 +29,16 @@ agent 自己跑 30 分鐘，我給意見 30 分鐘。<br>
 [![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI-111827)](#-從這裡開始)
 
 </div>
+
+## 🎛️ Studio：自己拖，或用說的
+
+<img src="assets/demo/studio-zh-TW.jpg" alt="Studio：上方是畫面和字幕，下方的時間軸有場次、地點卡、字幕、B-roll、人聲和配樂" width="100%">
+
+說一句 *「打開 Studio」*，剪輯就會在 Chrome 打開，馬上能播。它只在你的電腦上執行，按下輸出前都不用渲染。
+
+- **自己動手。** 把片段拉長、切開、刪除、搬移、換鏡頭，直接改字幕和地點卡，把配樂調小聲。馬上看得到、聽得到。
+- **用說的。** 選一個片段，跟 agent 說 *「這段放長到講完」*。它會在你眼前改同一條時間軸，復原也是共用的。
+- **最後輸出一次。** 配樂、混音、渲染、品質檢查一次跑完，只重做有改到的部分。一支 12 分鐘的影片，改一個片段後重新輸出 1080p 不到 3 分鐘，輸出時還能繼續剪。
 
 ## ⏱️ 以前 vs 現在
 
@@ -115,16 +129,6 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 以上都是剪這支片時我實際講的話，原文照錄。
 
-## 🎛️ Studio：自己拖，或用說的
-
-<img src="assets/demo/studio-zh-TW.jpg" alt="Studio：上方是畫面和字幕，下方的時間軸有場次、地點卡、字幕、B-roll、人聲和配樂" width="100%">
-
-說一句 *「打開 Studio」*，剪輯就會在 Chrome 打開，馬上能播。它只在你的電腦上執行，按下輸出前都不用渲染。
-
-- **自己動手。** 把片段拉長、切開、刪除、搬移、換鏡頭，直接改字幕和地點卡，把配樂調小聲。馬上看得到、聽得到。
-- **用說的。** 選一個片段，跟 agent 說 *「這段放長到講完」*。它會在你眼前改同一條時間軸，復原也是共用的。
-- **最後輸出一次。** 配樂、混音、渲染、品質檢查一次跑完，只重做有改到的部分。一支 12 分鐘的影片，改一個片段後重新輸出 1080p 不到 3 分鐘，輸出時還能繼續剪。
-
 ## ✨ 你會得到什麼
 
 - **用說的給意見，想修幾輪就修幾輪。** 不是一鍵生成。你用自己的話說哪裡不對，下一版就改好。切點落在字與字之間。贅詞、口吃和重講都會拿掉（保留最後一次）。B-roll 蓋在講話上，開頭再放一段預告。
@@ -151,10 +155,18 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
 | 繁體中文 | English | 日本語 |
+
+<details>
+<summary>另外 6 種語言</summary>
+
+| | | |
+| :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
 | 한국어 | 简体中文 | Español |
 | <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
 | Bahasa Indonesia | ไทย | Tiếng Việt |
+
+</details>
 
 ## 🆚 有什麼不一樣
 
