@@ -28,7 +28,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "_shared")]
-from editkit import cutting, lock, ops, timemap  # noqa: E402
+from editkit import channel, cutting, lock, ops, timemap  # noqa: E402
 from editkit.cutting import GUARD, LEAD, TAIL  # noqa: E402
 from editkit.filelock import editing  # noqa: E402
 from editkit.jsonio import read_json, write_json  # noqa: E402
@@ -44,8 +44,12 @@ WORD_LEAD = 0.15    # s; B-roll placed `at_word` comes in this much before the w
 FLASH_GAP = 0.1     # s; gaps this short between B-roll entries are always closed (a flash of the face)
 COVER_GAP = 0.2     # s; with `cover`, gaps up to this long are closed by stretching the earlier entry
 MIN_EXPOSED = 0.02  # s; less than a frame of the speaker showing is not worth a warning
+ROOM_MIN = 1.5      # s; a talking clip that ends this long before its picture does (or the next word) is listed
+LEFT_OUT_SHOWN = 12 # sentences left out that are printed; the rough cut's .md lists all of them
 REPEAT_MIN = 6.0    # weight of a shared run of speech that counts as the same line said twice (CJK char 1, word 1.5)
-COMMON_PHRASES = ("給大家看一下", "跟大家分享", "我們現在要去", "接下來我們要", "大家可以看到", "我們現在在")
+NAMES_LEFT = 4.0    # … of which at least this much must be something other than names from the glossary
+COMMON_PHRASES = ("給大家看一下", "跟大家分享", "我們現在要去", "接下來我們要", "大家可以看到", "我們現在在",
+                  "好那我們繼續前往")
 REPEAT_FILLERS = set("嗯呃啊欸喔哦唉耶吧啦呀呢")
 
 
@@ -320,10 +324,25 @@ def _show(run: list[str]) -> str:
     return out
 
 
-def repeated_lines(items: list[tuple[str, str, float, list[dict]]]) -> list[str]:
+def without_names(run: list[str], names: list[list[str]]) -> list[str]:
+    """What is left of a shared run once the glossary's names are taken out."""
+    out, i = [], 0
+    while i < len(run):
+        n = next((n for n in names if run[i:i + len(n)] == n), None)
+        if n:
+            i += len(n)
+        else:
+            out.append(run[i])
+            i += 1
+    return out
+
+
+def repeated_lines(items: list[tuple[str, str, float, list[dict]]], names: list[str] = ()) -> list[str]:
     """The same line said in several places ("大家好我是…" in every selfie, the same verdict
     twice): a shared run of ≥ 6 CJK characters (or 4 words) in two or more speech items
-    outside the teaser (S00, where reuse is the point). One warning per phrase."""
+    outside the teaser (S00, where reuse is the point). One warning per phrase. `names` (the
+    glossary) don't count: a hike says its places again and again, and that is no repeat."""
+    known = sorted((t for t in (_tokens([{"text": n}]) for n in names) if t), key=len, reverse=True)
     toks = {iid: (_tokens(ws), at) for iid, scene, at, ws in items if scene != "S00"}
     k = 4
     seen: dict[tuple, set[str]] = {}
@@ -335,7 +354,8 @@ def repeated_lines(items: list[tuple[str, str, float, list[dict]]]) -> list[str]
     for a, b in pairs:
         run = _longest_run(toks[a][0], toks[b][0])
         phrase = _show(run)
-        if _weight(run) < REPEAT_MIN or any(norm_text(phrase) in c for c in COMMON_PHRASES):
+        if _weight(run) < REPEAT_MIN or _weight(without_names(run, known)) < NAMES_LEFT \
+                or any(norm_text(phrase) in c for c in COMMON_PHRASES):
             continue
         groups.setdefault(phrase, set()).update((a, b))
     merged: dict[str, set[str]] = {}
@@ -496,6 +516,12 @@ def compile_cut(fx: Footage, cut: dict) -> tuple[dict, list[str]]:
                             + ("; cover stretches the B-roll before it instead" if it.get("cover") else ""))
             continue
         media, a, e = shot_range(fx, b["shot"], length, b.get("in"), b.get("out"))
+        if e - a > item_end - at + 1e-6:           # an explicit in/out may be longer than what is left of the item
+            over = e - a - (item_end - at)
+            e = round(a + item_end - at, 3)
+            if over >= 0.1:
+                warnings.append(f"{b['id']}: its in/out is {over:.1f} s longer than what is left of {it['id']} — "
+                                "ended with the item, so it doesn't cover the next one")
         clip = {"id": b["id"], "scene": scene, "media": media, "in": a, "out": e, "track": "overlay",
                 "at": round(at, 3), "shot": fx.resolve(b["shot"]), "audio": {"role": "mute"},
                 **({"reason": b["why"]} if b.get("why") else {})}
@@ -503,8 +529,73 @@ def compile_cut(fx: Footage, cut: dict) -> tuple[dict, list[str]]:
         entry[3].append(clip)
     for it, start, end, laid_clips in laid.values():
         warnings += cover_item(fx, it["id"], start, end, laid_clips, bool(it.get("cover")))
-    warnings += repeated_lines([(iid, scene, clips[first]["at"], words) for iid, scene, first, words in spoken])
+    warnings += repeated_lines([(iid, scene, clips[first]["at"], words) for iid, scene, first, words in spoken],
+                               [n for t in fx.project.get("glossary") or [] for n in (t.get("term"), *(t.get("aliases") or [])) if n])
     return {"clips": clips}, warnings
+
+
+# ------------------------------------------------------------------ what the cut leaves out
+
+def left_out(fx: Footage, cut: dict) -> list[dict]:
+    """Sentences filmed but not in the cut, in shooting order. Earlier takes whose later take is
+    used are not listed: they are left out on purpose."""
+    used = {fx.resolve(s) for sc in cut["scenes"] for it in sc.get("items", []) for s in it.get("say", [])}
+    # a clip can also be used whole, as a shot with its own sound
+    spans = [shot_range(fx, it["shot"], it.get("len"), it.get("in"), it.get("out"))
+             for sc in cut["scenes"] for it in sc.get("items", [])
+             if "shot" in it and it.get("audio") == "voice" and fx.resolve(it["shot"]) in fx.shots]
+    out = []
+    for sid, seg in fx.sentences.items():
+        mid = (seg["start"] + seg["end"]) / 2
+        if sid in used or any(m == seg["media"] and a <= mid <= b for m, a, b in spans):
+            continue
+        if "retake_candidate" in seg.get("flags", []) and seg.get("retake_of") in used:
+            continue
+        out.append(seg)
+    return out
+
+
+def left_out_report(fx: Footage, segs: list[dict], keep_all: bool) -> list[str]:
+    """The lines build prints about talking that is not in the cut."""
+    if not segs:
+        return []
+    total = sum(s["end"] - s["start"] for s in segs)
+    lines = [f"  talking left out: {len(segs)} sentences, {total:.0f} s"
+             + (" — this channel keeps everything said to the camera (edit.keep_speech = all): put these back, or "
+                "tell the user which you left out and why" if keep_all else
+                " — tell the user what you left out, so they can ask for it back")]
+    longest = sorted(segs, key=lambda s: s["start"] - s["end"])[:LEFT_OUT_SHOWN]
+    for s in [x for x in segs if any(x is y for y in longest)]:
+        lines.append(f"    {fx.sid(s['id'])} {s['end'] - s['start']:4.1f}s {s.get('text', '').strip()[:48]}")
+    if len(segs) > len(longest):
+        lines.append(f"    … {len(segs) - len(longest)} more in the rough cut's .md")
+    return lines
+
+
+def picture_room(fx: Footage, clips: list[dict], cut: dict) -> list[tuple[str, float]]:
+    """(item id, seconds) of talking items that end well before their picture does: the camera may
+    still be turning to what was just talked about. Items with `hold` were already looked at."""
+    held = {it["id"] for sc in cut["scenes"] for it in sc.get("items", []) if "say" in it and "hold" in it}
+    said = {it["id"] for sc in cut["scenes"] for it in sc.get("items", []) if "say" in it}
+    last: dict[str, dict] = {}
+    for c in clips:
+        iid = re.sub(r"-\d+$", "", c["id"])
+        if c.get("track", "main") == "main" and iid in said and iid not in held:
+            last[iid] = c
+    out = []
+    for iid, c in last.items():
+        nxt = [w["start"] - GUARD for w in fx.words.get(c["media"], []) if w["start"] >= c["out"] - 1e-6]
+        room = min([fx.media[c["media"]].get("duration") or c["out"], *nxt[:1]]) - c["out"]
+        if room >= ROOM_MIN:
+            out.append((iid, round(room, 1)))
+    return out
+
+
+def channel_prefs(fx: Footage) -> dict:
+    try:
+        return channel.edit_prefs(fx.ws)
+    except Exception:  # noqa: BLE001 — a broken channel file must not stop the cut; metadata.py reports it
+        return {}
 
 
 def output_settings(fx: Footage, clips: list[dict], cut: dict) -> dict:
@@ -599,6 +690,12 @@ def main() -> int:
     print("\n".join(rows))
     for w in warnings:
         print(f"  warning: {w}")
+    missing, room = left_out(fx, cut), picture_room(fx, tl["clips"], cut)
+    print("\n".join(left_out_report(fx, missing, channel_prefs(fx).get("keep_speech") == "all")), end="\n" if missing else "")
+    if room:
+        print("  picture left after the last word: " + ", ".join(f"{i} +{r:g}s" for i, r in room)
+              + " — look at the ends (video-qc sheet.py --ends) and give `hold` where the camera is still turning to "
+                "what was just talked about")
     if args.dry_run:
         print("(dry run: nothing written)")
         return 0
@@ -609,7 +706,7 @@ def main() -> int:
         with editing(fx.ws):
             write_json(fx.ws.timeline, tl, schema="timeline")
             ops.close_log(fx.ws, tl["revision"])
-        write_review(fx, tl, cut)
+        write_review(fx, tl, cut, missing, dict(room))
     print("Next: render the rough cut (video-render --roughcut), then video-qc.")
     return 0
 
@@ -619,7 +716,7 @@ def fmt(t: float) -> str:
     return f"{int(m):02d}:{s:04.1f}"
 
 
-def write_review(fx: Footage, tl: dict, cut: dict) -> None:
+def write_review(fx: Footage, tl: dict, cut: dict, missing: list[dict] = (), room: dict[str, float] | None = None) -> None:
     """A readable list of the cut for review gate 2: what plays when, in the user's terms."""
     lines = [f"# Rough cut r{tl['revision']} — {fmt(tl['settings']['duration'])}", ""]
     for sc in tl["scenes"]:
@@ -638,8 +735,12 @@ def write_review(fx: Footage, tl: dict, cut: dict) -> None:
                 what = "「" + "".join(ws).strip() + "」"
             kind = "B-roll " if c.get("track") == "overlay" else ""
             lines.append(f"- {fmt(c['at'])} **{c['id']}** {kind}{fx.sid(c['media'])} "
-                         f"{c['in']:.1f}-{c['out']:.1f}s {what}")
+                         f"{c['in']:.1f}-{c['out']:.1f}s {what}"
+                         + (f" (+{room[c['id']]:g}s of picture left)" if room and c["id"] in room else ""))
         lines.append("")
+    if missing:
+        lines += [f"## Talking not in the cut ({sum(s['end'] - s['start'] for s in missing):.0f} s)", "",
+                  *(f"- {fx.sid(s['id'])} {s['end'] - s['start']:.1f}s 「{s.get('text', '').strip()}」" for s in missing), ""]
     path = fx.ws.edit / "plan" / f"roughcut-r{tl['revision']}.md"
     path.write_text("\n".join(lines), encoding="utf-8")
 

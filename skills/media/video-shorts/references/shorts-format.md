@@ -49,7 +49,8 @@ plan; `render`, `cover` and `full` fill in what they produce; youtube-publish re
   - `cx`: `[[film seconds, 0–1], …]` horizontal centre of a 4:3 / 1:1 / full crop, linear
     between keyframes. 0.5 when left out. Use it to keep a face or the action in the box.
   - `label`: shown when the segment starts, ≤ 3 s (第 2 天, 隔天早上…), cut short by the next
-    label and the end text.
+    label and the end text. A label that names what is in the picture (第 4 隻) must not run
+    on over another shot: `"label_hold": false` ends it with its segment (`check` warns).
   - `caps`: caption overrides `[start, end, text]` in film seconds, instead of the film's
     captions for this segment (a line cut in half by the segment, a shorter wording); `[]`
     shows none. Otherwise film captions that overlap the segment by 0.15 s are shown.

@@ -550,3 +550,55 @@ def test_render_refuses_avoid_terms_in_any_language(ws):
     W(ws.edit / "plan" / "thumbnails.json", plan)
     r = run(ws, "render")
     assert r.returncode == 1 and "T1 subtext: contains 「某某旅行社」" in r.stdout
+
+
+# ------------------------------------------------------------------ a person from another frame
+
+def person_and_mask():
+    src = Image.new("RGB", (1920, 1080), (200, 30, 30))
+    mask = Image.new("L", src.size)
+    mask.paste(255, (800, 200, 1200, 1080))
+    mask.paste(255, (1300, 200, 1400, 300))                 # a lantern the cut-out kept
+    return src, mask
+
+
+def test_person_from_another_frame_stands_on_the_picture():
+    src, mask = person_and_mask()
+    base = Image.new("RGBA", (1280, 720), (0, 0, 200, 255))
+    erase = [[[1250 / 1920, 0.1], [1450 / 1920, 0.1], [1450 / 1920, 0.4], [1250 / 1920, 0.4]]]
+    area = T.place_person(base, src, mask, {"frame": "C01", "x": 0.75, "height": 0.8, "erase": erase}, amount=0)
+    assert area.getbbox()[3] == 720 and area.getbbox()[1] == pytest.approx(144, abs=2)
+    x0, _, x1, _ = area.getbbox()
+    assert (x0 + x1) / 2 == pytest.approx(960, abs=3)        # centred without the lantern
+    assert base.getpixel((960, 500))[0] > 150 and base.getpixel((200, 500))[2] == 200
+    assert min(base.getpixel((x0 - 3, 500))[:3]) > 245                                # the white edge
+    assert T.room_beside(area, "left", 200, 720) == pytest.approx(x0, abs=2)
+    with pytest.raises(ValueError, match="mask is empty"):
+        T.place_person(base, src, Image.new("L", src.size), {"frame": "C01"})
+
+
+@needs_font
+def test_headline_on_top_stays_clear_of_the_person_and_the_lower_half():
+    font = T.font_for("zh")
+    v = {"template": "bold", "text": "山上[沒有人？]", "position": "left", "valign": "top", "shade": False,
+         "pill": "爬完 800 階", "pill_position": "center", "person": {"frame": "C01", "x": 0.8, "height": 0.8}}
+    _, layout = T.render(picture(), v, font, person=person_and_mask())
+    boxes = {n: b for n, b, _ in layout["boxes"]}
+    assert boxes["text"][3] <= 360 and boxes["text"][2] < 0.8 * 1280 - 150
+    assert abs(sum(boxes["pill"][::2]) / 2 - 640) <= 1
+
+
+@needs_font
+def test_small_text_is_not_thickened_and_is_centred_in_its_pill():
+    font = T.font_for("zh")
+    assert T.fit("台北大縱走", font, 700, 64, start=52, floor=26, stroke_ratio=0.0).stroke == 0
+    img = Image.new("RGBA", (1280, 720), (0, 0, 0, 255))
+    (x0, y0, x1, y1), _ = T.draw_label(img, "步道第七段", font, {"fill": "#000080", "border": "", "color": "#FFFFFF"})
+    ink = img.convert("RGB").getchannel("R").point(lambda p: 255 if p > 128 else 0).getbbox()
+    assert (ink[1] + ink[3]) / 2 == pytest.approx((y0 + y1) / 2, abs=1.5)
+
+
+def test_person_must_be_a_candidate():
+    rec = {"candidates": [{"id": "F01"}]}
+    plan = {"variants": [{"id": "T1", "frame": "F01", "template": "clean", "person": {"frame": "C09"}}]}
+    assert any("person.frame C09" in e for e in thumbnail.check_plan(plan, rec, None)[1])

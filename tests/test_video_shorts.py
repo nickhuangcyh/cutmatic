@@ -330,3 +330,26 @@ def test_render_a_two_segment_short(tmp_path):
     t["revision"] = 4
     W_(e / "timeline.json", t)
     assert shorts.cmd_render(ws, args) == 1
+
+
+def test_a_raw_clip_picture_has_no_place_card():
+    seg = {"a": 51.0, "b": 52.0, "vsrc": "DJI_0001", "vin": 1.0}
+    info = {"vsrc": lambda n: {"dur": 10.0}}
+    E, _ = K.check_short(short(segs=[seg]), ctx(**info))
+    assert not any("place card" in e for e in E)
+    E, _ = K.check_short(short(segs=[{"a": 51.0, "b": 52.0}]), ctx(**info))
+    assert any("place card" in e for e in E)
+
+
+def test_a_label_can_end_with_its_segment():
+    segs = [{"a": 0.0, "b": 1.0, "label": "第 4 隻"}, {"a": 5.0, "b": 15.0}]
+    _, W = K.check_short(short(segs=segs), ctx())
+    assert any("第 4 隻" in w and "label_hold" in w for w in W)
+
+    def label_end(segs):
+        return next(e["f1"] for e in K.events(short(segs=segs), K.snap(segs, FPS), [], FPS) if e["style"] == "Label")
+    assert label_end(segs) == pytest.approx(3 * FPS, abs=1)
+    segs[0]["label_hold"] = False
+    assert label_end(segs) == K.snap(segs, FPS)[0]["n"]
+    _, W = K.check_short(short(segs=segs), ctx())
+    assert not any("label_hold" in w for w in W)

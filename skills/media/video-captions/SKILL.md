@@ -53,7 +53,9 @@ A new source clip always starts a new caption (teaser bites don't run together).
    `.edit/render/roughcut_captions.mp4` (QuickTime: View → Subtitles if they don't show; the
    review lines' times match the player's). Say how many captions, what you
    fixed (a short list), what you were unsure about (with ids), and the reading-speed
-   warnings. Tell them how to edit: change the text after `|`, ` / ` splits, empty
+   warnings. Tell them **how to open it**: `.edit` is a hidden folder that Finder doesn't show,
+   so give them `open -e .edit/captions/review.md` (macOS) or the full path. Tell them how to
+   edit: change the text after `|`, ` / ` splits, empty
    removes, then say they're done. They can also just tell you ("k0039 的竹峰改主峰"), or
    name the rough cut's clip id they saw on screen ("c006 達成 九五峯"): every line shows
    its clips as `[c006]`, so `grep '\[c006' review.md` finds the lines to edit.

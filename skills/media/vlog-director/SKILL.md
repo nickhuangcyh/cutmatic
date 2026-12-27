@@ -52,6 +52,10 @@ user's choices from earlier episodes of the series, so apply them from the outli
 unless the user says otherwise for this video:
 - `teaser_title_card` — a title card (the video's question or title, on its
   `background`) right after the teaser.
+- `keep_speech: all` — the first rough cut already has everything said to the camera, in
+  shooting order; only repeated takes and unclear lines go. Suggest what could be trimmed,
+  don't trim it.
+- `route_maps` — `per_leg` (a 3D map at the start of every leg), `overview` or `none`.
 - `never_mute_clips` — never mute a whole clip's sound; pick a clean range of it instead.
 - `music.genres` — look for these first when picking a track per music block.
 - `cards.heights: official` — place cards give the summit's published height, not the GPX one.
@@ -82,8 +86,12 @@ Don't read the raw analysis JSON.
   default when the channel pref `edit.teaser_title_card.enabled` is true. It is rendered
   with video-motion-graphics `graphics.py asset title-01 --template title --text "…"` and
   cut in as `{"asset": "title-01"}` (cut-format.md, "Asset item").
-- **End info card (optional):** a 10–12 s still with the hike's facts (distance, climb,
-  time) after the goodbye, on an upbeat track of its own — its own music block.
+- **How much of the talking stays** — ask, unless the channel pref `edit.keep_speech` says:
+  everything they said to the camera, or your pick of it? With "your pick", say in the
+  outline how many minutes of talking you would leave out. In a real edit the first cut
+  silently dropped 200 s of talking the user had recorded for the viewers.
+- **End info card (optional):** the film's very last picture, a 10–12 s still with the
+  hike's facts (distance, climb, time) after the goodbye, on an upbeat track of its own — its own music block.
 - **Music blocks:** neighbouring scenes grouped into blocks of 2–3 min, each with a mood;
   the teaser is its own block (outline-template.md, "Music blocks").
 - **Trips of several days:** read `references/travel.md` — camera clocks, the itinerary
@@ -110,7 +118,14 @@ After the user approves (or changes) the outline:
    scene far over its planned length, a **repeated line** (the same self-introduction or
    verdict in several places — keep one, ask which), a voiceover whose speaker shows
    between B-roll (`cover`). Put B-roll that matches a word on that word (`at_word`).
-   Fix cut.json and rebuild until clean.
+   Fix cut.json and rebuild until clean. It also prints:
+   - **talking left out**: sentences that are not in the cut (earlier takes excepted), with
+     the full list in `roughcut-r<N>.md`. Put back what you didn't mean to drop, and **tell
+     the user what stays out and why** with the first rough cut.
+   - **picture left after the last word**: clips cut while the camera may still be turning
+     to what was talked about. Look at them in one go with video-qc's
+     `sheet.py --ends c131 c148`, and give those that need it a `hold`, so viewers have time
+     to see the sign or the view.
 3. Check the length against the outline; adjust before rendering, not after.
 4. **Route maps** (if the user wants them and has a GPX): run **video-route-map**
    (`plan` → pass on its GPX warnings → `still` → `render`), then add `{"asset": "route-01"}`
@@ -137,7 +152,9 @@ They approve with 「核准畫面」 in the page, or tell you and you run `lock.
 revision the page has shown). The file is checked when it is exported.
 
 **With renders:**
-1. Run **video-render** `--roughcut`, then **video-qc**. If qc fails, fix the cause in
+1. Run **video-render** `--roughcut`, then **video-qc**, and look at the whole cut on
+   video-qc's contact sheet (`sheet.py`): B-roll that doesn't match what is said, the same
+   view twice, a face where a place is described. If qc fails, fix the cause in
    cut.json (e.g. a word cut at a clip edge → choose sentences differently or remove a
    transition; black or frozen picture → replace the shot), rebuild, render, qc again.
 2. Show the user: the file, total length, the scene list with timecodes (from build's

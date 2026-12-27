@@ -174,3 +174,12 @@ def test_repeated_lines_ignores_short_shared_bits():
     two = build.repeated_lines([("c001", "S01", 0.0, [{"text": w} for w in "we are going to the lake".split()]),
                                 ("c002", "S02", 9.0, [{"text": w} for w in "now we are going to see".split()])])
     assert len(two) == 1 and "we are going to" in two[0]
+
+
+def test_place_names_said_again_are_not_repeated_lines():
+    words = lambda s: [{"text": ch} for ch in s]  # noqa: E731
+    items = [("c001", "S01", 0.0, words("我們走石門古道上觀景平台")), ("c002", "S02", 60.0, words("石門古道上觀景平台到了"))]
+    assert build.repeated_lines(items)
+    assert build.repeated_lines(items, ["石門古道", "觀景平台"]) == []
+    again = [("c001", "S01", 0.0, words("石門古道真的非常非常難走")), ("c002", "S02", 9.0, words("石門古道真的非常非常難走"))]
+    assert build.repeated_lines(again, ["石門古道"])

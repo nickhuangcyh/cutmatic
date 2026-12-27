@@ -73,6 +73,11 @@
                 "top-right"
               ],
               "default": "top-left"
+            },
+            "radius": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Corner radius of the label and the pill in px (default: fully round ends)."
             }
           },
           "additionalProperties": false
@@ -188,6 +193,21 @@
         "never_mute_clips": {
           "type": "boolean",
           "description": "Read by vlog-director: never mute a whole clip's sound; pick a clean range of it instead."
+        },
+        "keep_speech": {
+          "enum": [
+            "all",
+            "best"
+          ],
+          "description": "Read by vlog-director: all = the first rough cut already has everything said to the camera, in shooting order (only repeated takes and unclear lines go), and slow parts are suggested, not cut; best (the default) = the director picks."
+        },
+        "route_maps": {
+          "enum": [
+            "per_leg",
+            "overview",
+            "none"
+          ],
+          "description": "Read by vlog-director when the video has a GPX: a 3D map at the start of every leg, only the overview, or none."
         },
         "teaser_title_card": {
           "type": "object",

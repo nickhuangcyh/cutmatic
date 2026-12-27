@@ -192,8 +192,9 @@ class TextBox:
 
 
 def fit(text: str, font_path: Path | None, max_w: int, max_h: int, start: int = 230, floor: int = 60,
-        stroke_ratio: float = 0.09) -> TextBox:
-    """The biggest size at which the lines fit in max_w × max_h (wrapping a single long line once)."""
+        stroke_ratio: float = 0.09, wrap_gain: float = 0.0) -> TextBox:
+    """The biggest size at which the lines fit in max_w × max_h (wrapping a single long line once, when
+    that makes the text more than `wrap_gain` bigger)."""
     candidates = [split_lines(text)]
     if not candidates[0]:
         raise ValueError("no text to draw")
@@ -206,7 +207,7 @@ def fit(text: str, font_path: Path | None, max_w: int, max_h: int, start: int = 
         size = start
         while size >= floor:
             f = load_font(font_path, size)
-            stroke = max(2, round(size * stroke_ratio))
+            stroke = max(2, round(size * stroke_ratio)) if stroke_ratio else 0
             line_h = round(size * 1.12)
             w = max(f.getlength(plain(ln)) for ln in lines) + 2 * stroke
             h = line_h * len(lines) + 2 * stroke
@@ -215,11 +216,11 @@ def fit(text: str, font_path: Path | None, max_w: int, max_h: int, start: int = 
             size -= 4
         size = max(size, floor)
         f = load_font(font_path, size)
-        stroke = max(2, round(size * stroke_ratio))
+        stroke = max(2, round(size * stroke_ratio)) if stroke_ratio else 0
         box = TextBox(lines, size, font_path, stroke, round(size * 1.12),
                       round(max(f.getlength(plain(ln)) for ln in lines) + 2 * stroke),
                       round(size * 1.12) * len(lines) + 2 * stroke)
-        if best is None or box.size > best.size + 8:     # wrap only when it makes the text clearly bigger
+        if best is None or box.size > best.size * (1 + wrap_gain) + 8:     # wrap only when it makes the text clearly bigger
             best = box
     return best
 
@@ -280,7 +281,27 @@ def rounded(img: Image.Image, xy, fill, radius: int) -> None:
     ImageDraw.Draw(img).rounded_rectangle(xy, radius=radius, fill=fill)
 
 
+def draw_centred(img: Image.Image, box: TextBox, xy: tuple[int, int, int, int], colour: str) -> tuple[int, int, int, int]:
+    """Text with its ink (not its font box, which sits low for Chinese) in the middle of xy; returns xy."""
+    if len(box.lines) > 1:
+        draw_box(img, box, (xy[0] + xy[2] - box.width) // 2, (xy[1] + xy[3] - box.height) // 2, colour, colour,
+                 align="center", shadow=False)
+        return xy
+    line = plain(box.lines[0])
+    x0, y0, x1, y1 = load_font(box.font_path, box.size).getbbox(line)
+    d = ImageDraw.Draw(img)
+    d.text(((xy[0] + xy[2] - x0 - x1) / 2, (xy[1] + xy[3] - y0 - y1) / 2), line, font=load_font(box.font_path, box.size),
+           fill=colour)
+    return xy
+
+
 # ------------------------------------------------------------------ templates
+
+def corner(style: dict, h: int) -> int:
+    """brand.label.radius in px; without it, fully round ends."""
+    r = style.get("radius")
+    return h // 2 if r is None else min(int(r), h // 2)
+
 
 def draw_label(img: Image.Image, text: str, font_path: Path | None, style: dict, margin: int = 40) -> tuple:
     """The series label: a pill in a top corner (台北大縱走第六段), the same on every episode.
@@ -292,35 +313,80 @@ def draw_label(img: Image.Image, text: str, font_path: Path | None, style: dict,
     x = margin if st.get("position", "top-left") != "top-right" else W - margin - w
     y = margin - 10
     if bw:
-        rounded(img, (x - bw, y - bw, x + w + bw, y + h + bw), st["border"], h // 2 + bw)
-    rounded(img, (x, y, x + w, y + h), st["fill"], h // 2)
-    draw_box(img, box, x + pad_x, y + pad_y, st["color"], st["color"], stroke_fill=st["color"], shadow=False)
+        rounded(img, (x - bw, y - bw, x + w + bw, y + h + bw), st["border"], corner(st, h) + bw)
+    rounded(img, (x, y, x + w, y + h), st["fill"], corner(st, h))
+    draw_centred(img, box, (x, y, x + w, y + h), st["color"])
     return (x - bw, y - bw, x + w + bw, y + h + bw), box.size
 
 
-def draw_pill(img: Image.Image, text: str, font_path: Path | None, colour: str, right: bool = True) -> tuple:
-    """A short fact in a coloured pill above the bottom corner (攻頂九五峯 375m), clear of the length badge."""
+def draw_pill(img: Image.Image, text: str, font_path: Path | None, colour: str, side: str = "right",
+              style: dict | None = None) -> tuple:
+    """A short fact in a coloured pill (攻頂九五峯 375m): above the length badge on the right, or at the
+    bottom on the left or in the centre."""
     box = fit(text, font_path, round(W * 0.5), 76, start=60, floor=28, stroke_ratio=0.0)
     pad_x, pad_y = 26, 14
     w, h = box.width + 2 * pad_x, box.height + 2 * pad_y
-    x = W - 44 - w if right else 44
-    y = BADGE_ZONE[1] - 22 - h
+    x = {"right": W - 44 - w, "left": 44, "center": (W - w) // 2}[side]
+    y = BADGE_ZONE[1] - 22 - h if side == "right" or x + w > BADGE_ZONE[0] else H - 36 - h
     fg = "#000000" if luminance(hex_rgb(colour)) > 0.55 else "#FFFFFF"
-    rounded(img, (x, y, x + w, y + h), colour, h // 2)
-    draw_box(img, box, x + pad_x, y + pad_y, fg, fg, stroke_fill=fg, shadow=False)
+    rounded(img, (x, y, x + w, y + h), colour, corner(style or {}, h))
+    draw_centred(img, box, (x, y, x + w, y + h), fg)
     return (x, y, x + w, y + h), box.size
 
 
+def place_person(base: Image.Image, src: Image.Image, mask: Image.Image, spec: dict,
+                 amount: float = 1.0) -> Image.Image:
+    """Paste the person cut out of another frame (`mask`) onto the picture, standing on its bottom edge.
+    spec: x = centre as a fraction of the width, height = share of the picture's height, outline = white
+    edge, erase = polygons (fractions of the person's frame) the mask should not have kept.
+    Returns where the person stands (a W × H mask)."""
+    m = mask.convert("L").resize(src.size, Image.LANCZOS)
+    m = m.point(lambda p: 0 if p < 90 else min(255, (p - 90) * 255 // 130))       # no grey halo from the background
+    polygons = spec.get("erase") or []
+    if polygons:
+        hole = Image.new("L", src.size)
+        for poly in polygons:
+            ImageDraw.Draw(hole).polygon([(x * src.width, y * src.height) for x, y in poly], fill=255)
+        m.paste(0, (0, 0), hole.filter(ImageFilter.GaussianBlur(1.5)))
+    box = m.getbbox()
+    if box is None:
+        raise ValueError("the mask is empty — run cutout.py again, or erase less")
+    h = max(1, round(H * float(spec.get("height", 0.92))))
+    size = (max(1, round((box[2] - box[0]) * h / (box[3] - box[1]))), h)
+    person = enhance(src.convert("RGB"), amount).crop(box).resize(size, Image.LANCZOS)
+    m = m.crop(box).resize(size, Image.LANCZOS)
+    x, y = round(W * float(spec.get("x", 0.75)) - size[0] / 2), H - h
+    if spec.get("outline", True):
+        pad = 14
+        ring = Image.new("L", (size[0] + 2 * pad, h + pad))
+        ring.paste(m, (pad, pad))
+        ring = ring.filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.GaussianBlur(1))
+        base.paste((255, 255, 255, 255), (x - pad, y - pad), ring)
+    base.paste(person.convert("RGBA"), (x, y), m)
+    area = Image.new("L", (W, H))
+    area.paste(m, (x, y))
+    return area
+
+
+def room_beside(area: Image.Image, side: str, y0: int, y1: int) -> int:
+    """Pixels from the picture's `side` edge to the person, between the rows y0 and y1."""
+    box = area.crop((0, y0, W, y1)).point(lambda p: 255 if p > 128 else 0).getbbox()
+    return W if box is None else box[0] if side == "left" else W - box[2]
+
+
 def render(frame: Image.Image, v: dict, font_path: Path | None, brand: dict | None = None,
-           mask: Image.Image | None = None) -> tuple[Image.Image, dict]:
+           mask: Image.Image | None = None, person: tuple[Image.Image, Image.Image] | None = None) -> tuple[Image.Image, dict]:
     """Draw variant `v` ({template, text, subtext, accent, position, crop, enhance, cutout, label, pill,
-    pill_color}) on a frame. `label` is the series label (thumbnail.py fills it from the channel's series);
+    pill_color, person}) on a frame. `person` is (frame, mask) of the plan's `person`. `label` is the series label (thumbnail.py fills it from the channel's series);
     `pill` a short fact in a pill above the bottom corner.
     Returns the 1280×720 RGB image and its layout facts (text boxes, sizes) for the checks."""
     brand = brand or {}
     colors = brand.get("colors") or []
     accent = v.get("accent") or (colors[0] if colors else DEFAULT_ACCENT)
     base = enhance(crop16x9(frame.convert("RGB"), v.get("crop")), float(v.get("enhance", 1.0))).convert("RGBA")
+    area = None
+    if person is not None and v.get("person"):
+        area = place_person(base, person[0], person[1], v["person"], float(v.get("enhance", 1.0)))
     picture = base.copy()
     cut = None
     if mask is not None and v.get("cutout"):
@@ -334,7 +400,7 @@ def render(frame: Image.Image, v: dict, font_path: Path | None, brand: dict | No
         pos = "bottom"
     if pos == "auto":
         pos = "right" if busy_side(base) == "left" else "left"
-    layout = {"template": tmpl, "position": pos, "boxes": []}
+    layout = {"template": tmpl, "position": pos, "boxes": [], "picture": picture.convert("RGB")}
     margin = 56
     low = H - BADGE_ZONE[1] + 8                 # text at the bottom stays above the duration badge
     label, pill = has_text(v.get("label")), has_text(v.get("pill"))
@@ -345,24 +411,34 @@ def render(frame: Image.Image, v: dict, font_path: Path | None, brand: dict | No
         if tmpl == "badge" or pos == "center" or pos == lside:
             top = 40 - 10 + 64 + 2 * 14 + 10 + 24
     pill_h = 76 + 2 * 14 + 22 if pill else 0
+    pside = v.get("pill_position", "right")
 
     if tmpl == "bold" and text:
         center = pos == "center"
-        if center:
-            bottom_shade(base)
-        else:
-            side_shade(base, pos)
+        valign = "bottom" if center else v.get("valign", "middle")
+        if v.get("shade", True):
+            if center:
+                bottom_shade(base)
+            else:
+                side_shade(base, pos)
         max_w = W - 2 * margin if center else round(W * 0.56)
+        if area is not None and not center:          # as wide as the person leaves free, beside the head when on top
+            rows = {"top": (0, round(H * 0.45)), "middle": (top, H), "bottom": (H // 2, H)}[valign]
+            max_w = max(round(W * 0.4), room_beside(area, pos, *rows) - margin - 24)
         sub_h = 0
         if sub:
             sbox = fit(sub, font_path, max_w - 40, 110, start=86, floor=34, stroke_ratio=0.0)
             sub_h = sbox.height + 40
         bottom = H - (low if pos in ("center", "right") else margin)     # right-hand text stays above the badge
-        if pill and pos in ("center", "right"):
+        if pill and (center or pside in (pos, "center")):
             bottom -= pill_h
-        box = fit(text, font_path, max_w, bottom - top - sub_h - 20)
+        # text at the top or bottom leaves the other half to the picture
+        tall = bottom - top if center or valign == "middle" else min(bottom - top, round(H * 0.45))
+        # at the top or bottom one line is better than two: it leaves more of the picture
+        box = fit(text, font_path, max_w, tall - sub_h - 20, wrap_gain=0.0 if center or valign == "middle" else 0.35)
         total = box.height + (sub_h + 14 if sub else 0)
-        y = (bottom - total) if center else max(top, min((H - total) // 2, bottom - total))
+        y = (bottom - total if valign == "bottom" else top if valign == "top" else
+             max(top, min((H - total) // 2, bottom - total)))
         x = (W - box.width) // 2 if center else (margin if pos == "left" else W - margin - box.width)
         layout["boxes"].append(("text", draw_box(base, box, x, y, "#FFFFFF", accent,
                                                  align="center" if center else pos), box.size))
@@ -371,8 +447,7 @@ def render(frame: Image.Image, v: dict, font_path: Path | None, brand: dict | No
             sy = y + box.height + 14
             fg = "#000000" if luminance(hex_rgb(accent)) > 0.55 else "#FFFFFF"
             rounded(base, (sx, sy, sx + sbox.width + 40, sy + sub_h), accent, 14)
-            layout["boxes"].append(("subtext", draw_box(base, sbox, sx + 20, sy + 20, fg, fg, stroke_fill=fg,
-                                                        shadow=False), sbox.size))
+            layout["boxes"].append(("subtext", draw_centred(base, sbox, (sx, sy, sx + sbox.width + 40, sy + sub_h), fg), sbox.size))
 
     elif tmpl == "band" and text:
         band_h = round(H * 0.27)
@@ -401,8 +476,7 @@ def render(frame: Image.Image, v: dict, font_path: Path | None, brand: dict | No
             bx = margin if side == "left" else W - margin - bw
             rounded(base, (bx, top, bx + bw, top + bh), accent, bh // 2)
             fg = "#000000" if luminance(hex_rgb(accent)) > 0.55 else "#FFFFFF"
-            layout["boxes"].append(("badge", draw_box(base, bbox_, bx + 30, top + 18, fg, fg, stroke_fill=fg,
-                                                      shadow=False), bbox_.size))
+            layout["boxes"].append(("badge", draw_centred(base, bbox_, (bx, top, bx + bw, top + bh), fg), bbox_.size))
         if text:
             bottom_shade(base, 0.65, 0.55)
             box = fit(text, font_path, W - 2 * margin, round(H * 0.42))
@@ -412,7 +486,7 @@ def render(frame: Image.Image, v: dict, font_path: Path | None, brand: dict | No
 
     if pill:
         pc = v.get("pill_color") or DEFAULT_PILL
-        layout["boxes"].append(("pill", *draw_pill(base, pill, font_path, pc, right=True)))
+        layout["boxes"].append(("pill", *draw_pill(base, pill, font_path, pc, pside, lstyle)))
     if label:
         layout["boxes"].append(("label", *draw_label(base, label, font_path, lstyle)))
 

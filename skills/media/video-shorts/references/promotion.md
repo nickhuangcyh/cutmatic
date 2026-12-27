@@ -9,6 +9,9 @@ Read the long video's `.edit/publish/metadata.json` (title, hashtags, localizati
 the channel's profile (`youtube-metadata`: `metadata.py channel show`), so the Shorts speak
 like the channel.
 
+- **Don't answer the question** in the title, the description or the pinned comment, in any
+  language ("真相是長輩編的"): a viewer who knows the answer has no reason to watch, here or
+  the full video.
 - **title** (≤ 100 characters; aim for ~40 so it isn't cut on a phone): the hook in words,
   a little more than the burned-in title, with the place people search for. One or two
   emoji are fine here (not in the picture). 「去日本賞楓，竟然變賞雪？！楓紅配白雪的白川鄉 🍁❄️」

@@ -32,6 +32,25 @@ class YouTube:
         items = r.get("items") or []
         return items[0] if items else None
 
+    def recent_uploads(self, n: int = 25) -> list[dict]:
+        """The channel's newest uploads, private ones too: {id, title, uploaded, privacy, file, bytes}."""
+        ch = self.yt.channels().list(part="contentDetails", mine=True).execute().get("items") or []
+        if not ch:
+            raise RuntimeError("this Google account has no YouTube channel")
+        r = self.yt.playlistItems().list(part="contentDetails", maxResults=min(n, 50),
+                                         playlistId=ch[0]["contentDetails"]["relatedPlaylists"]["uploads"]).execute()
+        ids = [i["contentDetails"]["videoId"] for i in r.get("items") or []]
+        if not ids:
+            return []
+        r = self.yt.videos().list(part="snippet,status,fileDetails", id=",".join(ids)).execute()
+        out = []
+        for v in r.get("items") or []:
+            fd = v.get("fileDetails") or {}
+            out.append({"id": v["id"], "title": v["snippet"]["title"], "uploaded": v["snippet"].get("publishedAt", ""),
+                        "privacy": v["status"].get("privacyStatus", ""), "file": fd.get("fileName", ""),
+                        "bytes": int(fd.get("fileSize") or 0)})
+        return out
+
     def insert_video(self, file: Path, body: dict, progress=None) -> dict:
         from googleapiclient.http import MediaFileUpload
         media = MediaFileUpload(str(file), chunksize=16 * 1024 * 1024, resumable=True, mimetype="video/mp4")

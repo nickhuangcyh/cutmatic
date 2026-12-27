@@ -66,6 +66,10 @@ contrast, room for text on one side.
   the frames sharpest first. **Look at both grids.** Pick the frame where the gesture is
   complete, the eyes are open and the mouth is closed (or the expression is clear), and the
   picture is sharp. Then add it: `burst ... --pick 10.5` (or `frame --clip … --at 10.5`).
+- **The user's face is their choice.** Before building a thumbnail around it, show them the
+  face grid (each crop has its second) with 2–3 you recommend, and wait. What people picked
+  and rejected in real use: a slight natural smile, a straight head and open eyes; never a
+  mouth caught mid-word, even when that frame is the sharpest.
 - The user has a photo: `thumbnail.py frame --image ~/Desktop/photo.jpg`.
 - No good frame at all: say so. A weak thumbnail costs more than the time to shoot one.
 
@@ -88,7 +92,8 @@ Rules (`references/design.md`):
   was booked): `render` stops with an ERROR, in every language
 - one accent word in `[brackets]`
 - text on the calm side of the picture (`position: auto` finds it), never over a face or a
-  hand making a gesture: move it with `position` or `crop`
+  hand making a gesture: move it with `position`, `valign` (`top` keeps the lower half free for an animal or a
+  view) or `crop`, and the pill with `pill_position`
 - nothing in the bottom-right corner, where YouTube draws the length
 - each variant has a `why`
 
@@ -106,6 +111,12 @@ preview.jpg before showing anything.**
 - **Subject in front of the text:** `uv run scripts/cutout.py F03`. It runs locally and the
   first run downloads ~170 MB. Look at `masks/F03-cutout.png`, then set `"cutout": true` (or
   `"outline"` for a white edge).
+- **The person from another moment of the film** (the best view and the best face are rarely
+  the same frame): `cutout.py C07` for the face, then `"person": {"frame": "C07", "x": 0.8,
+  "height": 0.85}` in a variant whose `frame` is the view. The text stays beside them, and
+  every language gets the same picture. Look at `masks/C07-cutout.png`: take out leftovers
+  (a lantern, a strap) with `erase`. Only someone who was there in this film, over a place
+  of this film.
 - **AI-touched frame** (better light, sky, clarity): this sends the frame to OpenAI or
   Google, so **ask the user first** and name the provider. Then run
   `uv run scripts/ai.py F03 --provider openai --prompt "..." --confirmed`. It adds candidate

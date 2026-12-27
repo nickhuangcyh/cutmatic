@@ -29,12 +29,16 @@
 | `badge` | `badge` template: the pill's label (a number works best) |
 | `accent` | `#RRGGBB` (a CSS colour name also works). The default is the channel's first brand colour, otherwise yellow `#FFD400`. Text on an accent is black or white, whichever reads better |
 | `position` | `bold`: `auto` (text on the calmer side), `left`, `right`, `center` (bottom centre). `band`: `auto` (= `bottom`), `top`, `bottom`. `badge`: `auto` (= `left`), `left`, `right`. Any other is a plan error |
+| `valign` | `bold` on the `left` or `right`: `middle` (default), `top`, `bottom`. `top` and `bottom` keep the text in one line when it can be and leave the other half of the picture free |
+| `shade` | `bold`: `false` leaves the picture behind the headline undarkened (the outline carries it on most pictures) |
+| `person` | the person cut out of another frame of the film: `{"frame": "C07", "x": 0.8, "height": 0.85, "outline": true, "erase": [[[0.59, 0.42], …]]}`. `x` = their centre, `height` = share of the picture's height (they stand on the bottom edge), `erase` = polygons to take out of the mask, as fractions of their frame. Needs `scripts/cutout.py C07` first. Drawn under the text; the headline takes the room beside them |
 | `crop` | `x`, `y`: centre of the 16:9 window as fractions of the frame; `zoom` ≥ 1 to go closer |
 | `enhance` | 0–2: the contrast, colour and sharpness lift (default 1; 0 leaves the picture as shot) |
 | `cutout` | `true` puts the subject in front of the text, `"outline"` adds a white edge. Needs `scripts/cutout.py <frame>` first |
 | `series` | `true`: the channel's series label in a top corner (`channel.json` → `series[].label` with this episode's number from `.edit/project.json` → `series`, coloured by `brand.label`). The headline moves below it |
 | `label` | the label's text, when it should differ from the channel's (rare) |
 | `pill` | a short fact in a pill above the bottom-right corner, clear of the length badge (「攻頂九五峯 375m」) |
+| `pill_position` | `right` (default, above the length badge), `center` or `left` (at the bottom): keep it off a face |
 | `pill_color` | `#RRGGBB`, default red `#DC2626` |
 | `why` | one line for the user |
 

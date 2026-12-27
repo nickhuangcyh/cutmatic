@@ -109,9 +109,12 @@ full video goes public, evening local time). `check` again.
 - `uv run scripts/shorts.py full <link>` records the full video when the user gives its link.
 - `uv run scripts/shorts.py sheet` writes `upload.md`: what to paste and click per Short.
 - **Pushing is youtube-publish's job.** Once the user has uploaded the Shorts (private),
-  they run youtube-publish: `publish.py shorts attach S1 <link>` for each Short, then
+  they run youtube-publish: `publish.py shorts find` (finds the uploads by their file
+  size, no links needed) or `shorts attach S1 <link>` for each Short, then
   `publish.py shorts plan`, then `publish.py shorts send --confirmed` after they agree.
   Never send anything from here.
+- **Say the order plainly**, people ask: upload the Shorts **now**, as private, even before
+  the full video is out. Only the related video waits, until the full video is public.
 - **Studio steps the API can't do**, listed for the user: set each Short's related video to
   the full video, pick the cover frame, pin the comment.
 - Cross-posting: the `ig` file for Reels; for Threads, a post telling the story with the

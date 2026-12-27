@@ -192,6 +192,38 @@ def cmd_send(ws: Workspace, a) -> int:
 
 # ------------------------------------------------------------------ Shorts
 
+def find_shorts(ws: Workspace) -> int:
+    """Attach the Shorts the user uploaded without links, by the size of the file."""
+    data = PS.load(ws)
+    if not data:
+        print("no .edit/shorts/shorts.json — video-shorts makes it")
+        return 1
+    todo = [s["id"] for s in data["shorts"] if not s.get("youtube_id")]
+    if not todo:
+        print("every Short is attached already")
+        return 0
+    yt = connect(interactive=False)
+    uploads = yt.recent_uploads()
+    found = PS.match_uploads(ws, data["shorts"], uploads)
+    missing = 0
+    for sid in todo:
+        hits = found.get(sid, [])
+        if len(hits) == 1:
+            PS.attach(ws, sid, hits[0]["id"])
+            u = hits[0]
+            print(f"{sid} → {u['id']}: {u['file']}, uploaded {u['uploaded']}, {u['privacy']}, "
+                  f"now titled 「{u['title']}」")
+            continue
+        missing += 1
+        print(f"{sid}: " + ("no upload is this file (not uploaded yet, or rendered again since)" if not hits else
+                            f"{len(hits)} uploads fit ({', '.join(u['id'] for u in hits)}) — ask which one, then shorts attach"))
+    if missing:
+        print("newest uploads: " + "; ".join(f"{u['id']} {u['file'] or '?'} 「{u['title']}」"
+                                             for u in uploads[:8]))
+    print("next: publish.py shorts plan" if missing < len(todo) else "ask the user for the links, then shorts attach")
+    return 1 if missing else 0
+
+
 def cmd_shorts(ws: Workspace, a) -> int:
     if a.action == "attach":
         if len(a.args) != 2:
@@ -204,6 +236,8 @@ def cmd_shorts(ws: Workspace, a) -> int:
             return 1
         print(f"{a.args[0]} → {vid} (https://youtube.com/shorts/{vid}); next: publish.py shorts plan")
         return 0
+    if a.action == "find":
+        return find_shorts(ws)
     if a.action == "plan":
         plan = PS.make_plan(ws, a.args, a.privacy, a.force)
         PS.show(plan)
@@ -344,6 +378,8 @@ def status_shorts(ws: Workspace, yt) -> None:
                 print(f"      on YouTube: {st.get('privacyStatus')}, processing {pd.get('processingStatus', '?')}"
                       + (f", publishAt {st['publishAt']}" if st.get("publishAt") else "")
                       + f" — {(v.get('snippet') or {}).get('title', '')}")
+                for d in PS.differences(s, v) if sent.get("video_id") == vid else []:
+                    print(f"      NOT as planned: {d}")
 
 
 def status_video(ws: Workspace, rec: dict, yt) -> None:
@@ -388,8 +424,8 @@ def main() -> int:
     s = sub.add_parser("send")
     s.add_argument("--confirmed", action="store_true", help="the user agreed to the plan")
     s = sub.add_parser("shorts", help="the Shorts in .edit/shorts/shorts.json")
-    s.add_argument("action", choices=["attach", "plan", "send"])
-    s.add_argument("args", nargs="*", help="attach: S1 <link>; plan / send: which Shorts (default: every attached one)")
+    s.add_argument("action", choices=["find", "attach", "plan", "send"])
+    s.add_argument("args", nargs="*", help="find: attach what was uploaded, no links needed; attach: S1 <link>; plan / send: which Shorts (default: every attached one)")
     s.add_argument("--privacy", choices=list(P.PRIVACY), help="plan: set this privacy (only if the user chose it)")
     s.add_argument("--force", action="store_true", help="plan: send everything again, not only what changed")
     s.add_argument("--confirmed", action="store_true", help="send: the user agreed to the plan")

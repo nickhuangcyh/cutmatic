@@ -78,6 +78,10 @@ overwrites a line that already has text.
     better as one sentence.
   - `-` leaves a caption out (a filler that means nothing in translation).
 
+  Faster than editing each line: write `12|translation` lines (the cue's number, one per
+  line) to a file and run `localize.py fill en <file>`. It writes them into `review.md`,
+  refuses unknown or repeated numbers, and lists what is still empty.
+
   Work scene by scene. For long films or many languages, subagents can work in parallel if
   each gets the glossary. **Give each subagent its own languages and its own folder**:
   it edits only `.edit/localize/<lang>/` and keeps any helper script in

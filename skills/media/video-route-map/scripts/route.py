@@ -4,11 +4,15 @@
 # ///
 """Animated 3D route maps from a GPX file: one short clip per leg (and an overview).
 
+    uv run scripts/route.py prepare --gpx recorded.gpx [--distance 11.9] [--waypoint "指南宮=10:36:30" "貓空站=DJI_0926"]
     uv run scripts/route.py plan --gpx route.gpx [--legs "二子坪,大屯山西峰,…"] [--title T] [--root DIR]
     uv run scripts/route.py still route-02 [--t 2.5] [--root DIR]
     uv run scripts/route.py render [--only route-01 …] [--leg-len 5] [--overview-len 6] [--no-overview]
 
-`plan` reads the GPX, fetches open elevation data for the area (cached), checks the GPX
+`prepare` (optional) writes a copy of a recorded GPX to `.edit/route/`: smoothed until its
+length matches the hiking app's (GPS noise makes a raw track longer), with named waypoints
+where the user was at a clock time or when a clip was filmed. Use the copy for the maps and
+the place cards, so both show the same numbers. `plan` reads the GPX, fetches open elevation data for the area (cached), checks the GPX
 against the terrain (waypoints off their summit, a drawn-not-recorded track, times that
 don't match the footage), and writes `.edit/assets/route/plan.json` with each leg's
 distance and climb. `still` renders single frames to check the look. `render` makes
@@ -36,7 +40,7 @@ import overlay as ov  # noqa: E402
 import terrain as tr  # noqa: E402
 from editkit import assets, ffmpeg, fonts  # noqa: E402
 from editkit.jsonio import read_json  # noqa: E402
-from editkit.paths import Workspace  # noqa: E402
+from editkit.paths import Workspace, short_id  # noqa: E402
 from PIL import Image  # noqa: E402
 
 RENDER_VERSION = 1
@@ -403,6 +407,84 @@ def load_model(ws: Workspace) -> dict:
     return model
 
 
+def parse_zone(ws: Workspace):
+    """project.json `timezone` like "+08:00", else this machine's zone."""
+    project = read_json(ws.project) if ws.project.exists() else {}
+    if re.fullmatch(r"[+-]\d{2}:\d{2}", str(project.get("timezone", ""))):
+        return datetime.fromisoformat(f"2000-01-01T00:00:00{project['timezone']}").tzinfo
+    return datetime.now().astimezone().tzinfo
+
+
+def parse_when(ws: Workspace, text: str, track: list[dict]) -> datetime:
+    """"10:36[:30]" on the day of the track, an ISO date-time with a zone, or a clip id (when it was filmed)."""
+    index = read_json(ws.media_index)["media"] if ws.media_index.exists() else []
+    if m := re.fullmatch(r"(\d{1,2}):(\d{2})(?::(\d{2}))?", text):
+        first = next((p["time"] for p in track if p["time"]), None)
+        if first is None:
+            raise SystemExit("the GPX has no times — a waypoint can't be placed by clock time or clip")
+        if int(m[1]) > 23 or int(m[2]) > 59 or int(m[3] or 0) > 59:
+            raise SystemExit(f"{text}: not a time of day")
+        return first.astimezone(parse_zone(ws)).replace(hour=int(m[1]), minute=int(m[2]), second=int(m[3] or 0), microsecond=0)
+    hits = [c for c in index if text in (c["id"], short_id(c["id"]))]
+    if len(hits) == 1:
+        if not hits[0].get("creation_time") or hits[0].get("creation_time_source") == "mtime":
+            raise SystemExit(f"{text}: the clip has no recording time — give the clock time instead")
+        return datetime.fromisoformat(hits[0]["creation_time"])
+    try:
+        t = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        t = None
+    if t is None or t.tzinfo is None:
+        raise SystemExit(f"{text}: give HH:MM[:SS], a date-time with a zone, or one clip id"
+                         + (f" ({len(hits)} clips match)" if hits else ""))
+    return t
+
+
+def cmd_prepare(args, ws: Workspace) -> int:
+    src = Path(args.gpx).expanduser()
+    g = gpx.parse(src)
+    track = g["track"]
+    if len(track) < 2:
+        raise SystemExit(f"{src}: no track points")
+    raw = [(p["lat"], p["lon"]) for p in track]
+    pts, k = raw, 0
+    if args.distance:
+        pts, k = gpx.smooth_to(raw, args.distance * 1000)
+    add = []
+    for spec in args.waypoint or []:
+        name, _, when = spec.rpartition("=")
+        if not name.strip():
+            raise SystemExit(f"{spec}: write NAME=TIME or NAME=CLIP")
+        i = {"start": 0, "end": len(track) - 1}.get(when.strip())
+        if i is None:
+            t = parse_when(ws, when.strip(), track)
+            i = gpx.index_at(track, t)
+            if i is None:
+                raise SystemExit(f"{name}: {when} is outside the recorded track ({track[0]['time']} – {track[-1]['time']}), "
+                                 "or the track has no times")
+        add.append((name.strip(), i))
+    out = Path(args.out).expanduser() if args.out else ws.edit / "route" / f"{src.stem}-prepared.gpx"
+    if out.resolve() == src.resolve():
+        raise SystemExit("--out is the recorded GPX itself — write the copy somewhere else")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    gpx.write_prepared(src, out, pts, sorted(add, key=lambda x: x[1]))
+    d0, d1 = gpx.length(raw), gpx.length(pts)
+    print(f"track {ov.fmt_km(d0)} as recorded" + (f" → {ov.fmt_km(d1)} (mean of {2 * k + 1} points)" if k else ""))
+    if args.distance and abs(d1 - args.distance * 1000) > 0.03 * args.distance * 1000:
+        print(f"  warning: that is not {args.distance:g} km — " + (
+            "the app's distance is longer than the track: is it the same recording?" if d0 < args.distance * 1000 else
+            "smoothing this far is no longer GPS noise: was the recording paused or trimmed in the app?"))
+    dist = gpx.cumulative([gpx.Frame(*pts[0]).xy(*p) for p in pts])
+    for name, i in sorted(add, key=lambda x: x[1]):
+        t = track[i]["time"]
+        print(f"  {name}: {ov.fmt_km(dist[i])}" + (f", {track[i]['ele']:.0f} m" if track[i]["ele"] is not None else "")
+              + (f", {t.astimezone(parse_zone(ws)):%H:%M:%S}" if t and t.tzinfo else ""))
+    if g["waypoints"] and add:
+        print("  the GPX's own waypoints come first in the file: give plan --legs the names in walking order")
+    print(f"→ {out}. Next: route.py plan --gpx with this file (and use it for the place cards).")
+    return 0
+
+
 def cmd_plan(args, ws: Workspace) -> int:
     model = build_model(ws, Path(args.gpx).expanduser(),
                         [n.strip() for n in args.legs.split(",")] if args.legs else None, snap=not args.no_snap)
@@ -502,6 +584,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("prepare", help="a copy of a recorded GPX: the app's distance, waypoints by time or clip")
+    p.add_argument("--gpx", required=True)
+    p.add_argument("--distance", type=float, help="km the hiking app shows for this recording")
+    p.add_argument("--waypoint", nargs="+", metavar="NAME=WHEN", help="WHEN: 10:36[:30], a clip id, start or end")
+    p.add_argument("--out", help="default .edit/route/<name>-prepared.gpx")
     p = sub.add_parser("plan", help="read the GPX, check it, compute legs")
     p.add_argument("--gpx", required=True)
     p.add_argument("--legs", help="comma-separated waypoint names, in walking order (default: all, file order)")
@@ -522,6 +609,8 @@ def main() -> int:
         q.add_argument("--no-overview", action="store_true")
     args = ap.parse_args()
     ws = Workspace(args.root)
+    if args.cmd == "prepare":
+        return cmd_prepare(args, ws)
     if args.cmd == "plan":
         return cmd_plan(args, ws)
     if args.cmd == "still":
