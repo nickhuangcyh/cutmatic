@@ -13,7 +13,18 @@ film (vlog-director does) and doesn't render the film (video-render does).
 ## Steps
 
 1. First run on a machine: `uv run scripts/check_setup.py`.
-2. **Plan** from the footage folder:
+2. **Prepare a recorded track** (skip it for a GPX that already has waypoints and the right
+   length). Apps export a raw track: no named stops, and GPS noise that makes it longer than
+   the distance the app shows the user (13.5 km against 11.9 km in a real hike):
+   ```bash
+   uv run scripts/route.py prepare --gpx recorded.gpx --distance 11.9 \
+     --waypoint "世界山莊=start" "竹柏參道=DJI_0699" "指南宮=10:36:30" "政大後山=end"
+   ```
+   A waypoint is where the user was at a clock time, or when a clip was filmed (the clip that
+   shows the sign). Take the distance from the user's app; without it, leave `--distance` out.
+   The copy goes to `.edit/route/`; use it for `plan` **and** for the place cards
+   (graphics.json `gpx`), so the map and the cards show the same numbers.
+   **Plan** from the footage folder:
    ```bash
    uv run scripts/route.py plan --gpx ~/Downloads/trail.gpx [--legs "二子坪,大屯山西峰,大屯山南峰"] [--title "臺北大縱走第二段"]
    ```

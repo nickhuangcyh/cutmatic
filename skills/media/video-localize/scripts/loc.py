@@ -118,6 +118,35 @@ def parse_review(text: str) -> tuple[str | None, dict[str, tuple[str, str]]]:
     return stamp, got
 
 
+def parse_numbered(text: str) -> tuple[dict[str, str], list[str]]:
+    """`12|text` or `k0012 | text` per line → ({cue id: text}, lines that are neither)."""
+    got, bad = {}, []
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        m = re.match(r"\s*k?(\d+)\s*\|(.*)$", line)
+        if m and f"k{int(m[1]):04d}" not in got:
+            got[f"k{int(m[1]):04d}"] = m[2].strip()
+        else:
+            bad.append(line.strip())
+    return got, bad
+
+
+def fill_review(text: str, new: dict[str, str]) -> tuple[str, list[str]]:
+    """The review file with these translations written in (and their `auto` marks gone), and the ids
+    that are not in it."""
+    left, out = dict(new), []
+    for line in text.splitlines():
+        m = LINE.match(line.rstrip())
+        if m and m["id"] in left:
+            head = line.split("|", 1)[0].rstrip()
+            if m["auto"]:
+                head = re.sub(rf"\s+{AUTO}$", "", head)
+            line = f"{head} | {m['src'].strip()} | {left.pop(m['id'])}".rstrip()
+        out.append(line)
+    return "\n".join(out) + "\n", sorted(left)
+
+
 def parse_auto(text: str) -> set[str]:
     """Cue ids still marked `auto` (prefilled, not read yet)."""
     return {m["id"] for m in map(LINE.match, (ln.rstrip() for ln in text.splitlines())) if m and m["auto"]}

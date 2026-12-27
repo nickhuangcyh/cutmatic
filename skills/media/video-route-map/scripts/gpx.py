@@ -6,8 +6,10 @@ metres (x east, y north) around the route's centre.
 
 from __future__ import annotations
 
+import copy
 import math
 import xml.etree.ElementTree as ET
+from bisect import bisect_left
 from datetime import datetime
 from pathlib import Path
 
@@ -166,3 +168,75 @@ def corrected_profile(dist: list[float], elev: list[float], anchors: list[tuple[
             c = c0 + (c1 - c0) * ((d - d0) / (d1 - d0) if d1 > d0 else 0)
         out.append(e + c)
     return out
+
+
+# ------------------------------------------------------------------ preparing a recorded track
+
+MAX_WINDOW = 15     # points each side; more than this is not GPS noise any more
+
+
+def mean_path(pts: list[tuple[float, float]], k: int) -> list[tuple[float, float]]:
+    """Each point as the mean of its k neighbours on each side (fewer near the ends, which stay put)."""
+    out = []
+    for i in range(len(pts)):
+        n = min(k, i, len(pts) - 1 - i)
+        part = pts[i - n:i + n + 1]
+        out.append((sum(p[0] for p in part) / len(part), sum(p[1] for p in part) / len(part)))
+    return out
+
+
+def length(latlon: list[tuple[float, float]]) -> float:
+    fr = Frame(*latlon[0])
+    return cumulative([fr.xy(*p) for p in latlon])[-1]
+
+
+def smooth_to(latlon: list[tuple[float, float]], target: float) -> tuple[list[tuple[float, float]], int]:
+    """The least smoothing whose length comes closest to `target` metres, and its window (0 = as recorded)."""
+    best, best_k, gap = latlon, 0, abs(length(latlon) - target)
+    for k in range(1, MAX_WINDOW + 1):
+        pts = mean_path(latlon, k)
+        d = length(pts)
+        if abs(d - target) < gap:
+            best, best_k, gap = pts, k, abs(d - target)
+        if d <= target:
+            break
+    return best, best_k
+
+
+def index_at(track: list[dict], t: datetime) -> int | None:
+    """The track point nearest in time to t; None without times or > 2 min outside the recording."""
+    ts = [p["time"].timestamp() if p["time"] and p["time"].tzinfo else None for p in track]
+    if None in ts or any(a > b for a, b in zip(ts, ts[1:])):
+        return None
+    x = t.timestamp()
+    if not ts or x < ts[0] - 120 or x > ts[-1] + 120:
+        return None
+    i = bisect_left(ts, x)
+    return min((j for j in (i - 1, i) if 0 <= j < len(ts)), key=lambda j: abs(ts[j] - x))
+
+
+def write_prepared(src: str | Path, dst: str | Path, latlon: list[tuple[float, float]], add: list[tuple[str, int]]) -> None:
+    """A copy of a GPX with its track points moved to `latlon` and waypoints (name, track index) added
+    after its own ones. A waypoint of the same name is replaced; times and heights are kept."""
+    tree = ET.parse(src)
+    root = tree.getroot()
+    ns = _ns(root.tag)
+    if ns:
+        ET.register_namespace("", ns[1:-1])
+    pts = list(root.iter(f"{ns}trkpt")) or list(root.iter(f"{ns}rtept"))
+    names = {n for n, _ in add}
+    for w in root.findall(f"{ns}wpt"):
+        if (w.findtext(f"{ns}name") or "").strip() in names:
+            root.remove(w)
+    for p, (la, lo) in zip(pts, latlon):
+        p.set("lat", f"{la:.8f}")
+        p.set("lon", f"{lo:.8f}")
+    at = max([i for i, e in enumerate(root) if e.tag in (f"{ns}metadata", f"{ns}wpt")], default=-1) + 1
+    for k, (name, i) in enumerate(add):
+        w = ET.Element(f"{ns}wpt", {"lat": pts[i].get("lat"), "lon": pts[i].get("lon")})
+        ele = pts[i].find(f"{ns}ele")
+        if ele is not None:
+            w.append(copy.deepcopy(ele))
+        ET.SubElement(w, f"{ns}name").text = name
+        root.insert(at + k, w)
+    tree.write(dst, encoding="utf-8", xml_declaration=True)

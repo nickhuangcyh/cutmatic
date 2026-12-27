@@ -494,3 +494,30 @@ def test_status_lists_the_shorts(shorts_ws, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "full video: nothing sent yet" in out and "S1 aaaaaaaaaa1; not sent yet; changed since: update, playlist" in out
     assert "on YouTube: private, processing ?, publishAt 2027-01-01T12:00:00Z" in out and "S3 not attached yet" in out
+
+
+def test_shorts_find_matches_the_rendered_file(shorts_ws, monkeypatch, capsys):
+    for sid, n in (("S1", 1000), ("S2", 2000), ("S3", 3000)):
+        (shorts_ws.edit / "shorts" / f"{sid}.mp4").write_bytes(b"0" * n)
+    up = lambda i, f, n: {"id": i, "title": Path(f).stem, "uploaded": "2026-01-02T00:00:00Z", "privacy": "private",  # noqa: E731
+                          "file": f, "bytes": n}
+    fake = FakeYouTube()
+    fake.recent_uploads = lambda n=25: [up("otherepiso1", "S1.mp4", 1001), up("aaaaaaaaaa1", "S1.mp4", 1000),
+                                        up("bbbbbbbbbb2", "renamed.mp4", 2000), up("ccccccccc31", "S3.mp4", 3000),
+                                        up("ccccccccc32", "S3.mp4", 3000), up("nosizeyet01", "S2.mp4", 0)]
+    monkeypatch.setattr(publish_cli, "connect", lambda interactive=True: fake)
+    assert shorts_cli(shorts_ws, "find") == 1                                       # S3 was uploaded twice: ask
+    assert "S3: 2 uploads fit" in capsys.readouterr().out
+    assert [s.get("youtube_id") for s in PS.load(shorts_ws)["shorts"]] == ["aaaaaaaaaa1", "bbbbbbbbbb2", None]
+    assert fake.calls == []                                                         # nothing changed on YouTube
+
+
+def test_what_youtube_shows_is_compared_with_the_plan():
+    s = {"id": "S1", "meta": {"title": "新標題", "description": "說明", "localizations": {"en": {"title": "x"}, "ja": {"title": "y"}}},
+         "publish_at": "2026-03-01T20:00:00+08:00"}
+    v = {"snippet": {"title": "新標題", "description": "說明\n"}, "status": {"privacyStatus": "private",
+         "publishAt": "2026-03-01T12:00:00Z"}, "localizations": {"en": {}, "ja": {}}}
+    assert PS.differences(s, v) == []
+    v = {"snippet": {"title": "S1", "description": "說明"}, "status": {"privacyStatus": "private"}, "localizations": {"en": {}}}
+    out = "\n".join(PS.differences(s, v))
+    assert "「S1」" in out and "no ja" in out and "publish time is not set" in out

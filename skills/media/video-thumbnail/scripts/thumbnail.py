@@ -41,7 +41,7 @@ from editkit.jsonio import read_json, write_json  # noqa: E402
 from editkit.paths import Workspace, short_id  # noqa: E402
 from PIL import Image  # noqa: E402
 
-THUMB_VERSION = 3                 # part of a variant's cache key; bump when drawing changes
+THUMB_VERSION = 4                 # part of a variant's cache key; bump when drawing changes
 SAMPLES = 6                       # frames tried per shot for the sharpest one
 EDGE = 0.2                        # s kept clear of a cut
 CARD_MARGIN = 0.3                 # s kept clear of a place card
@@ -515,6 +515,8 @@ def check_plan(plan: dict, rec: dict, lang: str | None, only: set[str] | None = 
         seen.add(vid)
         if v.get("frame") not in cands:
             errors.append(f"{vid}: frame {v.get('frame')} is not a candidate (have {', '.join(cands) or 'none'})")
+        if v.get("person") and v["person"].get("frame") not in cands:
+            errors.append(f"{vid}: person.frame {v['person'].get('frame')} is not a candidate — add it with frame or burst --pick")
         t = v.get("template", "bold")
         if t not in T.TEMPLATES:
             errors.append(f"{vid}: no template '{t}' ({', '.join(T.TEMPLATES)})")
@@ -573,13 +575,15 @@ def series_labels(ws: Workspace, plan: dict, variants: list[dict], lang: str | N
         v["label"] = text
 
 
-def variant_key(v: dict, frame_file: Path, mask: Path | None, font: Path | None, brand: dict) -> str:
+def variant_key(v: dict, frame_file: Path, mask: Path | None, font: Path | None, brand: dict,
+                person: tuple[Path, Path] | None = None) -> str:
     h = hashlib.sha256()
     h.update(json.dumps({"v": v, "font": str(font), "brand": brand, "ver": THUMB_VERSION}, sort_keys=True,
                         ensure_ascii=False).encode())
     h.update(frame_file.read_bytes())
-    if mask:
-        h.update(mask.read_bytes())
+    for f in (mask, *(person or ())):
+        if f:
+            h.update(f.read_bytes())
     return h.hexdigest()[:16]
 
 
@@ -648,20 +652,31 @@ def cmd_render(ws: Workspace, a) -> int:
             print(f"ERROR {v['id']}: cutout needs a mask — run: uv run scripts/cutout.py {v['frame']}")
             return 1
         mask = mask_file if v.get("cutout") else None
-        key = variant_key(v, frame_file, mask, font, brand)
+        person = None
+        if v.get("person"):
+            pid = v["person"]["frame"]
+            person = (ws.root / cands[pid]["file"], tdir(ws) / "masks" / f"{pid}.png")
+            if not person[1].exists():
+                print(f"ERROR {v['id']}: the person needs a mask — run: uv run scripts/cutout.py {pid}")
+                return 1
+        key = variant_key(v, frame_file, mask, font, brand, person)
         out = tdir(ws) / f"{v['id']}{suffix}.jpg"
         old = next((r for r in rec["rendered"] if r["id"] == v["id"] and r.get("lang") == a.lang), None)
         if old and old.get("key") == key and out.exists():
             img = Image.open(out).convert("RGB")
             warns = old.get("warnings", [])
         else:
-            img, layout = T.render(Image.open(frame_file), v, font, brand, Image.open(mask) if mask else None)
+            try:
+                img, layout = T.render(Image.open(frame_file), v, font, brand, Image.open(mask) if mask else None,
+                                       (Image.open(person[0]), Image.open(person[1])) if person else None)
+            except ValueError as e:
+                print(f"ERROR {v['id']}: {e}")
+                return 1
             warns = T.checks(layout, " ".join(filter(None, [v.get("text"), v.get("badge")])), lang)
             if v.get("template", "bold") != "clean":
                 det = det if det is not None else (face_detector() or False)
                 if det:
-                    warns += T.face_overlaps(layout, faces_in(det, T.crop16x9(Image.open(frame_file).convert("RGB"),
-                                                                                v.get("crop"))))
+                    warns += T.face_overlaps(layout, faces_in(det, layout["picture"]))
             out.write_bytes(T.jpeg_under(img))
             entry = {"id": v["id"], "lang": a.lang, "file": str(out.relative_to(ws.root)), "frame": v["frame"],
                      "template": v.get("template", "bold"), "text": v.get("text", ""), "subtext": v.get("subtext", ""),

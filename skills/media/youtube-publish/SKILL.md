@@ -88,9 +88,12 @@ the problem and running plan and send again continues from there.
 
 video-shorts cuts the Shorts and writes their titles into `.edit/shorts/shorts.json`. The
 API can't upload them usefully (the same private lock), so the user uploads each one in the
-YouTube app or Studio, as **Private**, and gives you the links. Then:
+YouTube app or Studio, as **Private** (now, before the full video is out; only the related
+video has to wait for it). Then:
 
-1. `publish.py shorts attach S1 <link>` for each (`youtube.com/shorts/…`, `youtu.be/…`,
+1. `publish.py shorts find` looks through the channel's newest uploads and attaches each
+   Short whose file is the rendered one (same size in bytes): don't ask for links. Where it finds none or several,
+   ask, and use `publish.py shorts attach S1 <link>` (`youtube.com/shorts/…`, `youtu.be/…`,
    `watch?v=…` or the bare id).
 2. `publish.py shorts plan [S1 S2 …]` lists per Short the title, tags, languages, category,
    schedule and playlist, and blocks on a title over 100 characters, a description over
@@ -100,6 +103,9 @@ YouTube app or Studio, as **Private**, and gives you the links. Then:
 3. After the user agrees: `publish.py shorts send --confirmed`. It checks each Short is on
    the signed-in channel, refuses to schedule one that is already public, sends back the
    status fields YouTube would otherwise reset, and records `sent` in each Short.
+4. `publish.py status --online` reads each Short back and prints `NOT as planned` where
+   YouTube shows another title, description, publish time or fewer languages. Tell the user
+   the times it is really set to.
 
 **When to publish them** — ask, then suggest: one Short a day, starting the day the full
 video goes public, at 20:00 in the audience's time zone; before a long holiday, put them in

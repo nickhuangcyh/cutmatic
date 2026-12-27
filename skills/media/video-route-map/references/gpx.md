@@ -13,7 +13,9 @@ spaced points, times that are invented or from planning.
 - **Google Maps Timeline:** no GPX; use a hiking app next time.
 
 ## Waypoints = legs
-Legs are drawn between named waypoints (`<wpt>` with `<name>`). If the GPX has none,
+Legs are drawn between named waypoints (`<wpt>` with `<name>`). If a recorded GPX has none,
+`route.py prepare --waypoint NAME=10:36 NAME=DJI_0699` puts them where the user was at that
+time or when that clip was filmed. For a GPX without times,
 add them in the app (or any GPX editor, e.g. gpx.studio) at the start, each summit or
 stop, and the end — names exactly as they should appear on screen. Their `<ele>` is
 the height shown on the label; the summit sign's number is best.

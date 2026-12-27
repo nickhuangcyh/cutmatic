@@ -24,6 +24,20 @@ is always another skill's job, named in each failed check.
 4. Report pass/fail in one line per failed check, in plain words: "02:13–02:16 黑畫面，
    來自 c045（bad_black）".
 
+## Look at the picture: contact sheets
+
+qc measures; it can't see that a shot shows the wrong thing. `scripts/sheet.py` puts frames
+on labelled sheets (`.edit/qc/sheets/`, clip id and time on each), so you can look at a
+whole cut in a few pictures instead of writing a frame grabber each time:
+
+```bash
+uv run scripts/sheet.py                          # one frame per clip of the rough cut
+uv run scripts/sheet.py --only c015 b027 --per 4 # 4 frames across each of these
+uv run scripts/sheet.py --at 263.7 1:32.5        # these moments
+uv run scripts/sheet.py --ends c131 c148         # where talking clips end, and what follows in the source
+uv run scripts/sheet.py --source DJI_0775 DJI_0777:2:5 --step 0.5   # source clips
+```
+
 ## Checks
 
 | id | passes when | owner |

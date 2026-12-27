@@ -16,6 +16,7 @@ BOX_CY = 985                 # vertical centre of the picture box on the 1080×1
 BOXES = {"4:3": 4 / 3, "16:9": 16 / 9, "1:1": 1.0, "full": 9 / 16}
 DEFAULT_BOX = "4:3"
 CONTIG = 0.03                # joins closer than this are one continuous piece of the film
+TIME_LABEL = re.compile(r"[天日早晚午夜]|\d:\d\d|\bday\b", re.I)    # a label that stays true over the next shots
 LABEL_SECS = 3.0             # a label (第 2 天) shows at most this long
 END_SECS = 2.8               # the end call to action covers the last seconds
 TINY = 0.5                   # a segment shorter than this reads as a flash
@@ -229,7 +230,8 @@ def events(short: dict, snapped: list[dict], film_caps: list[tuple[float, float,
     """Every burned-in text of a Short, in frames of the Short: {layer, f0, f1, style, text}.
 
     - Title: the whole Short, at the top.
-    - Label: when its segment starts, ≤ LABEL_SECS, never into the next label or the end text.
+    - Label: when its segment starts, ≤ LABEL_SECS, never into the next label or the end text;
+      with `label_hold: false` it ends with its segment (第 4 隻: it names what is in the picture).
     - Captions: the film's (or the segment's `caps`), cut to the segment; the same line
       running across a contiguous join is one event; never two at once.
     - End: the last END_SECS s."""
@@ -244,6 +246,8 @@ def events(short: dict, snapped: list[dict], film_caps: list[tuple[float, float,
         if seg.get("label"):
             later = [f for f in label_starts if f > s["at"]]
             f1 = min(s["at"] + round(LABEL_SECS * fps), later[0] if later else total, end_f0)
+            if seg.get("label_hold") is False:
+                f1 = min(f1, s["at"] + s["n"])
             if f1 > s["at"]:
                 out.append({"layer": 1, "f0": s["at"], "f1": f1, "style": "Label", "text": ass_safe(seg["label"])})
         for x, y, text in segment_caps(seg, film_caps):
@@ -382,7 +386,8 @@ def check_short(short: dict, ctx: dict, variants: list[str] | None = None) -> tu
         for t0, t1, what in overlaps(a, b, ctx.get("transitions", []), margin=frame / 2):
             E.append(f"{tag}: inside a transition ({what} {fmt(t0)}–{fmt(t1)}) — its frames blend two shots; "
                      f"start at or after {t1:.2f} or end at or before {t0:.2f}")
-        for t0, t1, what in overlaps(a, b, ctx.get("cards", []), margin=frame / 2):
+        # a vsrc segment shows the raw clip, which has no cards on it
+        for t0, t1, what in [] if seg.get("vsrc") else overlaps(a, b, ctx.get("cards", []), margin=frame / 2):
             E.append(f"{tag}: a place card is on screen ({what} {fmt(t0)}–{fmt(t1)}) — it sits lower left in the "
                      "film and gets cropped or doubled; pick a moment outside the card")
         for c in ctx.get("cuts", []):
@@ -420,6 +425,16 @@ def check_short(short: dict, ctx: dict, variants: list[str] | None = None) -> tu
         snapped = snap(segs, fps)
     except ValueError as e:
         return E + [f"{sid}: {e}"], W
+    for ev in events(short, snapped, [], fps):
+        if ev["style"] != "Label":
+            continue
+        i = next(k for k, s in enumerate(snapped) if s["at"] == ev["f0"])
+        if "label_hold" in segs[i] or TIME_LABEL.search(segs[i]["label"]):
+            continue
+        over = (ev["f1"] - snapped[i]["at"] - snapped[i]["n"]) / fps
+        if over > EDGE_CUT:
+            W.append(f"{sid} seg {i + 1}: its label 「{segs[i]['label']}」 stays {over:.1f} s over the next segment — "
+                     "if it names what is in this picture (第 4 隻) set label_hold: false; if it holds there too, true")
     total = total_frames(snapped) / fps
     if total > YOUTUBE_MAX:
         E.append(f"{sid}: {total:.1f} s — longer than YouTube's {YOUTUBE_MAX:.0f} s limit for a Short")

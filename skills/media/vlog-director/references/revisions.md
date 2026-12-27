@@ -35,6 +35,8 @@ instead of guessing.
 | a stranger's voice is too loud | in/out where they are silent (see below) — never `mute` |
 | "the picture is late / on the wrong thing" ("講到泡芙的時候已經到麥茶了") | `at_word` on the B-roll entry instead of `at` |
 | "my face flashes between the B-roll" (a voiceover) | `cover: true` on the item; read build's "speaker shows at" warnings |
+| "let me see this longer" ("有一些景可以停留久一點") | `hold` on the item (or a longer `len`/`out`); check every other item in build's "picture left after the last word" list too, not only the one named |
+| "keep what I say" ("我有講話的地方盡量幫我留著") | put back everything in build's "talking left out" list, then offer to save `edit.keep_speech=all` for the channel |
 | "this line is said again" ("大家好我是… 只留第一次") | remove the later `say` ids (or `drop_words`); build's "repeated line" warning lists them all |
 | "you cut my explanation" | put the sentences back with B-roll over them; never drop it again for pace |
 | "too much B-roll, I want to see me talking" | shorten or remove `broll` entries on that item |

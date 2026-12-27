@@ -60,6 +60,37 @@ def attach(ws: Workspace, sid: str, text: str) -> str:
     return vid
 
 
+def match_uploads(ws: Workspace, shorts: list[dict], uploads: list[dict]) -> dict[str, list[dict]]:
+    """The uploads that are each unattached Short: exactly as many bytes as the rendered file. Not the
+    name or the length: every episode has an S1.mp4 of about 30 s, and YouTube often gives no exact length."""
+    taken = {s.get("youtube_id") for s in shorts}
+    out = {}
+    for s in shorts:
+        f = path(ws).parent / (s.get("file") or f"{s['id']}.mp4")
+        if not s.get("youtube_id") and f.is_file():
+            size = f.stat().st_size
+            out[s["id"]] = [u for u in uploads if u["id"] not in taken and size and u["bytes"] == size]
+    return out
+
+
+def differences(s: dict, v: dict) -> list[str]:
+    """What YouTube shows for a Short that is not what shorts.json says."""
+    m, sn, st = s.get("meta") or {}, v.get("snippet") or {}, v.get("status") or {}
+    out = []
+    if m.get("title") and sn.get("title") != m["title"]:
+        out.append(f"title is 「{sn.get('title', '')}」, not 「{m['title']}」")
+    if m.get("description") and (sn.get("description") or "").strip() != m["description"].strip():
+        out.append("description differs")
+    gone = sorted(set(m.get("localizations") or {}) - set(v.get("localizations") or {}))
+    if gone:
+        out.append(f"no {', '.join(gone)} title/description")
+    want = s.get("publish_at")
+    if want and st.get("privacyStatus") != "public" and (
+            not st.get("publishAt") or parse_time(st["publishAt"]) != parse_time(want)):
+        out.append(f"publish time is {st.get('publishAt') or 'not set'}, not {want}")
+    return out
+
+
 # ------------------------------------------------------------------ checks
 
 def text_problems(where: str, title: str, description: str) -> list[str]:

@@ -119,6 +119,11 @@
                   "type": "string",
                   "description": "Short label shown when this segment starts (第 2 天, 隔天早上…)."
                 },
+                "label_hold": {
+                  "type": "boolean",
+                  "default": true,
+                  "description": "false = the label ends with its segment (it names what is in this picture: 第 4 隻); true = up to 3 s, also over the next segments (第 2 天)."
+                },
                 "caps": {
                   "type": "array",
                   "items": {

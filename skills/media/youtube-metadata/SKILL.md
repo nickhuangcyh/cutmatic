@@ -63,7 +63,7 @@ removes one:
 
 ```bash
 uv run scripts/metadata.py channel edit --set mix.duck_db=22 --set mix.music_up_db=8 \
-  --set never_mute_clips=true --set 'music.genres=["country","acoustic"]' \
+  --set keep_speech=all --set route_maps=per_leg --set never_mute_clips=true --set 'music.genres=["country","acoustic"]' \
   --set teaser_title_card.enabled=true --set cards.heights=official
 uv run scripts/metadata.py channel edit --unset mix.ambience_db
 ```

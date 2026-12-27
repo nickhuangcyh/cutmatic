@@ -209,3 +209,38 @@ def test_studio_edits_are_not_built_over(tmp_path):
     build = Path(__file__).resolve().parent.parent / "skills" / "media" / "vlog-director" / "scripts" / "build.py"
     r = subprocess.run([sys.executable, str(build), "--root", str(tmp_path)], capture_output=True, text=True)
     assert r.returncode == 1 and "--discard-edits" in r.stdout, r.stdout + r.stderr
+
+
+def test_broll_with_in_and_out_ends_with_its_item():
+    fx = FakeFootage()
+    cut = {"scenes": [{"id": "S01", "title": "t", "items": [
+        {"say": ["A:s0001"], "broll": [{"shot": "B:s001", "at": 0.2, "in": 0.0, "out": 6.0}]},
+        {"shot": "B:s001", "len": 2.0}]}]}
+    build.assign_ids(cut)
+    body, warnings = build.compile_cut(fx, cut)
+    clips = {c["id"]: c for c in body["clips"]}
+    end = clips["b001"]["at"] + clips["b001"]["out"] - clips["b001"]["in"]
+    assert end == pytest.approx(clips["c002"]["at"], abs=0.002)          # not over the next item's picture
+    assert any(w.startswith("b001") and "longer than what is left of c001" in w for w in warnings)
+
+
+def test_talking_left_out_is_listed_but_not_replaced_takes():
+    fx = FakeFootage()
+    cut = {"scenes": [{"id": "S01", "items": [{"say": ["A:s0001"]}]}]}
+    assert [s["id"] for s in build.left_out(fx, cut)] == ["A:s0002"]      # s0000 is an earlier take of s0001
+    cut["scenes"][0]["items"] = [{"say": ["A:s0002"]}]
+    assert [s["id"] for s in build.left_out(fx, cut)] == ["A:s0000", "A:s0001"]
+    lines = build.left_out_report(fx, build.left_out(fx, cut), keep_all=True)
+    assert "2 sentences, 3 s" in lines[0] and "keep_speech" in lines[0] and "second line" in "\n".join(lines)
+    assert build.left_out_report(fx, [], keep_all=True) == []
+
+
+def test_picture_left_after_the_last_word_is_named():
+    fx = FakeFootage()
+    cut = {"scenes": [{"id": "S01", "title": "t", "items": [{"say": ["A:s0001"]}, {"say": ["A:s0002"]}]}]}
+    build.assign_ids(cut)
+    body, _ = build.compile_cut(fx, cut)
+    room = dict(build.picture_room(fx, body["clips"], cut))
+    assert set(room) == {"c002"} and room["c002"] > 10                    # c001 is followed by a word at once
+    cut["scenes"][0]["items"][1]["hold"] = 1.0                            # looked at: not listed again
+    assert build.picture_room(fx, body["clips"], cut) == []

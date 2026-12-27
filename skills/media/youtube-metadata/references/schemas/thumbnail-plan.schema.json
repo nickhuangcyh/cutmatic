@@ -53,6 +53,20 @@
             ],
             "default": "auto"
           },
+          "valign": {
+            "enum": [
+              "top",
+              "middle",
+              "bottom"
+            ],
+            "default": "middle",
+            "description": "bold with position left/right: where the headline sits. top or bottom keeps the other half of the picture free (an animal, a view)."
+          },
+          "shade": {
+            "type": "boolean",
+            "default": true,
+            "description": "bold: darken the picture behind the headline."
+          },
           "crop": {
             "type": "object",
             "properties": {
@@ -84,6 +98,55 @@
             ],
             "description": "The subject in front of the text (needs cutout.py's mask); 'outline' adds a white edge."
           },
+          "person": {
+            "type": "object",
+            "description": "The person cut out of another frame of this film, standing on this frame's bottom edge (needs cutout.py's mask of that frame). Drawn under the text, in every language.",
+            "properties": {
+              "frame": {
+                "type": "string",
+                "description": "Candidate id the person comes from (C07)."
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.75,
+                "description": "Centre of the person, fraction of the width."
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1.5,
+                "default": 0.92,
+                "description": "Height of the cut-out person, share of the picture's height."
+              },
+              "outline": {
+                "type": "boolean",
+                "default": true,
+                "description": "White edge around the person."
+              },
+              "erase": {
+                "type": "array",
+                "description": "Polygons to take out of the mask (a lantern, a strap): points as fractions of the person's frame.",
+                "items": {
+                  "type": "array",
+                  "minItems": 3,
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "frame"
+            ],
+            "additionalProperties": false
+          },
           "why": {
             "type": "string"
           },
@@ -102,6 +165,15 @@
           "pill_color": {
             "type": "string",
             "description": "#RRGGBB of the pill; default red #DC2626."
+          },
+          "pill_position": {
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "default": "right",
+            "description": "The pill's place at the bottom; right sits above the length badge."
           }
         },
         "required": [

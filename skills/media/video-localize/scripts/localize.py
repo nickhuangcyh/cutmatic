@@ -9,6 +9,7 @@ and the thumbnail texts — translated by the agent, checked here.
     uv run scripts/localize.py prepare en ja            files to translate, per language
     uv run scripts/localize.py prepare                  the languages saved for the series / channel
     uv run scripts/localize.py channel-save             keep the glossary, footers and languages for the next video
+    uv run scripts/localize.py fill en FILE             write numbered translations (`12|text` lines) into review.md
     uv run scripts/localize.py apply en                 check + write the SRT, metadata, thumbnail texts
     uv run scripts/localize.py status
 
@@ -359,6 +360,27 @@ def avoid_errors(ws: Workspace, cues: list[dict], text: dict) -> list[str]:
     return avoid.describe(avoid.find(public_texts(cues, text), avoid.load(ws.root)))
 
 
+def cmd_fill(ws: Workspace, a) -> int:
+    rv = ws.localize_dir / a.lang / "review.md"
+    if not rv.exists():
+        print(f"no {a.lang} files — run: localize.py prepare {a.lang}")
+        return 1
+    new, bad = L.parse_numbered(Path(a.file).read_text(encoding="utf-8"))
+    text, unknown = L.fill_review(rv.read_text(encoding="utf-8"), new)
+    if bad or unknown or not new:
+        for ln in bad[:10]:
+            print(f"ERROR not `number|text`, or its number came before: {ln[:80]}")
+        if unknown:
+            print(f"ERROR not in review.md: {', '.join(unknown)}")
+        print("nothing written" + ("" if new else ": no translations in the file"))
+        return 1
+    rv.write_text(text, encoding="utf-8")
+    empty = [k for k, (_, tr) in L.parse_review(text)[1].items() if not tr]
+    print(f"{a.lang}: {len(new)} lines filled" + (f"; still empty: {', '.join(empty)}" if empty else "; none empty")
+          + f". Next: localize.py apply {a.lang}")
+    return 0
+
+
 def cmd_apply(ws: Workspace, a) -> int:
     lang = a.lang
     d = ws.localize_dir / lang
@@ -553,6 +575,9 @@ def main() -> int:
     s.add_argument("langs", nargs="*", help="default: every applied language")
     s.add_argument("--terms", nargs="+", help="save only these glossary terms (default: all filled ones)")
     s.add_argument("--overwrite", action="store_true", help="replace names / footers the channel already has")
+    s = sub.add_parser("fill", help="write numbered translations into review.md")
+    s.add_argument("lang")
+    s.add_argument("file", help="lines of `12|translation` (the cue's number; ^ and - as in review.md)")
     s = sub.add_parser("apply")
     s.add_argument("lang")
     sub.add_parser("status")
@@ -563,7 +588,7 @@ def main() -> int:
         if orig in a.langs:
             ap.error(f"{orig} is the video's own language — translate into others")
     try:
-        return {"audience": cmd_audience, "prepare": cmd_prepare, "apply": cmd_apply, "status": cmd_status,
+        return {"audience": cmd_audience, "prepare": cmd_prepare, "apply": cmd_apply, "fill": cmd_fill, "status": cmd_status,
                 "channel-save": cmd_channel_save}[a.cmd](ws, a)
     except (FileNotFoundError, ValueError, channel.ChannelError) as e:
         print(e)

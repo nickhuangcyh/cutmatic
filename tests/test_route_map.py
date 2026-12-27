@@ -138,3 +138,34 @@ def test_overlay_draws_card_labels_and_profile():
     frame = np.zeros((360, 640, 3), np.uint8)
     out = ov.composite(frame, img, ov.vignette_mask(640, 360))
     assert out.shape == (360, 640, 3) and out[30:50, 30:100].mean() > 0
+
+
+def test_prepare_matches_the_apps_distance_and_places_waypoints(tmp_path, capsys):
+    route = pytest.importorskip("route")
+    from argparse import Namespace
+
+    from editkit.jsonio import write_json
+    from editkit.paths import Workspace
+    # 1 point every 10 s going north, with ± 4 m of GPS noise sideways
+    track = [(LAT0 + k * 0.00005, LON0 + (0.00004 if k % 2 else -0.00004), 100 + k) for k in range(200)]
+    times = [f"2026-01-02T01:{k // 6:02d}:{k % 6 * 10:02d}Z" for k in range(200)]
+    src = make_gpx(tmp_path, track, [("中點", LAT0, LON0, 5)], times=times)
+    before = src.read_bytes()
+    write_json(tmp_path / ".edit" / "project.json", {"version": 1, "timezone": "+08:00"})
+    write_json(tmp_path / ".edit" / "media" / "index.json", {"version": 1, "media": [
+        {"id": "DJI_20260102091500_0007_D", "path": "a.mp4", "creation_time": "2026-01-02T01:15:00+00:00"}]})
+    ws, out = Workspace(tmp_path), tmp_path / "out.gpx"
+    straight = 199 * 0.00005 * 111.195
+    args = Namespace(gpx=str(src), distance=straight, waypoint=["終點=end", "中點=09:10", "山頂=DJI_0007"], out=str(out))
+    assert route.cmd_prepare(args, ws) == 0
+    raw, g = gpx.parse(src), gpx.parse(out)
+    dist = lambda t: gpx.length([(p["lat"], p["lon"]) for p in t]) / 1000  # noqa: E731
+    assert dist(raw["track"]) > straight * 1.3 and dist(g["track"]) == pytest.approx(straight, rel=0.03)
+    assert [w["name"] for w in g["waypoints"]] == ["中點", "山頂", "終點"]      # walking order; the old 中點 replaced
+    assert [w["ele"] for w in g["waypoints"]] == [160, 190, 299]
+    assert [p["time"] for p in g["track"]] == [p["time"] for p in raw["track"]] and g["name"] == raw["name"]
+    assert src.read_bytes() == before
+    with pytest.raises(SystemExit, match="outside the recorded track"):
+        route.cmd_prepare(Namespace(**{**vars(args), "waypoint": ["晚上=20:00"]}), ws)
+    with pytest.raises(SystemExit, match="recorded GPX itself"):
+        route.cmd_prepare(Namespace(**{**vars(args), "out": str(src)}), ws)

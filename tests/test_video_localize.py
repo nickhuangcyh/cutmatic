@@ -264,3 +264,15 @@ def test_avoid_terms_catch_the_simplified_spelling(ws):
     W(ws.project, proj)
     errs = localize.avoid_errors(ws, [{"id": "k0001", "text": "跟某某旅游去北陆"}], {"title": "京都五日"})
     assert errs and errs[0].startswith("k0001: contains 「某某旅遊」")
+
+
+def test_fill_writes_numbered_translations_into_the_review_file():
+    text = L.review_text("en", CUES, {}, {c["id"]: "S01" for c in CUES}, {"S01": "出發"}, "cues abc", auto={"k0002"})
+    got, bad = L.parse_numbered("# notes\n2|From the trailhead\nk0005 | ^\n\nno number\n2|twice\n")
+    assert got == {"k0002": "From the trailhead", "k0005": "^"} and bad == ["no number", "2|twice"]
+    new, unknown = L.fill_review(text, {**got, "k0999": "x"})
+    stamp, parsed = L.parse_review(new)
+    assert unknown == ["k0999"] and stamp == "cues abc"
+    assert parsed["k0002"][1] == "From the trailhead" and parsed["k0005"][1] == "^"
+    assert {k: v[0] for k, v in parsed.items()} == {k: v[0] for k, v in L.parse_review(text)[1].items()}
+    assert L.parse_auto(new) == set()
