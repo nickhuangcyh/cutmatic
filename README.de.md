@@ -7,17 +7,21 @@
 ### Du führst Regie. Dein Agent schneidet.
 
 Mach aus einem Ordner voller Rohmaterial einen fertigen Vlog.<br>
-Dein KI-Agent wählt die Shots aus, schneidet die Story, legt Musik darunter und mischt den Ton.<br>
-Du gibst jeden Schritt im Gespräch frei, so wie bei einem Schnittassistenten.
+Sag, was du ändern willst, und sieh zu, wie sich die Timeline ändert.
 
-<img src="assets/demo/making-of.gif" alt="Making-of eines echten Vlogs: links die Notizen an den Agenten im Terminal, rechts, was jede davon ergab: 187 gesichtete Clips, eine 3D-Routenkarte aus dem GPX, eine Korrektur am Rohschnitt, eine Titelkarte, Ortskarten, Untertitel, der fertige 4K-Film und Thumbnails in 9 Sprachen" width="100%">
+<img src="assets/demo/studio-demo.gif" alt="Das Studio in Aktion: Aus 534 Clips einer Japanreise wird ein erster Schnitt; auf die Bitte, einen Clip bis zum Satzende laufen zu lassen, wird er in der Timeline länger und die Untertitel folgen; auf die Bitte um leisere Musik wird sie leiser" width="100%"><br>
+<sub>Das echte Studio (auf Englisch) mit 534 Clips einer Japanreise. Wartezeiten sind herausgeschnitten, der Chat ist nachgestellt.</sub>
 
-**187 Clips → ein 12-minütiger 4K-Film in etwa einer Stunde.**<br>
-30 Minuten arbeitet der Agent, 30 Minuten gebe ich Notizen.<br>
-Von Hand hat mich derselbe Film 6 bis 18 Stunden über 2 bis 4 Tage gekostet.
+```bash
+npx skills add nickhuangcyh/cutmatic
+```
 
-<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="Den Film ansehen: Taipei Grand Trail, Abschnitt 3" width="480"></a><br>
-<sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">Sieh dir den Film an, der so entstanden ist</a> (12:08, 4K)</sub>
+**534 Clips → ein 23-minütiger 4K-Film über fünf Tage in Japan.**<br>
+Ein kürzerer, <a href="https://youtu.be/_uz3DvLbr9I">12 Minuten aus 187 Clips</a>, hat etwa eine Stunde gedauert:<br>
+30 Minuten arbeitet der Agent, 30 Minuten gebe ich Notizen. Von Hand: 6 bis 18 Stunden.
+
+<a href="https://youtu.be/nRNd64X8zws"><img src="assets/demo/watch-the-film.jpg" alt="Den Film ansehen: In Hokuriku, Japan, wird aus Herbstlaub Schnee" width="480"></a><br>
+<sub>▶ <a href="https://youtu.be/nRNd64X8zws">Sieh dir den Film an, der so entstanden ist</a> (23:11, 4K)</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -26,9 +30,19 @@ Von Hand hat mich derselbe Film 6 bis 18 Stunden über 2 bis 4 Tage gekostet.
 
 </div>
 
+## 🎛️ Das Studio: selbst ziehen oder einfach sagen
+
+<img src="assets/demo/studio.jpg" alt="Das Studio: oben Bild und Untertitel, unten die Timeline mit Szenen, Ortskarten, Untertiteln, B-Roll, Stimme und Musik" width="100%">
+
+Sag *„Öffne das Studio“*, und der Schnitt öffnet sich in Chrome und lässt sich sofort abspielen. Es läuft nur auf deinem Rechner, und gerendert wird erst beim Export.
+
+- **Von Hand.** Clip verlängern, teilen, löschen, verschieben oder den Shot austauschen, Untertitel direkt überschreiben, Ortskarten bearbeiten, Musik leiser stellen. Du siehst und hörst es sofort.
+- **Im Gespräch.** Wähl einen Clip und sag dem Agenten *„Lass den laufen, bis ich ausgeredet habe“*. Er ändert dieselbe Timeline vor deinen Augen, und Rückgängig gilt für euch beide.
+- **Einmal exportieren.** Musik, Mischung, Rendern und Qualitätsprüfung laufen in einem Durchgang, und nur Geändertes entsteht neu. Bei einem 12-Minuten-Film dauerte der neue 1080p-Export nach einer Clip-Änderung unter 3 Minuten. Währenddessen kannst du weiterschneiden.
+
 ## ⏱️ Vorher und nachher
 
-Derselbe 12-minütige Film, geschnitten aus 187 Clips auf einem M1 Pro MacBook Pro.
+Derselbe [12-minütige Wanderfilm](https://youtu.be/_uz3DvLbr9I), geschnitten aus 187 Clips auf einem M1 Pro MacBook Pro.
 
 | Schritt | Von Hand | Mit cutmatic |
 | --- | --- | --- |
@@ -96,7 +110,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 Ich gehe wandern und filme die ganze Strecke mit einer Pocket-Kamera. Eine Wanderung zu filmen dauert einen Tag. Sie zu schneiden hat mich 2 bis 4 Tage voller Abende gekostet, deshalb hat sich mein Material immer weiter angestaut.
 
-Ich wollte keine App, die *für* mich ein Video macht, und zwar auf ihre Art. Ich wollte einen Cutter, bei dem ich Regie führe: jemanden, der sich alles ansieht, den ersten Schnitt macht und Notizen so annimmt, wie es ein Mensch tun würde. Also habe ich mir einen aus Agent Skills gebaut. Der Film oben ist das Ergebnis. Alle Notizen habe ich ganz normal auf Chinesisch gegeben, und ein Schnittprogramm habe ich nie geöffnet.
+Ich wollte keine App, die *für* mich ein Video macht, und zwar auf ihre Art. Ich wollte einen Cutter, bei dem ich Regie führe: jemanden, der sich alles ansieht, den ersten Schnitt macht und Notizen so annimmt, wie es ein Mensch tun würde. Also habe ich mir einen aus Agent Skills gebaut. [Dieser 12-minütige Wanderfilm](https://youtu.be/_uz3DvLbr9I) ist eines der Ergebnisse. Alle Notizen habe ich ganz normal auf Chinesisch gegeben, und ein Schnittprogramm habe ich nie geöffnet.
 
 ## 🎬 So funktioniert's
 
@@ -105,7 +119,7 @@ Es funktioniert wie ein Schnittassistent. Die Arbeit macht der Agent. Die Entsch
 1. **Der Agent sieht sich alles an.** Er liest jeden Clip (Länge, Rotation, GPS, Rec.709 / HLG / D-Log M), findet die Schnitte, bewertet Schärfe und Wackeln, transkribiert jedes Wort mit Zeitstempel und beschreibt jeden Shot.
 2. **Gate 1 · Outline.** Du bekommst die Story: Szenen, Teaser, Musikplan und ob der Schnitt deinem Sprechen oder den Bildern folgt. Ändere sie, bevor irgendetwas geschnitten wird.
    > *„Nimm die Toiletten, den Getränkeautomaten und die Abzweigung am Ökoteich wieder rein.“*
-3. **Gate 2 · Rohschnitt.** Eine erste Fassung, in der jede Szene und jeder Shot eine Nummer hat, damit du auf alles zeigen kannst. Spiel sie sofort im Studio ab oder sieh dir ein schnelles Rendering an. Gib Notizen und wiederhole das, bis du zufrieden bist. Dieser Film hat 7 Runden gebraucht.
+3. **Gate 2 · Rohschnitt.** Eine erste Fassung, in der jede Szene und jeder Shot eine Nummer hat, damit du auf alles zeigen kannst. Spiel sie sofort im Studio ab oder sieh dir ein schnelles Rendering an. Gib Notizen und wiederhole das, bis du zufrieden bist. Der Wanderfilm hat 7 Runden gebraucht.
    > *„c002: Hinter den badenden Büffeln hustet ein Passant. Nimm den Teil ohne das Husten.“*<br>
    > *„c096 ist zu leise, und ‚hier stelle ich mich vor dem Regen unter‘ wird abgeschnitten. Lass es ganz drin.“*
 4. **Gate 3 · Untertitel.** Klick im Studio auf einen Untertitel oder bearbeite `review.md`, eine Zeile pro Untertitel. Korrigiere jedes Wort, etwa einen Ortsnamen, den Whisper nicht kennen konnte. Deine Korrekturen hängen am gesprochenen Wort und überstehen deshalb einen neuen Schnitt.
@@ -113,17 +127,7 @@ Es funktioniert wie ein Schnittassistent. Die Arbeit macht der Agent. Die Entsch
    > *„Die Hintergrundmusik ist ein bisschen laut.“*
 6. **Fertig.** Der Agent rendert das 4K-Final und prüft es (Lautheit, Peaks, schwarze oder eingefrorene Frames, Lesegeschwindigkeit der Untertitel). Er kann den Schnitt in dein Schnittprogramm exportieren und ihn auf YouTube veröffentlichen, wenn du es sagst.
 
-Die Notizen oben sind echt, übersetzt aus der Session, in der der Film entstanden ist.
-
-## 🎛️ Das Studio: selbst ziehen oder einfach sagen
-
-<img src="assets/demo/studio.jpg" alt="Das Studio: oben Bild und Untertitel, unten die Timeline mit Szenen, Ortskarten, Untertiteln, B-Roll, Stimme und Musik" width="100%">
-
-Sag *„Öffne das Studio“*, und der Schnitt öffnet sich in Chrome und lässt sich sofort abspielen. Es läuft nur auf deinem Rechner, und gerendert wird erst beim Export.
-
-- **Von Hand.** Clip verlängern, teilen, löschen, verschieben oder den Shot austauschen, Untertitel direkt überschreiben, Ortskarten bearbeiten, Musik leiser stellen. Du siehst und hörst es sofort.
-- **Im Gespräch.** Wähl einen Clip und sag dem Agenten *„Lass den laufen, bis ich ausgeredet habe“*. Er ändert dieselbe Timeline vor deinen Augen, und Rückgängig gilt für euch beide.
-- **Einmal exportieren.** Musik, Mischung, Rendern und Qualitätsprüfung laufen in einem Durchgang, und nur Geändertes entsteht neu. Bei einem 12-Minuten-Film dauerte der neue 1080p-Export nach einer Clip-Änderung unter 3 Minuten. Währenddessen kannst du weiterschneiden.
+Die Notizen oben sind echt, übersetzt aus der Session, in der der Wanderfilm entstanden ist.
 
 ## ✨ Was du bekommst
 
@@ -151,10 +155,18 @@ Sag *„Öffne das Studio“*, und der Schnitt öffnet sich in Chrome und lässt
 | :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
 | 繁體中文 | English | 日本語 |
+
+<details>
+<summary>6 weitere Sprachen</summary>
+
+| | | |
+| :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
 | 한국어 | 简体中文 | Español |
 | <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
 | Bahasa Indonesia | ไทย | Tiếng Việt |
+
+</details>
 
 ## 🆚 Was anders ist
 
@@ -227,7 +239,7 @@ Jeder Skill hat ein `scripts/check_setup.py`, das dir genau sagt, was fehlt. Die
 
 **Was kostet das?** Den 20-$-Monatsplan des Agenten, den du nutzt (Claude Pro, ChatGPT Plus oder Google AI Pro), den du vielleicht schon hast. Alles andere ist kostenlos und läuft auf deinem Rechner.
 
-**Wie lange dauert das?** Der Film oben hat auf einem M1 Pro MacBook Pro etwa eine Stunde gedauert: 30 Minuten hat der Agent gearbeitet, 30 Minuten habe ich gesichtet und Notizen gegeben. Von Hand hat es mich 6 bis 18 Stunden über 2 bis 4 Tage gekostet.
+**Wie lange dauert das?** Der [12-minütige Wanderfilm](https://youtu.be/_uz3DvLbr9I) hat auf einem M1 Pro MacBook Pro etwa eine Stunde gedauert: 30 Minuten hat der Agent gearbeitet, 30 Minuten habe ich gesichtet und Notizen gegeben. Von Hand hat es mich 6 bis 18 Stunden über 2 bis 4 Tage gekostet.
 
 **Mit welchen Agenten funktioniert das?** Mit Claude Code, Codex und Gemini CLI wurde jeweils schon ein kompletter Film gemacht. Die Skills folgen dem offenen [Agent Skills](https://github.com/vercel-labs/skills)-Format, also funktionieren vielleicht auch andere Agenten, die es unterstützen.
 

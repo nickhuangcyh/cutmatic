@@ -7,17 +7,21 @@
 ### 監督はあなた。編集はエージェント。
 
 撮りっぱなしの素材フォルダを、完成した vlog に。<br>
-AI エージェントがショットを選び、ストーリーを組み、音楽をつけてミックスします。<br>
-アシスタントエディターと組むときのように、各ステップは話しかけて承認します。
+直したいところを言葉で伝えると、その場でタイムラインが変わります。
 
-<img src="assets/demo/making-of.gif" alt="実際の vlog ができるまで：左はターミナルでエージェントに伝えた指示、右はそれぞれの指示で出来上がったもの。187 本の素材の確認、GPX からの 3D ルートマップ、ラフカットの修正、タイトルカード、場所カード、字幕、4K の完成版、9 言語のサムネイル" width="100%">
+<img src="assets/demo/studio-demo.gif" alt="Studio の実際の操作：日本旅行の 534 クリップがラフカットになり、「話し終わるまで使って」と伝えるとタイムライン上のクリップが伸びて字幕も追従し、「音楽を少し小さく」で音楽が下がる" width="100%"><br>
+<sub>実際の Studio の画面です（英語表示）。素材は日本旅行の 534 クリップ。待ち時間はカットし、チャット欄は再現したものです。</sub>
 
-**187 クリップ → 12 分の 4K 作品を、約 1 時間で。**<br>
-エージェントの作業が 30 分、私の修正指示が 30 分。<br>
-同じ作品を手作業で編集したときは、2〜4 日かけて 6〜18 時間かかりました。
+```bash
+npx skills add nickhuangcyh/cutmatic
+```
 
-<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film-ja.jpg" alt="作品を見る：台北大縦走 第三段" width="480"></a><br>
-<sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">できあがった作品を見る</a>（12:08、4K）</sub>
+**534 クリップ → 日本 5 日間の旅を 23 分の 4K 作品に。**<br>
+短めの作品（<a href="https://youtu.be/_uz3DvLbr9I">187 クリップから 12 分</a>）は約 1 時間でした。<br>
+エージェントの作業が 30 分、私の修正指示が 30 分。手作業では 6〜18 時間かかっていました。
+
+<a href="https://youtu.be/nRNd64X8zws"><img src="assets/demo/watch-the-film-ja.jpg" alt="作品を見る：北陸、紅葉の旅がまさかの雪に" width="480"></a><br>
+<sub>▶ <a href="https://youtu.be/nRNd64X8zws">できあがった作品を見る</a>（23:11、4K）</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -26,9 +30,19 @@ AI エージェントがショットを選び、ストーリーを組み、音�
 
 </div>
 
+## 🎛️ Studio：自分でドラッグ、または話すだけ
+
+<img src="assets/demo/studio.jpg" alt="Studio：上に映像と字幕、下にシーン、場所カード、字幕、B-roll、声、音楽が並ぶタイムライン" width="100%">
+
+*「Studio を開いて」* と言えば、編集が Chrome で開き、すぐに再生できます。動くのはあなたのコンピューターの中だけで、書き出すまでレンダリングはしません。
+
+- **自分の手で。** クリップを伸ばす、分割する、削除する、移動する、ショットを差し替える。字幕や場所カードを直接書き換え、BGM を下げる。結果はすぐに見て聞けます。
+- **話して。** クリップを選んで、エージェントに *「話し終わるまで伸ばして」* と伝えます。目の前で同じタイムラインが変わり、取り消しも共通です。
+- **書き出しは最後に一度。** 音楽、ミックス、レンダリング、品質チェックをまとめて実行し、変わった部分だけを作り直します。12 分の作品でクリップを 1 つ変えたあとの 1080p の再書き出しは、3 分かかりませんでした。その間も編集を続けられます。
+
 ## ⏱️ ビフォー・アフター
 
-同じ 12 分の作品を、187 クリップから M1 Pro の MacBook Pro で編集しました。
+同じ [12 分の登山動画](https://youtu.be/_uz3DvLbr9I)を、187 クリップから M1 Pro の MacBook Pro で編集しました。
 
 | ステップ | 手作業 | cutmatic を使うと |
 | --- | --- | --- |
@@ -96,7 +110,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 私は山歩きが好きで、トレイルを最初から最後までポケットカメラで撮っています。撮影は 1 日で終わります。でも編集には 2〜4 日分の夜がかかり、素材はたまる一方でした。
 
-欲しかったのは、アプリが自分のやり方で動画を*作ってくれる*ことではありません。指示を出せる編集者でした。素材を全部見て、最初のカットを作り、人と同じように修正指示を受けてくれる存在です。そこで Agent Skills で作りました。上の作品がその成果です。修正指示はすべてふだんの中国語で出し、編集ソフトは一度も開いていません。
+欲しかったのは、アプリが自分のやり方で動画を*作ってくれる*ことではありません。指示を出せる編集者でした。素材を全部見て、最初のカットを作り、人と同じように修正指示を受けてくれる存在です。そこで Agent Skills で作りました。[この 12 分の登山動画](https://youtu.be/_uz3DvLbr9I)がその成果の一つです。修正指示はすべてふだんの中国語で出し、編集ソフトは一度も開いていません。
 
 ## 🎬 しくみ
 
@@ -105,7 +119,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 1. **エージェントが素材をすべて見る。** 各クリップ（長さ、回転、GPS、Rec.709 / HLG / D-Log M）を読み取り、カット点を見つけ、シャープさと手ブレをスコア化し、すべての言葉をタイムスタンプ付きで文字起こしし、すべてのショットを説明します。
 2. **ゲート 1 · 構成案。** シーン、ティザー、音楽プラン、そしてカットをあなたの話に合わせるか映像に合わせるか。ストーリーの全体像が届きます。カットが始まる前に変更できます。
    > *「トイレ、自販機、生態池の分かれ道も戻して。」*
-3. **ゲート 2 · ラフカット。** すべてのシーンとショットに番号が付いた最初のカットなので、どこでも番号で指させます。Studio ですぐに再生するか、簡易レンダリングの動画で確認します。修正を伝え、納得いくまで繰り返します。この作品では 7 回やり取りしました。
+3. **ゲート 2 · ラフカット。** すべてのシーンとショットに番号が付いた最初のカットなので、どこでも番号で指させます。Studio ですぐに再生するか、簡易レンダリングの動画で確認します。修正を伝え、納得いくまで繰り返します。登山動画では 7 回やり取りしました。
    > *「c002：水牛の水浴びの後ろで通行人が咳をしている。咳が入っていない部分を使って。」*<br>
    > *「c096 は音が小さすぎるし、『ここで雨宿り』が途中で切れている。最後まで入れて。」*
 4. **ゲート 3 · 字幕。** Studio で字幕をクリックして直すか、字幕 1 つにつき 1 行の `review.md` を編集します。Whisper が知りようのない地名など、どの言葉でも直せます。修正は話された言葉にひもづくので、カットし直しても消えません。
@@ -113,17 +127,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
    > *「BGM がちょっと大きい。」*
 6. **完了。** エージェントが 4K の完成版をレンダリングし、チェックします（ラウドネス、ピーク、黒画面やフリーズ、字幕の読む速さ）。編集をお使いの編集ソフトに書き出せるほか、あなたの指示があれば YouTube に公開します。
 
-上の修正指示は本物で、この作品を作ったセッションでのやり取りを翻訳したものです。
-
-## 🎛️ Studio：自分でドラッグ、または話すだけ
-
-<img src="assets/demo/studio.jpg" alt="Studio：上に映像と字幕、下にシーン、場所カード、字幕、B-roll、声、音楽が並ぶタイムライン" width="100%">
-
-*「Studio を開いて」* と言えば、編集が Chrome で開き、すぐに再生できます。動くのはあなたのコンピューターの中だけで、書き出すまでレンダリングはしません。
-
-- **自分の手で。** クリップを伸ばす、分割する、削除する、移動する、ショットを差し替える。字幕や場所カードを直接書き換え、BGM を下げる。結果はすぐに見て聞けます。
-- **話して。** クリップを選んで、エージェントに *「話し終わるまで伸ばして」* と伝えます。目の前で同じタイムラインが変わり、取り消しも共通です。
-- **書き出しは最後に一度。** 音楽、ミックス、レンダリング、品質チェックをまとめて実行し、変わった部分だけを作り直します。12 分の作品でクリップを 1 つ変えたあとの 1080p の再書き出しは、3 分かかりませんでした。その間も編集を続けられます。
+上の修正指示は本物で、登山動画を作ったセッションでのやり取りを翻訳したものです。
 
 ## ✨ できること
 
@@ -151,10 +155,18 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
 | 繁體中文 | English | 日本語 |
+
+<details>
+<summary>ほかの 6 言語</summary>
+
+| | | |
+| :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
 | 한국어 | 简体中文 | Español |
 | <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
 | Bahasa Indonesia | ไทย | Tiếng Việt |
+
+</details>
 
 ## 🆚 ほかとの違い
 
@@ -227,7 +239,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 **費用はどれくらい？** 使うエージェントの月額 20 ドルのプラン（Claude Pro、ChatGPT Plus、Google AI Pro）で、すでに契約しているかもしれません。それ以外はすべて無料で、お使いのコンピューター上で動きます。
 
-**どれくらい時間がかかりますか？** 上の作品は M1 Pro の MacBook Pro で約 1 時間でした。エージェントの作業が 30 分、私が確認して修正を伝えるのが 30 分です。手作業では 2〜4 日かけて 6〜18 時間かかっていました。
+**どれくらい時間がかかりますか？** [12 分の登山動画](https://youtu.be/_uz3DvLbr9I)は M1 Pro の MacBook Pro で約 1 時間でした。エージェントの作業が 30 分、私が確認して修正を伝えるのが 30 分です。手作業では 2〜4 日かけて 6〜18 時間かかっていました。
 
 **どのエージェントで使えますか？** Claude Code、Codex、Gemini CLI のそれぞれで、作品を 1 本まるごと作った実績があります。スキルはオープンな [Agent Skills](https://github.com/vercel-labs/skills) 形式に従っているので、この形式に対応したほかのエージェントでも動くかもしれません。
 

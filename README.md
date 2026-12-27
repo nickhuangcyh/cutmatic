@@ -16,12 +16,12 @@ Say what you want changed, and watch the timeline change.
 npx skills add nickhuangcyh/cutmatic
 ```
 
-**187 clips → a 12-minute 4K film in about an hour.**<br>
-30 minutes of the agent working, 30 minutes of me giving notes.<br>
-By hand, the same film took me 6 to 18 hours over 2 to 4 days.
+**534 clips → a 23-minute 4K film of five days in Japan.**<br>
+A shorter one, <a href="https://youtu.be/_uz3DvLbr9I">12 minutes from 187 clips</a>, took about an hour:<br>
+30 minutes of the agent working, 30 minutes of me giving notes. By hand: 6 to 18 hours.
 
-<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="Watch the film: Taipei Grand Trail, Section 3" width="480"></a><br>
-<sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">Watch the film it made</a> (12:08, 4K)</sub>
+<a href="https://youtu.be/nRNd64X8zws"><img src="assets/demo/watch-the-film.jpg" alt="Watch the film: autumn leaves turn to snow in Hokuriku, Japan" width="480"></a><br>
+<sub>▶ <a href="https://youtu.be/nRNd64X8zws">Watch the film it made</a> (23:11, 4K)</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -42,7 +42,7 @@ Say *"open the Studio"* and the cut opens in Chrome, ready to play. It runs only
 
 ## ⏱️ Before and after
 
-The same 12-minute film, cut from 187 clips on an M1 Pro MacBook Pro.
+The same [12-minute hiking film](https://youtu.be/_uz3DvLbr9I), cut from 187 clips on an M1 Pro MacBook Pro.
 
 | Step | By hand | With cutmatic |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 I hike, and I film the whole trail on a pocket camera. Filming a hike takes a day. Editing it took me 2 to 4 days of evenings, so my footage kept piling up.
 
-I didn't want an app that makes a video *for* me, its way. I wanted an editor I could direct: someone who watches everything, makes the first cut, and takes notes the way a person would. So I built one out of Agent Skills. The film above is the result. I gave every note in plain Chinese, and I never opened an editing app.
+I didn't want an app that makes a video *for* me, its way. I wanted an editor I could direct: someone who watches everything, makes the first cut, and takes notes the way a person would. So I built one out of Agent Skills. [This 12-minute hiking film](https://youtu.be/_uz3DvLbr9I) is one result. I gave every note in plain Chinese, and I never opened an editing app.
 
 ## 🎬 How it works
 
@@ -119,7 +119,7 @@ It works like an assistant editor. The agent does the work. You make the calls a
 1. **The agent watches everything.** It reads each clip (length, rotation, GPS, Rec.709 / HLG / D-Log M), finds the cuts, scores sharpness and shake, transcribes every word with timestamps, and describes every shot.
 2. **Gate 1 · Outline.** You get the story: scenes, teaser, music plan, and whether the cut follows your talking or the pictures. Change it before anything is cut.
    > *"Put the toilets, the vending machine and the eco-pond junction back in."*
-3. **Gate 2 · Rough cut.** A first cut with every scene and shot numbered, so you can point at anything. Play it at once in the Studio, or watch a quick render. Give notes and repeat until you're happy. This film took 7 rounds.
+3. **Gate 2 · Rough cut.** A first cut with every scene and shot numbered, so you can point at anything. Play it at once in the Studio, or watch a quick render. Give notes and repeat until you're happy. The hiking film took 7 rounds.
    > *"c002: a passer-by coughs behind the buffalo bath. Use the part without the cough."*<br>
    > *"c096 is too quiet, and 'sheltering from the rain here' gets cut off. Keep it whole."*
 4. **Gate 3 · Captions.** Click a caption in the Studio, or edit `review.md`, one line per caption. Fix any word, like a place name Whisper couldn't know. Your fixes are tied to the spoken word, so they survive a re-cut.
@@ -127,7 +127,7 @@ It works like an assistant editor. The agent does the work. You make the calls a
    > *"The background music is a bit loud."*
 6. **Done.** The agent renders the 4K final and checks it (loudness, peaks, black or frozen frames, caption reading speed). It can export the edit to your editor, and publish to YouTube when you say so.
 
-The notes above are real, translated from the session that made the film.
+The notes above are real, translated from the session that made the hiking film.
 
 ## ✨ What you get
 
@@ -239,7 +239,7 @@ Each skill has a `scripts/check_setup.py` that tells you exactly what's missing.
 
 **What does it cost?** The $20/month plan of the agent you use (Claude Pro, ChatGPT Plus or Google AI Pro), which you may already have. Everything else is free and runs on your computer.
 
-**How long does it take?** The film above took about an hour on an M1 Pro MacBook Pro: 30 minutes of the agent working and 30 minutes of me reviewing and giving notes. By hand it took me 6 to 18 hours over 2 to 4 days.
+**How long does it take?** The [12-minute hiking film](https://youtu.be/_uz3DvLbr9I) took about an hour on an M1 Pro MacBook Pro: 30 minutes of the agent working and 30 minutes of me reviewing and giving notes. By hand it took me 6 to 18 hours over 2 to 4 days.
 
 **Which agents does it work with?** Claude Code, Codex and Gemini CLI have each made a full film with it. The skills follow the open [Agent Skills](https://github.com/vercel-labs/skills) format, so other agents that support it may work too.
 

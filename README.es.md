@@ -7,17 +7,21 @@
 ### Tú diriges. Tu agente edita.
 
 Convierte una carpeta de material en bruto en un vlog terminado.<br>
-Tu agente de IA elige los planos, monta la historia, le pone música y hace la mezcla.<br>
-Tú apruebas cada paso hablando, como lo harías con un asistente de montaje.
+Di qué quieres cambiar y mira cómo cambia la línea de tiempo.
 
-<img src="assets/demo/making-of.gif" alt="Así se hizo un vlog real: a la izquierda, las notas escritas al agente en una terminal; a la derecha, lo que produjo cada una: 187 clips revisados, un mapa de ruta en 3D a partir del GPX, un arreglo del primer montaje, un cartón de título, tarjetas de lugar, subtítulos, el vídeo final en 4K y miniaturas en 9 idiomas" width="100%">
+<img src="assets/demo/studio-demo.gif" alt="El Studio en acción: 534 clips de un viaje a Japón se convierten en un primer montaje; al pedir que un clip siga hasta terminar la frase, se alarga en la línea de tiempo y los subtítulos lo siguen; al pedir la música más baja, baja" width="100%"><br>
+<sub>El Studio real (en inglés), con 534 clips de un viaje a Japón. Las esperas están cortadas y el chat está recreado.</sub>
 
-**187 clips → un vídeo de 12 minutos en 4K en una hora, más o menos.**<br>
-30 minutos de trabajo del agente y 30 minutos dándole notas yo.<br>
-A mano, el mismo vídeo me llevó de 6 a 18 horas repartidas en 2 a 4 días.
+```bash
+npx skills add nickhuangcyh/cutmatic
+```
 
-<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film-es.jpg" alt="Mira el vídeo: Taipei Grand Trail, sección 3" width="480"></a><br>
-<sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">Mira el vídeo que montó</a> (12:08, 4K)</sub>
+**534 clips → un vídeo de 23 minutos en 4K de cinco días en Japón.**<br>
+Uno más corto, <a href="https://youtu.be/_uz3DvLbr9I">12 minutos a partir de 187 clips</a>, llevó más o menos una hora:<br>
+30 minutos de trabajo del agente y 30 minutos dándole notas yo. A mano: de 6 a 18 horas.
+
+<a href="https://youtu.be/nRNd64X8zws"><img src="assets/demo/watch-the-film-es.jpg" alt="Mira el vídeo: el otoño se vuelve nieve en Hokuriku, Japón" width="480"></a><br>
+<sub>▶ <a href="https://youtu.be/nRNd64X8zws">Mira el vídeo que montó</a> (23:11, 4K)</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -26,9 +30,19 @@ A mano, el mismo vídeo me llevó de 6 a 18 horas repartidas en 2 a 4 días.
 
 </div>
 
+## 🎛️ El Studio: arrástralo tú o simplemente dilo
+
+<img src="assets/demo/studio.jpg" alt="El Studio: arriba la imagen y los subtítulos; abajo, la línea de tiempo con escenas, tarjetas de lugar, subtítulos, B-roll, voz y música" width="100%">
+
+Di *"abre el Studio"* y el montaje se abre en Chrome, listo para reproducirse. Funciona solo en tu ordenador y nada se renderiza hasta que exportas.
+
+- **A mano.** Alarga un clip, divídelo, bórralo, muévelo o cambia el plano, escribe encima de un subtítulo, edita una tarjeta de lugar, baja la música. Lo ves y lo oyes al momento.
+- **Hablando.** Elige un clip y dile al agente *"alárgalo hasta que termine la frase"*. Cambia la misma línea de tiempo delante de ti, y el deshacer es común.
+- **Exporta una sola vez.** Música, mezcla, render y control de calidad van de una vez, y solo se rehace lo que cambió. En un vídeo de 12 minutos, volver a exportar en 1080p tras cambiar un clip tardó menos de 3 minutos. Mientras tanto puedes seguir editando.
+
 ## ⏱️ Antes y después
 
-El mismo vídeo de 12 minutos, montado a partir de 187 clips en un MacBook Pro M1 Pro.
+El mismo [vídeo de senderismo de 12 minutos](https://youtu.be/_uz3DvLbr9I), montado a partir de 187 clips en un MacBook Pro M1 Pro.
 
 | Paso | A mano | Con cutmatic |
 | --- | --- | --- |
@@ -96,7 +110,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 Hago senderismo y grabo toda la ruta con una cámara de bolsillo. Grabar una ruta lleva un día. Editarla me llevaba las tardes de 2 a 4 días, así que el material se me iba acumulando.
 
-No quería una app que hiciera el vídeo *por* mí, a su manera. Quería un editor al que pudiera dirigir: alguien que lo vea todo, haga el primer montaje y reciba notas como lo haría una persona. Así que lo construí con Agent Skills. El vídeo de arriba es el resultado. Di todas las notas en chino, hablando con normalidad, y nunca abrí un programa de edición.
+No quería una app que hiciera el vídeo *por* mí, a su manera. Quería un editor al que pudiera dirigir: alguien que lo vea todo, haga el primer montaje y reciba notas como lo haría una persona. Así que lo construí con Agent Skills. [Este vídeo de senderismo de 12 minutos](https://youtu.be/_uz3DvLbr9I) es uno de los resultados. Di todas las notas en chino, hablando con normalidad, y nunca abrí un programa de edición.
 
 ## 🎬 Cómo funciona
 
@@ -105,7 +119,7 @@ Funciona como un asistente de montaje. El agente hace el trabajo. Tú decides en
 1. **El agente lo ve todo.** Lee cada clip (duración, rotación, GPS, Rec.709 / HLG / D-Log M), encuentra los cortes, puntúa la nitidez y el temblor, transcribe cada palabra con sus tiempos y describe cada plano.
 2. **Control 1 · Esquema.** Recibes la historia: escenas, teaser, plan de música y si el montaje sigue lo que dices o las imágenes. Cámbiala antes de que se corte nada.
    > *"Vuelve a meter los baños, la máquina expendedora y el cruce del estanque ecológico."*
-3. **Control 2 · Primer montaje.** Una primera versión con cada escena y cada plano numerados, para que puedas señalar cualquier cosa. Reprodúcela al momento en el Studio o mira un render rápido. Da notas y repite hasta que te guste. Este vídeo llevó 7 rondas.
+3. **Control 2 · Primer montaje.** Una primera versión con cada escena y cada plano numerados, para que puedas señalar cualquier cosa. Reprodúcela al momento en el Studio o mira un render rápido. Da notas y repite hasta que te guste. El vídeo de senderismo llevó 7 rondas.
    > *"c002: alguien que pasa tose detrás de la charca de los búfalos. Usa la parte sin la tos."*<br>
    > *"c096 se oye muy bajo, y 'aquí, refugiándonos de la lluvia' queda cortado. Déjalo entero."*
 4. **Control 3 · Subtítulos.** Haz clic en un subtítulo en el Studio o edita `review.md`, una línea por subtítulo. Corrige cualquier palabra, como un nombre de lugar que Whisper no podía conocer. Tus correcciones quedan ligadas a la palabra hablada, así que sobreviven a un nuevo montaje.
@@ -113,17 +127,7 @@ Funciona como un asistente de montaje. El agente hace el trabajo. Tú decides en
    > *"La música de fondo está un poco alta."*
 6. **Listo.** El agente renderiza la versión final en 4K y la revisa (sonoridad, picos, fotogramas negros o congelados, velocidad de lectura de los subtítulos). Puede exportar el montaje a tu programa de edición y publicarlo en YouTube cuando tú lo digas.
 
-Las notas de arriba son reales, traducidas de la sesión en la que se hizo el vídeo.
-
-## 🎛️ El Studio: arrástralo tú o simplemente dilo
-
-<img src="assets/demo/studio.jpg" alt="El Studio: arriba la imagen y los subtítulos; abajo, la línea de tiempo con escenas, tarjetas de lugar, subtítulos, B-roll, voz y música" width="100%">
-
-Di *"abre el Studio"* y el montaje se abre en Chrome, listo para reproducirse. Funciona solo en tu ordenador y nada se renderiza hasta que exportas.
-
-- **A mano.** Alarga un clip, divídelo, bórralo, muévelo o cambia el plano, escribe encima de un subtítulo, edita una tarjeta de lugar, baja la música. Lo ves y lo oyes al momento.
-- **Hablando.** Elige un clip y dile al agente *"alárgalo hasta que termine la frase"*. Cambia la misma línea de tiempo delante de ti, y el deshacer es común.
-- **Exporta una sola vez.** Música, mezcla, render y control de calidad van de una vez, y solo se rehace lo que cambió. En un vídeo de 12 minutos, volver a exportar en 1080p tras cambiar un clip tardó menos de 3 minutos. Mientras tanto puedes seguir editando.
+Las notas de arriba son reales, traducidas de la sesión en la que se hizo el vídeo de senderismo.
 
 ## ✨ Lo que obtienes
 
@@ -151,10 +155,18 @@ Di *"abre el Studio"* y el montaje se abre en Chrome, listo para reproducirse. F
 | :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
 | 繁體中文 | English | 日本語 |
+
+<details>
+<summary>6 idiomas más</summary>
+
+| | | |
+| :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
 | 한국어 | 简体中文 | Español |
 | <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
 | Bahasa Indonesia | ไทย | Tiếng Việt |
+
+</details>
 
 ## 🆚 En qué se diferencia
 
@@ -227,7 +239,7 @@ Cada skill tiene un `scripts/check_setup.py` que te dice exactamente qué falta.
 
 **¿Cuánto cuesta?** El plan de 20 $/mes del agente que uses (Claude Pro, ChatGPT Plus o Google AI Pro), que quizá ya tienes. Todo lo demás es gratis y se ejecuta en tu ordenador.
 
-**¿Cuánto tarda?** El vídeo de arriba llevó más o menos una hora en un MacBook Pro M1 Pro: 30 minutos de trabajo del agente y 30 minutos míos revisando y dando notas. A mano me llevó de 6 a 18 horas repartidas en 2 a 4 días.
+**¿Cuánto tarda?** El [vídeo de senderismo de 12 minutos](https://youtu.be/_uz3DvLbr9I) llevó más o menos una hora en un MacBook Pro M1 Pro: 30 minutos de trabajo del agente y 30 minutos míos revisando y dando notas. A mano me llevó de 6 a 18 horas repartidas en 2 a 4 días.
 
 **¿Con qué agentes funciona?** Claude Code, Codex y Gemini CLI han montado cada uno un vídeo completo con él. Los skills siguen el formato abierto [Agent Skills](https://github.com/vercel-labs/skills), así que otros agentes compatibles también podrían funcionar.
 

@@ -7,17 +7,21 @@
 ### 연출은 당신이, 편집은 에이전트가.
 
 촬영 원본 폴더를 완성된 브이로그로.<br>
-AI 에이전트가 샷을 고르고, 스토리를 편집하고, 음악을 입히고 믹싱합니다.<br>
-어시스턴트 편집자와 일하듯, 모든 단계를 말로 승인하면 됩니다.
+바꾸고 싶은 곳을 말하면 타임라인이 바로 바뀝니다.
 
-<img src="assets/demo/making-of.gif" alt="실제 브이로그 제작 과정: 왼쪽은 터미널에서 에이전트에게 한 말, 오른쪽은 그 말로 만들어진 결과입니다. 클립 187개 확인, GPX로 만든 3D 경로 지도, 러프 컷 수정, 타이틀 카드, 장소 카드, 자막, 4K 완성 영상, 9개 언어 썸네일" width="100%">
+<img src="assets/demo/studio-demo.gif" alt="Studio 실제 작업 화면: 일본 여행 클립 534개가 첫 컷이 되고, 말이 끝날 때까지 이어 달라고 하면 타임라인의 클립이 길어지며 자막도 따라오고, 음악을 조금 줄여 달라고 하면 음악이 작아진다" width="100%"><br>
+<sub>실제 Studio 화면(영어)이며, 소재는 일본 여행 클립 534개입니다. 기다리는 시간은 잘라 냈고 대화창은 재현한 것입니다.</sub>
 
-**클립 187개 → 12분짜리 4K 영상, 약 한 시간.**<br>
-에이전트가 작업한 30분, 제가 수정 의견을 준 30분.<br>
-같은 영상을 직접 편집했을 때는 2~4일에 걸쳐 6~18시간이 걸렸습니다.
+```bash
+npx skills add nickhuangcyh/cutmatic
+```
 
-<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film-ko.jpg" alt="영상 보기: 타이베이 그랜드 트레일 3구간" width="480"></a><br>
-<sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">이렇게 만든 영상 보기</a> (12:08, 4K)</sub>
+**클립 534개 → 일본 5일 여행을 담은 23분짜리 4K 영상.**<br>
+더 짧은 영상(<a href="https://youtu.be/_uz3DvLbr9I">클립 187개로 만든 12분</a>)은 약 한 시간이 걸렸습니다.<br>
+에이전트가 작업한 30분, 제가 수정 의견을 준 30분. 직접 편집하면 6~18시간이 걸렸습니다.
+
+<a href="https://youtu.be/nRNd64X8zws"><img src="assets/demo/watch-the-film-ko.jpg" alt="영상 보기: 일본 호쿠리쿠, 단풍 여행이 눈 여행으로" width="480"></a><br>
+<sub>▶ <a href="https://youtu.be/nRNd64X8zws">이렇게 만든 영상 보기</a> (23:11, 4K)</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -26,9 +30,19 @@ AI 에이전트가 샷을 고르고, 스토리를 편집하고, 음악을 입히
 
 </div>
 
+## 🎛️ Studio: 직접 끌거나, 말로 하거나
+
+<img src="assets/demo/studio.jpg" alt="Studio: 위에는 화면과 자막, 아래에는 장면, 장소 카드, 자막, B-roll, 목소리, 음악이 있는 타임라인" width="100%">
+
+*"Studio 열어 줘"* 라고 하면 편집본이 Chrome에서 열리고 바로 재생됩니다. 내 컴퓨터에서만 돌아가며, 내보내기 전에는 렌더링하지 않습니다.
+
+- **직접.** 클립을 늘리고, 자르고, 지우고, 옮기고, 샷을 바꾸세요. 자막과 장소 카드를 바로 고치고 음악을 줄일 수 있습니다. 결과는 바로 보이고 들립니다.
+- **말로.** 클립을 고르고 에이전트에게 *"말이 끝날 때까지 늘려 줘"* 라고 하세요. 보는 앞에서 같은 타임라인을 고치고, 실행 취소도 함께 씁니다.
+- **내보내기는 마지막에 한 번.** 음악, 믹싱, 렌더링, 품질 검사가 한 번에 돌아가고 바뀐 부분만 다시 만듭니다. 12분짜리 영상에서 클립 하나를 바꾼 뒤 1080p로 다시 내보내는 데 3분이 안 걸렸습니다. 그동안에도 계속 편집할 수 있습니다.
+
 ## ⏱️ 전과 후
 
-같은 12분짜리 영상, 클립 187개, M1 Pro MacBook Pro에서 편집했습니다.
+같은 [12분짜리 등산 영상](https://youtu.be/_uz3DvLbr9I), 클립 187개, M1 Pro MacBook Pro에서 편집했습니다.
 
 | 단계 | 직접 편집 | cutmatic 사용 |
 | --- | --- | --- |
@@ -96,7 +110,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 저는 등산을 하고, 포켓 카메라로 등산로 전체를 찍습니다. 촬영은 하루면 끝나지만, 편집에는 2~4일 동안 저녁 시간을 써야 해서 찍어 둔 영상이 계속 쌓여만 갔습니다.
 
-영상을 알아서 *대신* 만들어 주는, 그것도 자기 방식대로 만드는 앱은 원하지 않았습니다. 제가 연출할 수 있는 편집자가 필요했습니다. 모든 걸 다 보고, 첫 컷을 만들고, 사람처럼 수정 의견을 받아 주는 편집자요. 그래서 Agent Skills로 직접 만들었습니다. 위의 영상이 그 결과입니다. 수정 의견은 전부 평소 말투의 중국어로 줬고, 편집 프로그램은 한 번도 열지 않았습니다.
+영상을 알아서 *대신* 만들어 주는, 그것도 자기 방식대로 만드는 앱은 원하지 않았습니다. 제가 연출할 수 있는 편집자가 필요했습니다. 모든 걸 다 보고, 첫 컷을 만들고, 사람처럼 수정 의견을 받아 주는 편집자요. 그래서 Agent Skills로 직접 만들었습니다. [이 12분짜리 등산 영상](https://youtu.be/_uz3DvLbr9I)이 그 결과 중 하나입니다. 수정 의견은 전부 평소 말투의 중국어로 줬고, 편집 프로그램은 한 번도 열지 않았습니다.
 
 ## 🎬 작동 방식
 
@@ -105,7 +119,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 1. **에이전트가 모든 걸 봅니다.** 각 클립(길이, 회전, GPS, Rec.709 / HLG / D-Log M)을 읽고, 컷 지점을 찾고, 선명도와 흔들림을 점수화하고, 모든 단어를 타임스탬프와 함께 전사하고, 모든 샷을 묘사합니다.
 2. **게이트 1 · 아웃라인.** 스토리를 받아 봅니다. 장면, 티저, 음악 계획, 그리고 컷이 당신의 말을 따라갈지 화면을 따라갈지. 컷 편집이 시작되기 전에 얼마든지 바꿀 수 있습니다.
    > *"화장실, 자판기, 생태 연못 갈림길은 다시 넣어 줘."*
-3. **게이트 2 · 러프 컷.** 모든 장면과 샷에 번호가 붙은 첫 컷이라 어디든 짚어서 말할 수 있습니다. Studio에서 바로 재생하거나 빠르게 렌더링한 영상으로 보세요. 수정 의견을 주고, 마음에 들 때까지 반복하세요. 이 영상은 7번 오갔습니다.
+3. **게이트 2 · 러프 컷.** 모든 장면과 샷에 번호가 붙은 첫 컷이라 어디든 짚어서 말할 수 있습니다. Studio에서 바로 재생하거나 빠르게 렌더링한 영상으로 보세요. 수정 의견을 주고, 마음에 들 때까지 반복하세요. 등산 영상은 7번 오갔습니다.
    > *"c002: 물소가 목욕하는 장면 뒤로 지나가던 사람 기침 소리가 들어가. 기침 없는 부분을 써 줘."*<br>
    > *"c096은 소리가 너무 작고, '여기서 비 피하는 중'이 잘려. 통째로 살려 줘."*
 4. **게이트 3 · 자막.** Studio에서 자막을 클릭해 고치거나, 자막 하나당 한 줄인 `review.md`를 고치세요. Whisper가 알 리 없는 지명 같은 단어를 무엇이든 고칠 수 있습니다. 수정 내용은 실제로 말한 단어에 묶여 있어서 다시 컷 편집해도 유지됩니다.
@@ -113,17 +127,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
    > *"배경 음악이 조금 커."*
 6. **완료.** 에이전트가 4K 최종본을 렌더링하고 검사합니다(음량, 피크, 검은 화면이나 멈춘 화면, 자막 읽기 속도). 편집 내용을 당신이 쓰는 편집 프로그램으로 내보낼 수 있고, 당신이 말하면 YouTube에 게시합니다.
 
-위의 수정 의견은 실제로 준 것이며, 이 영상을 만든 세션에서 번역해 옮겼습니다.
-
-## 🎛️ Studio: 직접 끌거나, 말로 하거나
-
-<img src="assets/demo/studio.jpg" alt="Studio: 위에는 화면과 자막, 아래에는 장면, 장소 카드, 자막, B-roll, 목소리, 음악이 있는 타임라인" width="100%">
-
-*"Studio 열어 줘"* 라고 하면 편집본이 Chrome에서 열리고 바로 재생됩니다. 내 컴퓨터에서만 돌아가며, 내보내기 전에는 렌더링하지 않습니다.
-
-- **직접.** 클립을 늘리고, 자르고, 지우고, 옮기고, 샷을 바꾸세요. 자막과 장소 카드를 바로 고치고 음악을 줄일 수 있습니다. 결과는 바로 보이고 들립니다.
-- **말로.** 클립을 고르고 에이전트에게 *"말이 끝날 때까지 늘려 줘"* 라고 하세요. 보는 앞에서 같은 타임라인을 고치고, 실행 취소도 함께 씁니다.
-- **내보내기는 마지막에 한 번.** 음악, 믹싱, 렌더링, 품질 검사가 한 번에 돌아가고 바뀐 부분만 다시 만듭니다. 12분짜리 영상에서 클립 하나를 바꾼 뒤 1080p로 다시 내보내는 데 3분이 안 걸렸습니다. 그동안에도 계속 편집할 수 있습니다.
+위의 수정 의견은 실제로 준 것이며, 등산 영상을 만든 세션에서 번역해 옮겼습니다.
 
 ## ✨ 얻을 수 있는 것
 
@@ -151,10 +155,18 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
 | 繁體中文 | English | 日本語 |
+
+<details>
+<summary>다른 6개 언어</summary>
+
+| | | |
+| :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
 | 한국어 | 简体中文 | Español |
 | <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
 | Bahasa Indonesia | ไทย | Tiếng Việt |
+
+</details>
 
 ## 🆚 무엇이 다른가
 
@@ -227,7 +239,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 **비용은 얼마인가요?** 사용하는 에이전트의 월 $20 요금제(Claude Pro, ChatGPT Plus 또는 Google AI Pro)뿐이며, 이미 쓰고 있을 수도 있습니다. 나머지는 모두 무료이고 내 컴퓨터에서 돌아갑니다.
 
-**시간은 얼마나 걸리나요?** 위의 영상은 M1 Pro MacBook Pro에서 약 한 시간이 걸렸습니다. 에이전트가 작업한 30분, 제가 검토하고 수정 의견을 준 30분입니다. 직접 편집했을 때는 2~4일에 걸쳐 6~18시간이 걸렸습니다.
+**시간은 얼마나 걸리나요?** [12분짜리 등산 영상](https://youtu.be/_uz3DvLbr9I)은 M1 Pro MacBook Pro에서 약 한 시간이 걸렸습니다. 에이전트가 작업한 30분, 제가 검토하고 수정 의견을 준 30분입니다. 직접 편집했을 때는 2~4일에 걸쳐 6~18시간이 걸렸습니다.
 
 **어떤 에이전트에서 쓸 수 있나요?** Claude Code, Codex, Gemini CLI가 각각 이걸로 영상 한 편을 끝까지 만들어 냈습니다. 스킬은 공개 [Agent Skills](https://github.com/vercel-labs/skills) 형식을 따르므로, 이 형식을 지원하는 다른 에이전트에서도 동작할 수 있습니다.
 
