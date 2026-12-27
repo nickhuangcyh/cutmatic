@@ -105,20 +105,29 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 1. **에이전트가 모든 걸 봅니다.** 각 클립(길이, 회전, GPS, Rec.709 / HLG / D-Log M)을 읽고, 컷 지점을 찾고, 선명도와 흔들림을 점수화하고, 모든 단어를 타임스탬프와 함께 전사하고, 모든 샷을 묘사합니다.
 2. **게이트 1 · 아웃라인.** 스토리를 받아 봅니다. 장면, 티저, 음악 계획, 그리고 컷이 당신의 말을 따라갈지 화면을 따라갈지. 컷 편집이 시작되기 전에 얼마든지 바꿀 수 있습니다.
    > *"화장실, 자판기, 생태 연못 갈림길은 다시 넣어 줘."*
-3. **게이트 2 · 러프 컷.** 장면 번호와 샷 번호가 입혀진 빠른 컷이라 어디든 짚어서 말할 수 있습니다. 수정 의견을 주고, 마음에 들 때까지 반복하세요. 이 영상은 7번 오갔습니다.
+3. **게이트 2 · 러프 컷.** 모든 장면과 샷에 번호가 붙은 첫 컷이라 어디든 짚어서 말할 수 있습니다. Studio에서 바로 재생하거나 빠르게 렌더링한 영상으로 보세요. 수정 의견을 주고, 마음에 들 때까지 반복하세요. 이 영상은 7번 오갔습니다.
    > *"c002: 물소가 목욕하는 장면 뒤로 지나가던 사람 기침 소리가 들어가. 기침 없는 부분을 써 줘."*<br>
    > *"c096은 소리가 너무 작고, '여기서 비 피하는 중'이 잘려. 통째로 살려 줘."*
-4. **게이트 3 · 자막.** `review.md`에 자막 하나당 한 줄씩. Whisper가 알 리 없는 지명 같은 단어를 무엇이든 고치세요. 수정 내용은 실제로 말한 단어에 묶여 있어서 다시 컷 편집해도 유지됩니다.
-5. **게이트 4 · 최종본.** 음악, 믹싱, 장소 카드, 자막이 들어간 1080p 미리보기.
+4. **게이트 3 · 자막.** Studio에서 자막을 클릭해 고치거나, 자막 하나당 한 줄인 `review.md`를 고치세요. Whisper가 알 리 없는 지명 같은 단어를 무엇이든 고칠 수 있습니다. 수정 내용은 실제로 말한 단어에 묶여 있어서 다시 컷 편집해도 유지됩니다.
+5. **게이트 4 · 최종본.** 음악, 믹싱, 장소 카드, 자막이 들어간 전체 영상을 Studio나 1080p 미리보기로 봅니다.
    > *"배경 음악이 조금 커."*
 6. **완료.** 에이전트가 4K 최종본을 렌더링하고 검사합니다(음량, 피크, 검은 화면이나 멈춘 화면, 자막 읽기 속도). 편집 내용을 당신이 쓰는 편집 프로그램으로 내보낼 수 있고, 당신이 말하면 YouTube에 게시합니다.
 
 위의 수정 의견은 실제로 준 것이며, 이 영상을 만든 세션에서 번역해 옮겼습니다.
 
+## 🎛️ Studio: 직접 끌거나, 말로 하거나
+
+<img src="assets/demo/studio.jpg" alt="Studio: 위에는 화면과 자막, 아래에는 장면, 장소 카드, 자막, B-roll, 목소리, 음악이 있는 타임라인" width="100%">
+
+*"Studio 열어 줘"* 라고 하면 편집본이 Chrome에서 열리고 바로 재생됩니다. 내 컴퓨터에서만 돌아가며, 내보내기 전에는 렌더링하지 않습니다.
+
+- **직접.** 클립을 늘리고, 자르고, 지우고, 옮기고, 샷을 바꾸세요. 자막과 장소 카드를 바로 고치고 음악을 줄일 수 있습니다. 결과는 바로 보이고 들립니다.
+- **말로.** 클립을 고르고 에이전트에게 *"말이 끝날 때까지 늘려 줘"* 라고 하세요. 보는 앞에서 같은 타임라인을 고치고, 실행 취소도 함께 씁니다.
+- **내보내기는 마지막에 한 번.** 음악, 믹싱, 렌더링, 품질 검사가 한 번에 돌아가고 바뀐 부분만 다시 만듭니다. 12분짜리 영상에서 클립 하나를 바꾼 뒤 1080p로 다시 내보내는 데 3분이 안 걸렸습니다. 그동안에도 계속 편집할 수 있습니다.
+
 ## ✨ 얻을 수 있는 것
 
 - **말로 주는 수정 의견, 필요한 만큼 몇 번이든.** 원클릭 생성이 아닙니다. 무엇이 문제인지 당신의 말로 이야기하면, 다음 컷에서 고쳐집니다. 컷은 단어와 단어 사이에서 이루어집니다. 군말, 말더듬, 다시 말하기는 빠지고(마지막 테이크가 남습니다), 말하는 장면 위로 B-roll이 덮이고, 티저로 영상이 시작됩니다.
-- **작은 수정은 기다릴 필요 없이.** 편집본을 브라우저에서 열어 클립을 늘리고, 자막을 고치고, 음악을 줄이면 바로 재생됩니다. 말로 하면 에이전트가 보는 앞에서 같은 타임라인을 고칩니다. 실행 취소는 함께 쓰고, 내보내기 전에는 렌더링하지 않습니다.
 - **내 영상, 내 편집 프로그램.** 언제든 프레임 단위로 정확한 프로젝트를 스템과 함께 DaVinci Resolve, Final Cut Pro, Premiere Pro, CapCut으로 내보냅니다. 원하면 마무리는 거기서 해도 됩니다.
 - **내 컴퓨터에서, 추가 구독 없이.** 크레딧도, 워터마크도, 업로드도 없습니다. 무거운 작업은 로컬에서 돌아갑니다.
 - **촬영본부터 다음 영상까지, 파이프라인 전체.**
@@ -152,7 +161,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | | 원클릭 자동 편집 앱 | 전사 기반 편집기 | cutmatic |
 | --- | --- | --- | --- |
 | 컷을 누가 정하나 | 앱이 템플릿으로 | 당신이 텍스트에서 한 줄씩 | 에이전트가 제안하고, 당신이 네 번의 게이트에서 승인 |
-| 어떻게 고치나 | 다시 생성하거나 직접 수정 | 텍스트를 고친 뒤 타임라인에서 미세 조정 | 말로: *"c096이 잘려. 통째로 살려 줘."* |
+| 어떻게 고치나 | 다시 생성하거나 직접 수정 | 텍스트를 고친 뒤 타임라인에서 미세 조정 | 말로: *"c096이 잘려. 통째로 살려 줘."* 또는 Studio에서 직접 끌기 |
 | 촬영본은 어디로 가나 | 클라우드에 업로드되는 경우가 많음 | 앱에 따라 다름 | 내 컴퓨터에 그대로 |
 | 비용 | 구독 또는 크레딧 | 구독 | 이미 쓰고 있을지도 모를 AI 요금제. 도구는 무료 |
 | 다른 곳에서 마무리 | 앱에 갇히는 경우가 많음 | 앱에 따라 다름 | Resolve, Final Cut, Premiere, CapCut, 스템 포함 |
@@ -176,20 +185,20 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | | [`video-transcribe`](skills/media/video-transcribe) | 로컬 Whisper(mlx / faster-whisper) 또는 Groq로 단어 단위 타이밍이 있는 전사를 만듭니다. 용어집 힌트를 지원하고, 군말, 말더듬, 다시 말하기를 표시합니다 |
 | | [`video-describe`](skills/media/video-describe) | 에이전트가 후보 샷을 모두 보고 피사체, 장소, 동작, 분위기, 샷 유형, 하이라이트 점수를 기록합니다. 몇 시간 분량의 영상은 병렬 서브에이전트로 처리합니다 |
 | | [`music-library`](skills/media/music-library) | 내 음악 폴더를 분석합니다. BPM, 마디, 구간, 음량, 말소리 아래에서의 어울림, 진짜 끝맺음, 끊김 없는 루프까지. 각 음악 구간에 맞는 곡을 고르고 크레디트도 작성합니다 |
-| 제작 | [`vlog-director`](skills/media/vlog-director) | 편집자 역할: 아웃라인, 프레임 단위로 정확한 타임라인(단어 사이에서 컷, 군말 제거, 말 위에 얹는 B-roll, 티저), 화면 확정까지의 수정 요청 처리, 네 번의 게이트 |
+| 제작 | [`vlog-director`](skills/media/vlog-director) | 편집자 역할: 아웃라인, 프레임 단위로 정확한 타임라인(단어 사이에서 컷, 군말 제거, 말 위에 얹는 B-roll, 티저), 화면 확정까지의 수정 요청 처리, 네 번의 게이트; 빠진 말도 목록으로 보여 줍니다 |
 | | [`video-captions`](skills/media/video-captions) | 확정된 컷에서 한 줄 자막을 만듭니다. 줄바꿈은 단어 경계에서 하고, 내가 고친 내용은 다시 컷 편집해도 유지됩니다. SRT 출력 |
 | | [`music-generate`](skills/media/music-generate) | 라이브러리에 맞는 곡이 없을 때 ACE-Step 1.5(MIT)로 연주곡을 로컬에서 생성합니다. 출처 표기 불필요 |
 | | [`audio-master`](skills/media/audio-master) | 가벼운 목소리 정리, 말소리 아래에서 음악을 18 dB 낮추는 덕킹, 환경음은 작게 유지, YouTube 음량 −14 LUFS로 맞춥니다 |
-| | [`video-motion-graphics`](skills/media/video-motion-graphics) | 애니메이션 장소 카드(이름과 GPX에서 가져온 고도 또는 거리)를 HyperFrames로 투명 배경 상태로 렌더링합니다 |
-| | [`video-route-map`](skills/media/video-route-map) | GPX로 3D 지형 경로 애니메이션을 만듭니다. 구간마다 하나, 그리고 전체 개요 하나. 거리와 고도 카운터가 실시간으로 올라갑니다 |
+| | [`video-motion-graphics`](skills/media/video-motion-graphics) | 애니메이션 장소 카드(이름과 GPX에서 가져온 고도 또는 거리)를 HyperFrames로 투명 배경 상태로 렌더링합니다; 카드가 얼굴을 가리면 알려 줍니다 |
+| | [`video-route-map`](skills/media/video-route-map) | GPX로 3D 지형 경로 애니메이션을 만듭니다. 구간마다 하나, 그리고 전체 개요 하나. 거리와 고도 카운터가 실시간으로 올라갑니다; 노이즈가 많은 GPX는 먼저 매끄럽게 다듬을 수 있습니다 |
 | | [`video-redact`](skills/media/video-redact) | 선택한 클립의 얼굴(번호판·명찰은 직접 그린 박스)을 모자이크 처리. 얼굴을 추적하고 먼저 확인용 시트를 보여 주며, 이후 단계는 모자이크된 사본을 사용 |
 | | [`video-studio`](skills/media/video-studio) | 렌더링 없이 편집본을 브라우저에서 바로 재생하고 그 자리에서 고칩니다: 클립 드래그, 자막 수정, 음악 줄이기, 다른 컷으로 교체. 에이전트도 같은 타임라인을 편집하며 실행 취소를 함께 씁니다. 내보내기는 마음에 들 때 한 번만. 내 컴퓨터에서만 실행됩니다(Chrome) |
 | 납품 | [`video-render`](skills/media/video-render) | 러프 컷, 1080p 미리보기, 원본 해상도 최종본. 바뀐 구간만 다시 렌더링합니다 |
-| | [`video-qc`](skills/media/video-qc) | 기술 검수: 음량, 트루 피크, 클리핑, 검은 화면이나 멈춘 화면, 길이, 자막 길이와 읽는 속도. 아무것도 바꾸지 않습니다 |
+| | [`video-qc`](skills/media/video-qc) | 기술 검수: 음량, 트루 피크, 클리핑, 검은 화면이나 멈춘 화면, 길이, 자막 길이와 읽는 속도. 아무것도 바꾸지 않습니다. 영상의 원하는 구간을 콘택트 시트로도 만듭니다 |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`, Final Cut Pro `.fcpxml`, Premiere Pro `.xml`. 스템, J/L cut, 마커, SRT 포함 |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *실험적:* 새 CapCut 데스크톱 초안을 만들며, 내 기존 초안은 절대 건드리지 않습니다 |
 | 게시 | [`youtube-metadata`](skills/media/youtube-metadata) | 완성된 영상에서 제목 후보, 챕터와 크레디트가 담긴 설명, 태그, 카테고리, 설정을 만듭니다. YouTube 제한을 확인하고, 당신의 OK를 기다립니다 |
-| | [`video-thumbnail`](skills/media/video-thumbnail) | 영상에서 가장 강렬한 실제 장면으로 썸네일 1–3장을 만듭니다. 제목을 보완하는 큰 글자, 휴대폰과 사이드바 크기에서 가독성 확인 |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 영상에서 가장 강렬한 실제 장면으로 썸네일 1–3장을 만듭니다. 제목을 보완하는 큰 글자, 휴대폰과 사이드바 크기에서 가독성 확인; 얼굴이 가장 또렷한 장면을 모아 보여 주고 직접 고르게 합니다 |
 | | [`video-localize`](skills/media/video-localize) | 영상과 시청자에 맞춰 언어를 제안하고, 자막, 제목, 설명, 썸네일 문구를 번역합니다 |
 | | [`video-shorts`](skills/media/video-shorts) | 완성된 영상에서 세로형 Shorts / 릴스 2–3개를 연출: 각각 하나의 훅, 4:3·16:9 박스 화면, 제목과 자막 삽입, 본편으로 이끄는 마무리 문구, 커버 이미지와 인스타그램 버전 |
 | | [`youtube-publish`](skills/media/youtube-publish) | 승인된 메타데이터, 언어, 썸네일, 자막, 재생목록을 YouTube 영상에 씁니다. 먼저 모든 API 호출과 할당량을 보여 줍니다. Shorts 정보 업데이트와 예약 공개도 |
@@ -206,6 +215,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | 스크립트가 있는 모든 스킬 | [uv](https://docs.astral.sh/uv/) (스크립트는 PEP 723 형식이라 의존성을 스스로 가져옵니다) |
 | 영상 스킬 | [ffmpeg](https://ffmpeg.org/). macOS에서는 자막 입히기, 타임코드, HDR 필터를 위해 `brew install ffmpeg-full`을 사용하세요 |
 | 장소 카드 | Node.js ≥ 22.19 (HyperFrames는 `npx`로 실행됩니다) |
+| Studio | [Google Chrome](https://www.google.com/chrome/) |
 | 경로 지도 | 오프스크린 OpenGL 3.3을 지원하는 GPU (Apple Silicon Mac이면 모두 가능) |
 | 음악 생성 | Apple Silicon 또는 NVIDIA GPU, ACE-Step 1.5용 디스크 공간 약 13 GB |
 
@@ -227,7 +237,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 **Mac이 꼭 필요한가요?** 영상 스킬은 Apple Silicon에 맞춰 튜닝되어 있습니다. 대부분의 스크립트는 uv와 ffmpeg가 돌아가는 곳이면 어디서든 실행됩니다(CI는 Linux에서 돌아갑니다). 경로 지도에는 OpenGL 3.3이, 음악 생성에는 Apple Silicon이나 NVIDIA GPU가 필요합니다.
 
-**편집 마무리는 제가 직접 할 수 있나요?** 네. 언제든 DaVinci Resolve, Final Cut Pro, Premiere Pro, CapCut으로 내보내서 거기서 이어서 작업하면 됩니다.
+**편집 마무리는 제가 직접 할 수 있나요?** 네. Studio에서 직접 끌고, 자르고, 자막을 고치거나, 언제든 DaVinci Resolve, Final Cut Pro, Premiere Pro, CapCut으로 내보내서 거기서 이어서 작업하면 됩니다.
 
 ## 💬 커뮤니티
 

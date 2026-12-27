@@ -105,20 +105,29 @@ Je ne voulais pas d'une appli qui fasse la vidéo *à ma place*, à sa façon. J
 1. **L'agent regarde tout.** Il lit chaque clip (durée, rotation, GPS, Rec.709 / HLG / D-Log M), repère les coupes, note la netteté et les tremblements, transcrit chaque mot avec son horodatage et décrit chaque plan.
 2. **Étape 1 · Trame.** Vous recevez l'histoire : scènes, teaser, choix musicaux, et si le montage suit votre parole ou les images. Modifiez-la avant que quoi que ce soit ne soit coupé.
    > *« Remets les toilettes, le distributeur automatique et l'embranchement de la mare écologique. »*
-3. **Étape 2 · Premier montage.** Un montage rapide avec les numéros de scène et de plan incrustés, pour pouvoir désigner n'importe quel passage. Donnez vos remarques et recommencez jusqu'à être satisfait. Ce film a demandé 7 allers-retours.
+3. **Étape 2 · Premier montage.** Une première version où chaque scène et chaque plan porte un numéro, pour pouvoir désigner n'importe quel passage. Lisez-la aussitôt dans le Studio, ou regardez un rendu rapide. Donnez vos remarques et recommencez jusqu'à être satisfait. Ce film a demandé 7 allers-retours.
    > *« c002 : un passant tousse derrière la mare aux buffles. Prends la partie sans la toux. »*<br>
    > *« c096 est trop faible, et “ici, à l'abri de la pluie” est coupé. Garde-le en entier. »*
-4. **Étape 3 · Sous-titres.** Une ligne par sous-titre dans `review.md`. Corrigez n'importe quel mot, comme un nom de lieu que Whisper ne pouvait pas connaître. Vos corrections sont liées au mot prononcé : elles survivent donc à un nouveau montage.
-5. **Étape 4 · Version finale.** Un aperçu 1080p avec musique, mixage, cartons de lieu et sous-titres.
+4. **Étape 3 · Sous-titres.** Cliquez sur un sous-titre dans le Studio, ou modifiez `review.md`, une ligne par sous-titre. Corrigez n'importe quel mot, comme un nom de lieu que Whisper ne pouvait pas connaître. Vos corrections sont liées au mot prononcé : elles survivent donc à un nouveau montage.
+5. **Étape 4 · Version finale.** Le film entier avec musique, mixage, cartons de lieu et sous-titres, dans le Studio ou en aperçu 1080p.
    > *« La musique de fond est un peu forte. »*
 6. **Terminé.** L'agent fait le rendu de la version finale en 4K et la vérifie (loudness, crêtes, images noires ou figées, vitesse de lecture des sous-titres). Il peut exporter le montage vers votre logiciel, et publier sur YouTube quand vous le décidez.
 
 Ces remarques sont réelles, traduites de la session qui a produit le film.
 
+## 🎛️ Le Studio : à la souris, ou à la voix
+
+<img src="assets/demo/studio.jpg" alt="Le Studio : en haut, l'image et les sous-titres ; en bas, la timeline avec scènes, cartons de lieu, sous-titres, B-roll, voix et musique" width="100%">
+
+Dites *« ouvre le Studio »* et le montage s'ouvre dans Chrome, prêt à être lu. Il tourne uniquement sur votre ordinateur, et rien n'est rendu avant l'export.
+
+- **À la main.** Allongez un clip, coupez-le, supprimez-le, déplacez-le ou changez de plan, corrigez un sous-titre sur place, modifiez un carton de lieu, baissez la musique. Vous le voyez et l'entendez aussitôt.
+- **En parlant.** Choisissez un clip et dites à l'agent *« laisse-le jusqu'à la fin de ma phrase »*. Il modifie la même timeline sous vos yeux, et l'annulation est commune.
+- **Un seul export.** Musique, mixage, rendu et contrôle qualité s'enchaînent, et seul ce qui a changé est refait. Sur un film de 12 minutes, un nouvel export 1080p après la modification d'un clip a pris moins de 3 minutes. Vous pouvez continuer à monter pendant ce temps.
+
 ## ✨ Ce que vous obtenez
 
 - **Des remarques en parlant, autant d'allers-retours que nécessaire.** Ce n'est pas de la génération en un clic. Vous dites ce qui ne va pas avec vos propres mots, et le montage suivant le corrige. Les coupes tombent entre les mots. Les tics de langage, bégaiements et reprises disparaissent (la dernière prise reste). Le B-roll couvre les passages parlés, et un teaser ouvre le film.
-- **Les petites retouches, sans attendre.** Ouvrez le montage dans le navigateur : allongez un clip, corrigez un sous-titre, baissez la musique, et la lecture suit aussitôt. Ou dites-le, et l’agent modifie la même timeline sous vos yeux. L’annulation est commune, et rien n’est rendu avant l’export.
 - **Votre film, votre logiciel.** Exportez à tout moment un projet précis à l'image près, avec des stems séparés, vers DaVinci Resolve, Final Cut Pro, Premiere Pro ou CapCut. Finissez-le là-bas si vous le souhaitez.
 - **Sur votre ordinateur, sans abonnement supplémentaire.** Pas de crédits, pas de filigrane, pas de mise en ligne. Le gros du travail tourne en local.
 - **Toute la chaîne, des rushes à la vidéo suivante.**
@@ -152,7 +161,7 @@ Ces remarques sont réelles, traduites de la session qui a produit le film.
 | | Applis de montage automatique en un clic | Éditeurs basés sur la transcription | cutmatic |
 | --- | --- | --- | --- |
 | Qui décide du montage | L'appli, à partir d'un modèle | Vous, ligne par ligne dans le texte | L'agent propose, vous validez à quatre étapes |
-| Comment le modifier | Régénérer, ou corriger à la main | Modifier le texte, puis peaufiner la timeline | Le dire : *« c096 est coupé. Garde-le en entier. »* |
+| Comment le modifier | Régénérer, ou corriger à la main | Modifier le texte, puis peaufiner la timeline | Le dire : *« c096 est coupé. Garde-le en entier. »* Ou le faire glisser vous-même dans le Studio |
 | Où vont vos rushes | Souvent mis en ligne dans le cloud | Selon l'appli | Ils restent sur votre ordinateur |
 | Combien ça coûte | Abonnement ou crédits | Abonnement | L'abonnement IA que vous avez peut-être déjà. Les outils sont gratuits |
 | Finir ailleurs | Souvent bloqué dans l'appli | Selon l'appli | Resolve, Final Cut, Premiere ou CapCut, avec stems |
@@ -176,20 +185,20 @@ Chaque skill fonctionne seul et partage de simples fichiers JSON dans un dossier
 | | [`video-transcribe`](skills/media/video-transcribe) | Transcriptions horodatées au mot avec Whisper en local (mlx / faster-whisper) ou Groq ; indices de glossaire ; signale les tics de langage, bégaiements et reprises |
 | | [`video-describe`](skills/media/video-describe) | L'agent regarde chaque plan candidat et note le sujet, le lieu, l'action, l'ambiance, le type de plan et un score d'intérêt ; sous-agents en parallèle pour des heures de rushes |
 | | [`music-library`](skills/media/music-library) | Analyse votre propre dossier de musique : BPM, mesures, sections, loudness, compatibilité sous la voix, vraies fins et boucles parfaites ; associe des morceaux à chaque bloc musical et rédige les crédits |
-| Créer | [`vlog-director`](skills/media/vlog-director) | Le monteur : trame, timeline précise à l'image (coupes entre les mots, sans tics de langage, B-roll sur la parole, teaser), remarques jusqu'au verrouillage de l'image, les quatre étapes de validation |
+| Créer | [`vlog-director`](skills/media/vlog-director) | Le monteur : trame, timeline précise à l'image (coupes entre les mots, sans tics de langage, B-roll sur la parole, teaser), remarques jusqu'au verrouillage de l'image, les quatre étapes de validation ; liste les paroles laissées de côté |
 | | [`video-captions`](skills/media/video-captions) | Sous-titres d'une ligne à partir du montage verrouillé, retours à la ligne aux frontières des mots, vos corrections conservées d'un montage à l'autre ; SRT |
 | | [`music-generate`](skills/media/music-generate) | Génère de la musique instrumentale en local avec ACE-Step 1.5 (MIT) quand la bibliothèque n'a rien d'adapté ; aucun crédit à mentionner |
 | | [`audio-master`](skills/media/audio-master) | Nettoyage léger de la voix, musique baissée de 18 dB sous la parole, ambiance gardée discrète, loudness YouTube de −14 LUFS |
-| | [`video-motion-graphics`](skills/media/video-motion-graphics) | Cartons de lieu animés (nom plus altitude ou distance issues du GPX), rendus avec transparence via HyperFrames |
-| | [`video-route-map`](skills/media/video-route-map) | Animations d'itinéraire sur relief 3D à partir d'un GPX, une par étape plus une vue d'ensemble, avec compteur de distance et d'altitude en direct |
+| | [`video-motion-graphics`](skills/media/video-motion-graphics) | Cartons de lieu animés (nom plus altitude ou distance issues du GPX), rendus avec transparence via HyperFrames ; prévient si un carton cacherait un visage |
+| | [`video-route-map`](skills/media/video-route-map) | Animations d'itinéraire sur relief 3D à partir d'un GPX, une par étape plus une vue d'ensemble, avec compteur de distance et d'altitude en direct ; peut d'abord lisser un GPX bruité |
 | | [`video-redact`](skills/media/video-redact) | Pixellise les visages (et les cadres que vous tracez pour des plaques ou des badges) dans les plans choisis ; suit les visages, montre d'abord une planche de contrôle, et le reste de la chaîne utilise la copie floutée |
 | | [`video-studio`](skills/media/video-studio) | Lit le montage dans le navigateur, tout de suite et sans rendu, et vous laisse le modifier sur place : déplacer les clips, corriger les sous-titres, baisser la musique, changer de plan. Votre agent travaille sur la même timeline, avec une annulation commune ; l’export se fait une seule fois, quand tout est bon. Fonctionne uniquement sur votre ordinateur (Chrome) |
 | Livrer | [`video-render`](skills/media/video-render) | Premier montage, aperçu 1080p ou version finale en pleine résolution ; ne refait le rendu que des segments modifiés |
-| | [`video-qc`](skills/media/video-qc) | Recette technique : loudness, true peak, écrêtage, images noires ou figées, durée, longueur et vitesse de lecture des sous-titres ; ne modifie rien |
+| | [`video-qc`](skills/media/video-qc) | Recette technique : loudness, true peak, écrêtage, images noires ou figées, durée, longueur et vitesse de lecture des sous-titres ; ne modifie rien ; crée aussi des planches-contacts de n'importe quel passage du film |
 | | [`video-export-otio`](skills/media/video-export-otio) | `.otio` pour DaVinci Resolve, `.fcpxml` pour Final Cut Pro, `.xml` pour Premiere Pro, avec stems, J/L cuts, marqueurs et SRT |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *Expérimental :* écrit un nouveau brouillon CapCut pour ordinateur et ne touche jamais à vos propres brouillons |
 | Publier | [`youtube-metadata`](skills/media/youtube-metadata) | Titres candidats, description avec chapitres et crédits, tags, catégorie et réglages à partir du film fini ; vérifie les limites de YouTube, attend votre accord |
-| | [`video-thumbnail`](skills/media/video-thumbnail) | 1 à 3 miniatures tirées des meilleures images réelles du film, gros texte qui complète le titre, lisibilité vérifiée en taille mobile et barre latérale |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 1 à 3 miniatures tirées des meilleures images réelles du film, gros texte qui complète le titre, lisibilité vérifiée en taille mobile et barre latérale ; montre vos images les plus nettes pour que vous choisissiez le visage |
 | | [`video-localize`](skills/media/video-localize) | Propose des langues selon le film et votre audience, puis traduit sous-titres, titres, descriptions et texte des miniatures |
 | | [`video-shorts`](skills/media/video-shorts) | Réalise 2–3 Shorts / Reels verticaux à partir du film fini : une accroche chacun, image cadrée en 4:3 ou 16:9, titre et sous-titres incrustés, une phrase finale qui renvoie à la vidéo complète, couvertures et une version Instagram |
 | | [`youtube-publish`](skills/media/youtube-publish) | Écrit sur votre vidéo YouTube les métadonnées validées, les langues, la miniature, les sous-titres et la playlist ; montre d'abord chaque appel d'API et son quota ; met aussi à jour et programme vos Shorts |
@@ -206,6 +215,7 @@ Chaque skill fonctionne seul et partage de simples fichiers JSON dans un dossier
 | Tout skill avec des scripts | [uv](https://docs.astral.sh/uv/) (les scripts suivent PEP 723 et embarquent leurs propres dépendances) |
 | Skills vidéo | [ffmpeg](https://ffmpeg.org/). Sur macOS, utilisez `brew install ffmpeg-full` pour l'incrustation des sous-titres, le timecode et les filtres HDR |
 | Cartons de lieu | Node.js ≥ 22.19 (HyperFrames s'exécute via `npx`) |
+| Le Studio | [Google Chrome](https://www.google.com/chrome/) |
 | Cartes d'itinéraire | Un GPU compatible OpenGL 3.3 hors écran (n'importe quel Mac Apple Silicon) |
 | Génération de musique | Apple Silicon ou un GPU NVIDIA, et environ 13 Go d'espace disque pour ACE-Step 1.5 |
 
@@ -227,7 +237,7 @@ Chaque skill a un `scripts/check_setup.py` qui vous dit exactement ce qui manque
 
 **Faut-il un Mac ?** Les skills vidéo sont réglés pour Apple Silicon. La plupart des scripts tournent partout où tournent uv et ffmpeg (la CI tourne sous Linux). Les cartes d'itinéraire demandent OpenGL 3.3, et la génération de musique un Apple Silicon ou un GPU NVIDIA.
 
-**Puis-je terminer le montage moi-même ?** Oui. Exportez vers DaVinci Resolve, Final Cut Pro, Premiere Pro ou CapCut à tout moment et continuez là-bas.
+**Puis-je terminer le montage moi-même ?** Oui. Déplacez, raccourcissez et corrigez les sous-titres dans le Studio, ou exportez vers DaVinci Resolve, Final Cut Pro, Premiere Pro ou CapCut à tout moment et continuez là-bas.
 
 ## 💬 Communauté
 

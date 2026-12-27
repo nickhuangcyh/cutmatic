@@ -105,20 +105,29 @@ Funciona como un asistente de montaje. El agente hace el trabajo. Tú decides en
 1. **El agente lo ve todo.** Lee cada clip (duración, rotación, GPS, Rec.709 / HLG / D-Log M), encuentra los cortes, puntúa la nitidez y el temblor, transcribe cada palabra con sus tiempos y describe cada plano.
 2. **Control 1 · Esquema.** Recibes la historia: escenas, teaser, plan de música y si el montaje sigue lo que dices o las imágenes. Cámbiala antes de que se corte nada.
    > *"Vuelve a meter los baños, la máquina expendedora y el cruce del estanque ecológico."*
-3. **Control 2 · Primer montaje.** Un montaje rápido con los números de escena y de plano grabados en la imagen, para que puedas señalar cualquier cosa. Da notas y repite hasta que te guste. Este vídeo llevó 7 rondas.
+3. **Control 2 · Primer montaje.** Una primera versión con cada escena y cada plano numerados, para que puedas señalar cualquier cosa. Reprodúcela al momento en el Studio o mira un render rápido. Da notas y repite hasta que te guste. Este vídeo llevó 7 rondas.
    > *"c002: alguien que pasa tose detrás de la charca de los búfalos. Usa la parte sin la tos."*<br>
    > *"c096 se oye muy bajo, y 'aquí, refugiándonos de la lluvia' queda cortado. Déjalo entero."*
-4. **Control 3 · Subtítulos.** Una línea por subtítulo en `review.md`. Corrige cualquier palabra, como un nombre de lugar que Whisper no podía conocer. Tus correcciones quedan ligadas a la palabra hablada, así que sobreviven a un nuevo montaje.
-5. **Control 4 · Versión final.** Una vista previa en 1080p con música, mezcla, tarjetas de lugar y subtítulos.
+4. **Control 3 · Subtítulos.** Haz clic en un subtítulo en el Studio o edita `review.md`, una línea por subtítulo. Corrige cualquier palabra, como un nombre de lugar que Whisper no podía conocer. Tus correcciones quedan ligadas a la palabra hablada, así que sobreviven a un nuevo montaje.
+5. **Control 4 · Versión final.** El vídeo completo con música, mezcla, tarjetas de lugar y subtítulos, en el Studio o como vista previa en 1080p.
    > *"La música de fondo está un poco alta."*
 6. **Listo.** El agente renderiza la versión final en 4K y la revisa (sonoridad, picos, fotogramas negros o congelados, velocidad de lectura de los subtítulos). Puede exportar el montaje a tu programa de edición y publicarlo en YouTube cuando tú lo digas.
 
 Las notas de arriba son reales, traducidas de la sesión en la que se hizo el vídeo.
 
+## 🎛️ El Studio: arrástralo tú o simplemente dilo
+
+<img src="assets/demo/studio.jpg" alt="El Studio: arriba la imagen y los subtítulos; abajo, la línea de tiempo con escenas, tarjetas de lugar, subtítulos, B-roll, voz y música" width="100%">
+
+Di *"abre el Studio"* y el montaje se abre en Chrome, listo para reproducirse. Funciona solo en tu ordenador y nada se renderiza hasta que exportas.
+
+- **A mano.** Alarga un clip, divídelo, bórralo, muévelo o cambia el plano, escribe encima de un subtítulo, edita una tarjeta de lugar, baja la música. Lo ves y lo oyes al momento.
+- **Hablando.** Elige un clip y dile al agente *"alárgalo hasta que termine la frase"*. Cambia la misma línea de tiempo delante de ti, y el deshacer es común.
+- **Exporta una sola vez.** Música, mezcla, render y control de calidad van de una vez, y solo se rehace lo que cambió. En un vídeo de 12 minutos, volver a exportar en 1080p tras cambiar un clip tardó menos de 3 minutos. Mientras tanto puedes seguir editando.
+
 ## ✨ Lo que obtienes
 
 - **Notas hablando, tantas rondas como necesites.** No es generación con un clic. Dices qué falla con tus propias palabras y el siguiente montaje lo corrige. Los cortes caen entre palabras. Las muletillas, los tartamudeos y las tomas repetidas desaparecen (se queda la última toma). El B-roll cubre las partes habladas y un teaser abre el vídeo.
-- **Cambios pequeños sin esperas.** Abre el montaje en el navegador: alarga un clip, corrige un subtítulo, baja la música, y se reproduce al momento. O dilo, y el agente cambia la misma línea de tiempo delante de ti. El deshacer es común y nada se renderiza hasta que exportas.
 - **Tu vídeo, tu editor.** Exporta en cualquier momento un proyecto con precisión de fotograma, con stems separados, a DaVinci Resolve, Final Cut Pro, Premiere Pro o CapCut. Termínalo allí si quieres.
 - **En tu ordenador, sin suscripciones extra.** Sin créditos, sin marca de agua, sin subir nada. El trabajo pesado se hace en local.
 - **Todo el proceso, del material al siguiente vídeo.**
@@ -152,7 +161,7 @@ Las notas de arriba son reales, traducidas de la sesión en la que se hizo el v�
 | | Apps de edición automática con un clic | Editores basados en transcripción | cutmatic |
 | --- | --- | --- | --- |
 | Quién decide el montaje | La app, a partir de una plantilla | Tú, línea a línea en el texto | El agente propone y tú apruebas en cuatro puntos de control |
-| Cómo lo cambias | Regenerar o corregirlo a mano | Editar el texto y luego ajustar la línea de tiempo | Lo dices: *"c096 queda cortado. Déjalo entero."* |
+| Cómo lo cambias | Regenerar o corregirlo a mano | Editar el texto y luego ajustar la línea de tiempo | Lo dices: *"c096 queda cortado. Déjalo entero."* O lo arrastras tú en el Studio |
 | Adónde va tu material | A menudo se sube a la nube | Depende de la app | Se queda en tu ordenador |
 | Cuánto cuesta | Suscripción o créditos | Suscripción | El plan de IA que quizá ya tienes. Las herramientas son gratis |
 | Terminar en otro sitio | A menudo te quedas atrapado en la app | Depende de la app | Resolve, Final Cut, Premiere o CapCut, con stems |
@@ -176,20 +185,20 @@ Cada skill funciona por sí solo y comparte archivos JSON sencillos en una carpe
 | | [`video-transcribe`](skills/media/video-transcribe) | Transcripciones con tiempos por palabra usando Whisper local (mlx / faster-whisper) o Groq; admite glosario de términos; marca muletillas, tartamudeos y tomas repetidas |
 | | [`video-describe`](skills/media/video-describe) | El agente mira cada plano candidato y registra sujeto, lugar, acción, ambiente, tipo de plano y una puntuación de interés; subagentes en paralelo para horas de material |
 | | [`music-library`](skills/media/music-library) | Analiza tu propia carpeta de música: BPM, compases, secciones, sonoridad, encaje bajo la voz, finales reales y bucles sin cortes; asigna pistas a cada bloque de música y escribe los créditos |
-| Crear | [`vlog-director`](skills/media/vlog-director) | El editor: esquema, línea de tiempo con precisión de fotograma (cortes entre palabras, sin muletillas, B-roll sobre la voz, teaser), notas hasta bloquear la imagen y los cuatro controles |
+| Crear | [`vlog-director`](skills/media/vlog-director) | El editor: esquema, línea de tiempo con precisión de fotograma (cortes entre palabras, sin muletillas, B-roll sobre la voz, teaser), notas hasta bloquear la imagen y los cuatro controles; enumera lo hablado que quedó fuera |
 | | [`video-captions`](skills/media/video-captions) | Subtítulos de una línea a partir del montaje bloqueado, saltos de línea entre palabras y tus correcciones conservadas entre montajes; SRT |
 | | [`music-generate`](skills/media/music-generate) | Genera música instrumental en local con ACE-Step 1.5 (MIT) cuando la biblioteca no tiene nada que encaje; sin necesidad de atribución |
 | | [`audio-master`](skills/media/audio-master) | Limpieza ligera de la voz, música atenuada 18 dB bajo la voz, ambiente en segundo plano y sonoridad de YouTube de −14 LUFS |
-| | [`video-motion-graphics`](skills/media/video-motion-graphics) | Tarjetas de lugar animadas (nombre más altitud o distancia a partir del GPX), renderizadas con transparencia mediante HyperFrames |
-| | [`video-route-map`](skills/media/video-route-map) | Animaciones de ruta sobre terreno 3D a partir de un GPX, una por etapa más una general, con contador en vivo de distancia y altitud |
+| | [`video-motion-graphics`](skills/media/video-motion-graphics) | Tarjetas de lugar animadas (nombre más altitud o distancia a partir del GPX), renderizadas con transparencia mediante HyperFrames; avisa si una tarjeta taparía una cara |
+| | [`video-route-map`](skills/media/video-route-map) | Animaciones de ruta sobre terreno 3D a partir de un GPX, una por etapa más una general, con contador en vivo de distancia y altitud; puede suavizar antes un GPX con ruido |
 | | [`video-redact`](skills/media/video-redact) | Pixela caras (y los recuadros que dibujes para matrículas o identificadores) en los clips elegidos; sigue las caras, muestra primero una hoja de revisión y el resto del flujo usa la copia pixelada |
 | | [`video-studio`](skills/media/video-studio) | Reproduce el montaje en el navegador al instante, sin renderizar, y te deja cambiarlo ahí: arrastra clips, corrige subtítulos, baja la música, cambia planos. Tu agente edita la misma línea de tiempo, con un deshacer común; se exporta una sola vez, cuando está bien. Funciona solo en tu ordenador (Chrome) |
 | Entregar | [`video-render`](skills/media/video-render) | Primer montaje, vista previa en 1080p o versión final a resolución completa; solo vuelve a renderizar los segmentos que cambiaron |
-| | [`video-qc`](skills/media/video-qc) | Aceptación técnica: sonoridad, true peak, clipping, fotogramas negros o congelados, duración, longitud y velocidad de lectura de los subtítulos; no modifica nada |
+| | [`video-qc`](skills/media/video-qc) | Aceptación técnica: sonoridad, true peak, clipping, fotogramas negros o congelados, duración, longitud y velocidad de lectura de los subtítulos; no modifica nada; también crea hojas de contacto de cualquier parte del vídeo |
 | | [`video-export-otio`](skills/media/video-export-otio) | `.otio` para DaVinci Resolve, `.fcpxml` para Final Cut Pro, `.xml` para Premiere Pro, con stems, J/L cuts, marcadores y SRT |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *Experimental:* escribe un borrador nuevo de CapCut para escritorio y nunca toca tus propios borradores |
 | Publicar | [`youtube-metadata`](skills/media/youtube-metadata) | Títulos candidatos, descripción con capítulos y créditos, etiquetas, categoría y ajustes a partir del vídeo terminado; comprueba los límites de YouTube y espera tu OK |
-| | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 miniaturas a partir de los mejores fotogramas reales del vídeo, texto grande que complementa el título y legibilidad comprobada en tamaño de móvil y de barra lateral |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 miniaturas a partir de los mejores fotogramas reales del vídeo, texto grande que complementa el título y legibilidad comprobada en tamaño de móvil y de barra lateral; te muestra tus fotogramas más nítidos para que elijas la cara |
 | | [`video-localize`](skills/media/video-localize) | Sugiere idiomas según el vídeo y tu audiencia, y luego traduce subtítulos, títulos, descripciones y texto de miniatura |
 | | [`video-shorts`](skills/media/video-shorts) | Dirige 2–3 Shorts / Reels verticales a partir de la película terminada: un gancho cada uno, imagen enmarcada en 4:3 o 16:9, título y subtítulos incrustados, un cierre que lleva al vídeo completo, portadas y una versión para Instagram |
 | | [`youtube-publish`](skills/media/youtube-publish) | Escribe en tu vídeo de YouTube los metadatos aprobados, los idiomas, la miniatura, los subtítulos y la lista de reproducción; antes muestra cada llamada a la API y su cuota; también actualiza y programa tus Shorts |
@@ -206,6 +215,7 @@ Cada skill funciona por sí solo y comparte archivos JSON sencillos en una carpe
 | Todo skill con scripts | [uv](https://docs.astral.sh/uv/) (los scripts siguen PEP 723 y traen sus propias dependencias) |
 | Skills de vídeo | [ffmpeg](https://ffmpeg.org/). En macOS usa `brew install ffmpeg-full` para grabar subtítulos, timecode y filtros HDR |
 | Tarjetas de lugar | Node.js ≥ 22.19 (HyperFrames se ejecuta con `npx`) |
+| El Studio | [Google Chrome](https://www.google.com/chrome/) |
 | Mapas de ruta | Una GPU con OpenGL 3.3 offscreen (cualquier Mac con Apple Silicon) |
 | Generación de música | Apple Silicon o una GPU NVIDIA, y unos 13 GB de disco para ACE-Step 1.5 |
 
@@ -227,7 +237,7 @@ Cada skill tiene un `scripts/check_setup.py` que te dice exactamente qué falta.
 
 **¿Necesito un Mac?** Los skills de vídeo están ajustados para Apple Silicon. La mayoría de los scripts funcionan en cualquier sitio donde funcionen uv y ffmpeg (el CI corre en Linux). Los mapas de ruta necesitan OpenGL 3.3, y la generación de música, Apple Silicon o una GPU NVIDIA.
 
-**¿Puedo terminar la edición yo mismo?** Sí. Exporta a DaVinci Resolve, Final Cut Pro, Premiere Pro o CapCut en cualquier momento y sigue allí.
+**¿Puedo terminar la edición yo mismo?** Sí. Arrastra, recorta y corrige subtítulos en el Studio, o exporta a DaVinci Resolve, Final Cut Pro, Premiere Pro o CapCut en cualquier momento y sigue allí.
 
 ## 💬 Comunidad
 
