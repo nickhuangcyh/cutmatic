@@ -105,20 +105,29 @@ It works like an assistant editor. The agent does the work. You make the calls a
 1. **The agent watches everything.** It reads each clip (length, rotation, GPS, Rec.709 / HLG / D-Log M), finds the cuts, scores sharpness and shake, transcribes every word with timestamps, and describes every shot.
 2. **Gate 1 · Outline.** You get the story: scenes, teaser, music plan, and whether the cut follows your talking or the pictures. Change it before anything is cut.
    > *"Put the toilets, the vending machine and the eco-pond junction back in."*
-3. **Gate 2 · Rough cut.** A fast cut with scene and shot numbers burned in, so you can point at anything. Give notes and repeat until you're happy. This film took 7 rounds.
+3. **Gate 2 · Rough cut.** A first cut with every scene and shot numbered, so you can point at anything. Play it at once in the Studio, or watch a quick render. Give notes and repeat until you're happy. This film took 7 rounds.
    > *"c002: a passer-by coughs behind the buffalo bath. Use the part without the cough."*<br>
    > *"c096 is too quiet, and 'sheltering from the rain here' gets cut off. Keep it whole."*
-4. **Gate 3 · Captions.** One line per caption in `review.md`. Fix any word, like a place name Whisper couldn't know. Your fixes are tied to the spoken word, so they survive a re-cut.
-5. **Gate 4 · Final.** A 1080p preview with music, mix, place cards and captions.
+4. **Gate 3 · Captions.** Click a caption in the Studio, or edit `review.md`, one line per caption. Fix any word, like a place name Whisper couldn't know. Your fixes are tied to the spoken word, so they survive a re-cut.
+5. **Gate 4 · Final.** The whole film with music, mix, place cards and captions, in the Studio or as a 1080p preview.
    > *"The background music is a bit loud."*
 6. **Done.** The agent renders the 4K final and checks it (loudness, peaks, black or frozen frames, caption reading speed). It can export the edit to your editor, and publish to YouTube when you say so.
 
 The notes above are real, translated from the session that made the film.
 
+## 🎛️ The Studio: drag it yourself, or just say it
+
+<img src="assets/demo/studio.jpg" alt="The Studio: the picture and captions on top, and the timeline with scenes, place cards, captions, B-roll, voice and music below" width="100%">
+
+Say *"open the Studio"* and the cut opens in Chrome, ready to play. It runs only on your computer, and nothing is rendered until you export.
+
+- **By hand.** Drag a clip longer, split, delete, move or swap a shot, type over a caption, edit a place card, turn the music down. You see and hear it at once.
+- **By talking.** Pick a clip and tell the agent *"let this one run until I finish the sentence"*. It changes the same timeline while you watch, and you both share one undo.
+- **Export once.** Music, mix, render and quality check run in one go, and only what changed is made again. On a 12-minute film, a new 1080p export after changing one clip took under 3 minutes. You can keep editing while it runs.
+
 ## ✨ What you get
 
 - **Notes by talking, as many rounds as you need.** It isn't one-click generation. You say what's wrong in your own words, and the next cut fixes it. Cuts land between words. Fillers, stutters and retakes go (the last take stays). B-roll covers the talking, and a teaser opens the film.
-- **Small changes without the wait.** Open the cut in your browser: drag a clip longer, fix a caption, turn the music down, and it plays at once. Or say it, and the agent changes the same timeline while you watch. Both share one undo, and nothing renders until you export.
 - **Your film, your editor.** Export a frame-accurate project, with separate stems, to DaVinci Resolve, Final Cut Pro, Premiere Pro or CapCut at any point. Finish it there if you like.
 - **On your computer, no extra subscription.** No credits, no watermark, no upload. The heavy work runs locally.
 - **The whole pipeline, from footage to the next video.**
@@ -152,7 +161,7 @@ The notes above are real, translated from the session that made the film.
 | | One-click auto-edit apps | Transcript-based editors | cutmatic |
 | --- | --- | --- | --- |
 | Who decides the cut | The app, from a template | You, line by line in the text | The agent proposes, you approve at four gates |
-| How you change it | Regenerate, or fix it by hand | Edit the text, then fine-tune the timeline | Say it: *"c096 gets cut off. Keep it whole."* |
+| How you change it | Regenerate, or fix it by hand | Edit the text, then fine-tune the timeline | Say it: *"c096 gets cut off. Keep it whole."* Or drag it yourself in the Studio |
 | Where your footage goes | Often uploaded to the cloud | Depends on the app | Stays on your computer |
 | What it costs | Subscription or credits | Subscription | The AI plan you may already have. The tools are free |
 | Finishing elsewhere | Often stuck in the app | Depends on the app | Resolve, Final Cut, Premiere or CapCut, with stems |
@@ -176,20 +185,20 @@ Each skill works on its own and shares plain JSON files in a `.edit/` folder, so
 | | [`video-transcribe`](skills/media/video-transcribe) | Word-timed transcripts with local Whisper (mlx / faster-whisper) or Groq; glossary hints; flags fillers, stutters and retakes |
 | | [`video-describe`](skills/media/video-describe) | The agent looks at every candidate shot and records subject, place, action, mood, shot type and a highlight score; parallel subagents for hours of footage |
 | | [`music-library`](skills/media/music-library) | Analyses your own music folder: BPM, bars, sections, loudness, fit under speech, real endings and seamless loops; fits tracks to each music block and writes credits |
-| Create | [`vlog-director`](skills/media/vlog-director) | The editor: outline, frame-accurate timeline (cuts between words, no fillers, B-roll over talk, teaser), notes until picture lock, the four gates |
+| Create | [`vlog-director`](skills/media/vlog-director) | The editor: outline, frame-accurate timeline (cuts between words, no fillers, B-roll over talk, teaser), notes until picture lock, the four gates; lists any talking it left out |
 | | [`video-captions`](skills/media/video-captions) | One-line captions from the locked cut, line breaks at word boundaries, your corrections kept across re-cuts; SRT |
 | | [`music-generate`](skills/media/music-generate) | Generates instrumental music locally with ACE-Step 1.5 (MIT) when the library has nothing that fits; no credit needed |
 | | [`audio-master`](skills/media/audio-master) | Light voice clean-up, music ducked 18 dB under speech, ambience kept low, YouTube loudness −14 LUFS |
-| | [`video-motion-graphics`](skills/media/video-motion-graphics) | Animated place cards (name plus altitude or distance from GPX), rendered with transparency via HyperFrames |
-| | [`video-route-map`](skills/media/video-route-map) | 3D terrain route animations from a GPX, one per leg plus an overview, with a live distance and altitude counter |
+| | [`video-motion-graphics`](skills/media/video-motion-graphics) | Animated place cards (name plus altitude or distance from GPX), rendered with transparency via HyperFrames; warns when a card would cover a face |
+| | [`video-route-map`](skills/media/video-route-map) | 3D terrain route animations from a GPX, one per leg plus an overview, with a live distance and altitude counter; can smooth a noisy GPX first |
 | | [`video-redact`](skills/media/video-redact) | Pixelates faces (and boxes you draw for plates or name tags) in chosen clips; tracks faces, shows a review sheet first, and the rest of the pipeline uses the redacted copy |
 | | [`video-studio`](skills/media/video-studio) | Plays the cut in your browser at once, without rendering, and lets you change it there: drag clips, fix captions, turn the music down, swap shots. Your agent edits the same timeline, with one shared undo; you export once, when it's right. Runs only on your computer (Chrome) |
 | Deliver | [`video-render`](skills/media/video-render) | Rough cut, 1080p preview or full-resolution final; re-renders only the segments that changed |
-| | [`video-qc`](skills/media/video-qc) | Technical acceptance: loudness, true peak, clipping, black or frozen frames, duration, caption length and reading speed; changes nothing |
+| | [`video-qc`](skills/media/video-qc) | Technical acceptance: loudness, true peak, clipping, black or frozen frames, duration, caption length and reading speed; changes nothing; also makes contact sheets of any part of the film |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`, Final Cut Pro `.fcpxml`, Premiere Pro `.xml`, with stems, J/L cuts, markers and SRT |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *Experimental:* writes a new CapCut desktop draft and never touches your own drafts |
 | Publish | [`youtube-metadata`](skills/media/youtube-metadata) | Title candidates, description with chapters and credits, tags, category and settings from the finished film; checks YouTube's limits, waits for your OK |
-| | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 thumbnails from the film's strongest real frames, big text that complements the title, legibility checked at phone and sidebar size |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 1–3 thumbnails from the film's strongest real frames, big text that complements the title, legibility checked at phone and sidebar size; shows your clearest frames so you can pick the face |
 | | [`video-localize`](skills/media/video-localize) | Suggests languages from the film and your audience, then translated captions, titles, descriptions and thumbnail text |
 | | [`video-shorts`](skills/media/video-shorts) | Directs 2–3 vertical Shorts / Reels from the finished film: one hook each, boxed 4:3 / 16:9 framing, burned-in title and captions, an end line pointing to the full video, covers and an Instagram version |
 | | [`youtube-publish`](skills/media/youtube-publish) | Writes the approved metadata, languages, thumbnail, captions and playlist to your YouTube video; shows every API call and its quota first; also pushes and schedules your Shorts |
@@ -206,6 +215,7 @@ Each skill works on its own and shares plain JSON files in a `.edit/` folder, so
 | Every skill with scripts | [uv](https://docs.astral.sh/uv/) (scripts are PEP 723 and bring their own dependencies) |
 | Video skills | [ffmpeg](https://ffmpeg.org/). On macOS use `brew install ffmpeg-full` for caption burn-in, timecode and HDR filters |
 | Place cards | Node.js ≥ 22.19 (HyperFrames runs through `npx`) |
+| The Studio | [Google Chrome](https://www.google.com/chrome/) |
 | Route maps | A GPU with offscreen OpenGL 3.3 (any Apple Silicon Mac) |
 | Music generation | Apple Silicon or an NVIDIA GPU, and about 13 GB of disk for ACE-Step 1.5 |
 
@@ -227,7 +237,7 @@ Each skill has a `scripts/check_setup.py` that tells you exactly what's missing.
 
 **Do I need a Mac?** Apple Silicon is what the video skills are tuned for. Most scripts run anywhere uv and ffmpeg run (CI runs on Linux). Route maps need OpenGL 3.3, and music generation needs Apple Silicon or an NVIDIA GPU.
 
-**Can I finish the edit myself?** Yes. Export to DaVinci Resolve, Final Cut Pro, Premiere Pro or CapCut at any point and keep going there.
+**Can I finish the edit myself?** Yes. Drag, trim and fix captions in the Studio, or export to DaVinci Resolve, Final Cut Pro, Premiere Pro or CapCut at any point and keep going there.
 
 ## 💬 Community
 

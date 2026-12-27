@@ -105,20 +105,29 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 1. **Agent 把素材全部看一遍。** 它会读取每段素材（时长、旋转、GPS、Rec.709 / HLG / D-Log M），找出剪辑点，为清晰度和抖动打分，把每个字连同时间戳转录出来，并描述每个镜头。
 2. **关卡 1 · 大纲。** 你会拿到故事：场景、预告、配乐方案，以及剪辑是跟着你的讲话走还是跟着画面走。动刀之前都可以改。
    > *“厕所、贩卖机、生态池岔路也放回来。”*
-3. **关卡 2 · 粗剪。** 快速出一版粗剪，画面上烧录了场景和镜头编号，想指哪里都行。提意见、再改，直到满意为止。这部片改了 7 轮。
+3. **关卡 2 · 粗剪。** 每个场景、每个镜头都有编号的第一版，想指哪里都行。在 Studio 里马上播放，或者看快速渲染的视频文件。提意见、再改，直到满意为止。这部片改了 7 轮。
    > *“c002 DJI_0965 水牛洗澡背景有个路人咳痰声，请剪这段没有咳痰声的。”*<br>
    > *“c096 声音有点小，然后后面‘在这边躲雨’被截掉了，要完整。”*
-4. **关卡 3 · 字幕。** `review.md` 里每条字幕一行。哪个字都能改，比如 Whisper 不可能认识的地名。你的修改绑定在说出口的那个词上，重新剪辑也不会丢。
-5. **关卡 4 · 成片。** 带配乐、混音、地点卡和字幕的 1080p 预览。
+4. **关卡 3 · 字幕。** 在 Studio 里点一下字幕就能改，或者改 `review.md`，每条字幕一行。哪个字都能改，比如 Whisper 不可能认识的地名。你的修改绑定在说出口的那个词上，重新剪辑也不会丢。
+5. **关卡 4 · 成片。** 带配乐、混音、地点卡和字幕的完整影片，在 Studio 里看，或者看 1080p 预览文件。
    > *“背景音乐好像有点大声。”*
 6. **完成。** Agent 渲染 4K 成片并做检查（响度、峰值、黑场或冻结画面、字幕阅读速度）。它可以把剪辑导出到你的剪辑软件，等你发话再发布到 YouTube。
 
 以上都是剪这部片时我实际说的话，原文照录（转为简体）。
 
+## 🎛️ Studio：自己拖，或者直接说
+
+<img src="assets/demo/studio-zh-TW.jpg" alt="Studio：上方是画面和字幕，下方的时间线有场景、地点卡、字幕、B-roll、人声和配乐" width="100%">
+
+说一句 *“打开 Studio”*，剪辑就会在 Chrome 里打开，马上能播。它只在你的电脑上运行，点导出之前都不用渲染。
+
+- **自己动手。** 把片段拉长、切开、删除、移动、换镜头，直接改字幕和地点卡，把配乐调小声。马上看得到、听得到。
+- **直接说。** 选一个片段，跟 Agent 说 *“这段放长到讲完”*。它会在你眼前改同一条时间线，撤销也是共用的。
+- **最后导出一次。** 配乐、混音、渲染、质量检查一次跑完，只重做改过的部分。一部 12 分钟的影片，改一个片段后重新导出 1080p 不到 3 分钟，导出时还能继续剪。
+
 ## ✨ 你能得到什么
 
 - **开口提意见，想改几轮就改几轮。** 这不是一键生成。你用自己的话说哪里不对，下一版就改好。剪辑点落在词与词之间。语气词、口吃和重说都会去掉（保留最后一遍）。B-roll 盖在讲话上，开头还有一段预告。
-- **小修改不用等。** 在浏览器里打开剪辑：把片段拉长、改一句字幕、把配乐调小声，马上就能播。也可以直接说，AI 会在你眼前改同一条时间线。两边共用撤销，点导出之前都不用渲染。
 - **你的片子，你的剪辑软件。** 随时把帧级精确、带独立分轨的工程导出到 DaVinci Resolve、Final Cut Pro、Premiere Pro 或剪映（CapCut）。愿意的话，可以在那里收尾。
 - **在你的电脑上运行，无需额外订阅。** 没有点数，没有水印，不用上传。繁重的处理都在本地完成。
 - **整条流程全包，从素材一直到下一部视频。**
@@ -152,7 +161,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | | 一键自动剪辑 App | 基于文稿的剪辑软件 | cutmatic |
 | --- | --- | --- | --- |
 | 谁决定怎么剪 | App 按模板决定 | 你在文稿里逐行决定 | Agent 提方案，你在四个关卡拍板 |
-| 怎么修改 | 重新生成，或者手动修 | 改文字，再到时间线上微调 | 直接说：*“c096 后面被截掉了，要完整。”* |
+| 怎么修改 | 重新生成，或者手动修 | 改文字，再到时间线上微调 | 直接说：*“c096 后面被截掉了，要完整。”* 或者在 Studio 里自己拖 |
 | 素材去哪里 | 经常要上传到云端 | 看具体软件 | 留在你的电脑上 |
 | 费用 | 订阅或点数 | 订阅 | 你可能已经有的 AI 方案，工具本身免费 |
 | 换到别处收尾 | 经常被锁在 App 里 | 看具体软件 | Resolve、Final Cut、Premiere 或剪映（CapCut），带分轨 |
@@ -176,20 +185,20 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | | [`video-transcribe`](skills/media/video-transcribe) | 使用本地 Whisper（mlx / faster-whisper）或 Groq 生成词级时间戳转录；支持术语表提示；标记语气词、口吃和重说 |
 | | [`video-describe`](skills/media/video-describe) | Agent 会看过每个候选镜头，记录主体、地点、动作、氛围、景别和精彩度评分；数小时的素材可用并行子 Agent 处理 |
 | | [`music-library`](skills/media/music-library) | 分析你自己的音乐文件夹：BPM、小节、段落、响度、在人声下的适配度、真正的结尾和无缝循环；为每个配乐段落匹配曲目并生成署名信息 |
-| 创作 | [`vlog-director`](skills/media/vlog-director) | 剪辑师：大纲、帧级精确的时间线（在词与词之间剪切、去除语气词、讲话上盖 B-roll、预告）、按修改意见改到画面锁定、四个关卡 |
+| 创作 | [`vlog-director`](skills/media/vlog-director) | 剪辑师：大纲、帧级精确的时间线（在词与词之间剪切、去除语气词、讲话上盖 B-roll、预告）、按修改意见改到画面锁定、四个关卡；会列出没有剪进去的讲话 |
 | | [`video-captions`](skills/media/video-captions) | 根据锁定的剪辑生成单行字幕，在词边界处换行，你的修改在重新剪辑后依然保留；输出 SRT |
 | | [`music-generate`](skills/media/music-generate) | 当曲库里没有合适的曲子时，用 ACE-Step 1.5（MIT）在本地生成纯音乐；无需署名 |
 | | [`audio-master`](skills/media/audio-master) | 轻度人声清理，讲话时音乐压低 18 dB，环境声保持在低音量，达到 YouTube 响度 −14 LUFS |
-| | [`video-motion-graphics`](skills/media/video-motion-graphics) | 动画地点卡（名称加上来自 GPX 的海拔或距离），通过 HyperFrames 渲染为带透明通道的素材 |
-| | [`video-route-map`](skills/media/video-route-map) | 根据 GPX 生成 3D 地形路线动画，每段行程一个，另有一个总览，并带有实时的距离和海拔计数器 |
+| | [`video-motion-graphics`](skills/media/video-motion-graphics) | 动画地点卡（名称加上来自 GPX 的海拔或距离），通过 HyperFrames 渲染为带透明通道的素材；地点卡会挡住人脸时提醒你 |
+| | [`video-route-map`](skills/media/video-route-map) | 根据 GPX 生成 3D 地形路线动画，每段行程一个，另有一个总览，并带有实时的距离和海拔计数器；GPX 有噪声时可以先做平滑 |
 | | [`video-redact`](skills/media/video-redact) | 给选定片段里的人脸打马赛克（车牌、名牌可手动框选）；追踪人脸、先给你看确认图，之后整个流程都用打码后的副本 |
 | | [`video-studio`](skills/media/video-studio) | 无需导出就能在浏览器里播放剪辑，并直接修改：拖动片段、改字幕、调低配乐、换镜头。AI 改的是同一条时间线，撤销也共用；满意了再导出一次。只在你的电脑上运行（Chrome） |
 | 交付 | [`video-render`](skills/media/video-render) | 粗剪、1080p 预览或全分辨率成片；只重新渲染有改动的片段 |
-| | [`video-qc`](skills/media/video-qc) | 技术验收：响度、真峰值、削波、黑场或冻结画面、时长、字幕长度和阅读速度；不会修改任何内容 |
+| | [`video-qc`](skills/media/video-qc) | 技术验收：响度、真峰值、削波、黑场或冻结画面、时长、字幕长度和阅读速度；不会修改任何内容；也能把影片任意一段做成缩略图总览 |
 | | [`video-export-otio`](skills/media/video-export-otio) | DaVinci Resolve `.otio`、Final Cut Pro `.fcpxml`、Premiere Pro `.xml`，附带分轨、J/L cut、标记和 SRT |
 | | [`video-export-capcut`](skills/media/video-export-capcut) | *实验性：* 写入一份全新的剪映（CapCut）桌面版草稿，绝不会动你自己的草稿 |
 | 发布 | [`youtube-metadata`](skills/media/youtube-metadata) | 根据成片生成标题候选、带章节和署名的说明、标签、分类和设置；检查 YouTube 的限制，等你确认 |
-| | [`video-thumbnail`](skills/media/video-thumbnail) | 从成片最强的真实画面做 1–3 张缩略图，大字与标题互补，并在手机和侧栏尺寸下检查可读性 |
+| | [`video-thumbnail`](skills/media/video-thumbnail) | 从成片最强的真实画面做 1–3 张缩略图，大字与标题互补，并在手机和侧栏尺寸下检查可读性；列出你最清晰的画面，让你挑选用哪张脸 |
 | | [`video-localize`](skills/media/video-localize) | 根据视频内容和你的观众建议语言，再翻译字幕、标题、说明和缩略图文字 |
 | | [`video-shorts`](skills/media/video-shorts) | 从成片剪出 2–3 支竖屏 Shorts / Reels：每支一个钩子，人物 4:3、大景 16:9 的框内画面，烧录标题与字幕，片尾一句引导去看完整版，附封面与 Instagram 版本 |
 | | [`youtube-publish`](skills/media/youtube-publish) | 把确认过的元数据、多语言、缩略图、字幕和播放列表写到你的 YouTube 视频上；先列出每个 API 调用及其配额；也能更新 Shorts 信息并排程发布 |
@@ -206,6 +215,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | 所有带脚本的技能 | [uv](https://docs.astral.sh/uv/)（脚本遵循 PEP 723，自带依赖） |
 | 视频技能 | [ffmpeg](https://ffmpeg.org/)。macOS 上请用 `brew install ffmpeg-full`，以支持字幕烧录、时间码和 HDR 滤镜 |
 | 地点卡 | Node.js ≥ 22.19（HyperFrames 通过 `npx` 运行） |
+| Studio | [Google Chrome](https://www.google.com/chrome/) |
 | 路线图 | 支持离屏 OpenGL 3.3 的 GPU（任何 Apple Silicon Mac 都可以） |
 | 音乐生成 | Apple Silicon 或 NVIDIA GPU，ACE-Step 1.5 约需 13 GB 磁盘空间 |
 
@@ -227,7 +237,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 **必须用 Mac 吗？** 视频技能是针对 Apple Silicon 调优的。大多数脚本在能运行 uv 和 ffmpeg 的地方都能跑（CI 跑在 Linux 上）。路线图需要 OpenGL 3.3，音乐生成需要 Apple Silicon 或 NVIDIA GPU。
 
-**剩下的剪辑能自己来吗？** 可以。随时都能导出到 DaVinci Resolve、Final Cut Pro、Premiere Pro 或剪映（CapCut），在那里接着剪。
+**剩下的剪辑能自己来吗？** 可以。在 Studio 里直接拖拉、修剪、改字幕，或者随时导出到 DaVinci Resolve、Final Cut Pro、Premiere Pro 或剪映（CapCut），在那里接着剪。
 
 ## 💬 社区
 
