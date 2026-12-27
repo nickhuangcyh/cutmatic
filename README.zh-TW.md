@@ -16,12 +16,12 @@
 npx skills add nickhuangcyh/cutmatic
 ```
 
-**187 段素材 → 一支 12 分鐘的 4K 影片，大約一小時。**<br>
-agent 自己跑 30 分鐘，我給意見 30 分鐘。<br>
-同一支片以前自己剪，要花 6 到 18 小時，分 2 到 4 天才剪得完。
+**534 段素材 → 一支 23 分鐘的 4K 日本五日遊影片。**<br>
+比較短的一支，<a href="https://youtu.be/_uz3DvLbr9I">187 段素材剪成 12 分鐘</a>，大約一小時：<br>
+agent 自己跑 30 分鐘，我給意見 30 分鐘。以前自己剪要 6 到 18 小時。
 
-<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film-zh-TW.jpg" alt="觀看成片：台北大縱走第三段" width="480"></a><br>
-<sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">看它剪出來的成片</a>（12:08，4K）</sub>
+<a href="https://youtu.be/nRNd64X8zws"><img src="assets/demo/watch-the-film-zh-TW.jpg" alt="觀看成片：日本北陸，賞楓變賞雪" width="480"></a><br>
+<sub>▶ <a href="https://youtu.be/nRNd64X8zws">看它剪出來的成片</a>（23:11，4K）</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -42,7 +42,7 @@ agent 自己跑 30 分鐘，我給意見 30 分鐘。<br>
 
 ## ⏱️ 以前 vs 現在
 
-同一支 12 分鐘的片，187 段素材，在 M1 Pro MacBook Pro 上剪。
+同一支 [12 分鐘的登山片](https://youtu.be/_uz3DvLbr9I)，187 段素材，在 M1 Pro MacBook Pro 上剪。
 
 | 步驟 | 自己剪 | 用 cutmatic |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 我喜歡爬山，整條步道都用口袋相機拍下來。爬一趟山只要一天，剪片卻要花我 2 到 4 天的晚上，結果素材越積越多。
 
-我不想要一個照它自己的方式*幫*我做影片的 app。我想要的是一個能讓我指揮的剪輯師：會把素材全部看過、剪出第一版，然後像人一樣聽意見修改。所以我用 Agent Skills 做了一個。上面那支片就是成果。每一則意見我都是用平常講話的中文說的，從頭到尾沒打開過剪輯軟體。
+我不想要一個照它自己的方式*幫*我做影片的 app。我想要的是一個能讓我指揮的剪輯師：會把素材全部看過、剪出第一版，然後像人一樣聽意見修改。所以我用 Agent Skills 做了一個。[這支 12 分鐘的登山片](https://youtu.be/_uz3DvLbr9I)就是成果之一。每一則意見我都是用平常講話的中文說的，從頭到尾沒打開過剪輯軟體。
 
 ## 🎬 怎麼運作
 
@@ -119,7 +119,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 1. **agent 把素材全部看過。** 它會讀取每段素材（長度、旋轉、GPS、Rec.709 / HLG / D-Log M）、找出切點、替清晰度和晃動評分、把每個字連同時間碼轉成逐字稿，並描述每個鏡頭。
 2. **關卡 1 · 大綱。** 你會拿到故事：場次、開場預告、配樂規劃，以及剪輯要跟著你講的話走、還是跟著畫面走。在動刀之前都能改。
    > *「廁所、販賣機、生態池岔路也放回來。」*
-3. **關卡 2 · 粗剪。** 每一場、每個鏡頭都有編號的初版，想指哪裡都行。在 Studio 馬上播，或看快速輸出的影片檔。給意見、再修，直到滿意為止。這支片修了 7 輪。
+3. **關卡 2 · 粗剪。** 每一場、每個鏡頭都有編號的初版，想指哪裡都行。在 Studio 馬上播，或看快速輸出的影片檔。給意見、再修，直到滿意為止。登山片修了 7 輪。
    > *「c002 DJI_0965 水牛洗澡背景有個路人咳痰聲，請剪這段沒有咳痰聲的。」*<br>
    > *「c096 聲音有點小，然後後面『在這邊躲雨』被截掉了，要完整。」*
 4. **關卡 3 · 字幕。** 在 Studio 點一下字幕就能改，或改 `review.md`，一行一句。任何字都能改，例如 Whisper 不可能知道的地名。你的修正綁在說出口的那個字上，重剪也不會不見。
@@ -127,7 +127,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
    > *「背景音樂好像有點大聲。」*
 6. **完成。** agent 輸出 4K 成片並做檢查（響度、峰值、黑畫面或凍結畫面、字幕閱讀速度）。它可以把剪輯匯出到你的剪輯軟體，等你說可以，再發佈到 YouTube。
 
-以上都是剪這支片時我實際講的話，原文照錄。
+以上都是剪登山片時我實際講的話，原文照錄。
 
 ## ✨ 你會得到什麼
 
@@ -239,7 +239,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 **要花多少錢？** 你用的 agent 的 20 美元月費方案（Claude Pro、ChatGPT Plus 或 Google AI Pro），你可能本來就有。其他全部免費，在你的電腦上跑。
 
-**要花多久？** 上面那支片在 M1 Pro MacBook Pro 上大約花了一小時：agent 自己跑 30 分鐘，我看片、給意見 30 分鐘。以前自己剪要 6 到 18 小時，分 2 到 4 天。
+**要花多久？** [12 分鐘的登山片](https://youtu.be/_uz3DvLbr9I)在 M1 Pro MacBook Pro 上大約花了一小時：agent 自己跑 30 分鐘，我看片、給意見 30 分鐘。以前自己剪要 6 到 18 小時，分 2 到 4 天。
 
 **可以搭配哪些 agent？** Claude Code、Codex 和 Gemini CLI 都實際用它剪完過一整支片。skills 採用開放的 [Agent Skills](https://github.com/vercel-labs/skills) 格式，其他支援這個格式的 agent 也可能可以用。
 

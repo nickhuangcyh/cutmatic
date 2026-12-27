@@ -7,17 +7,21 @@
 ### Você dirige. Seu agente edita.
 
 Transforme uma pasta de material bruto em um vlog pronto.<br>
-Seu agente de IA escolhe as cenas, monta a história, coloca a trilha e faz a mixagem.<br>
-Você aprova cada etapa só conversando, como faria com um assistente de edição.
+Diga o que quer mudar e veja a linha do tempo mudar.
 
-<img src="assets/demo/making-of.gif" alt="Os bastidores de um vlog de verdade: à esquerda, as notas digitadas para o agente num terminal; à direita, o que cada uma produziu: 187 clipes assistidos, um mapa de rota em 3D a partir do GPX, um ajuste no corte bruto, um cartão de título, cartões de lugar, legendas, o vídeo final em 4K e miniaturas em 9 idiomas" width="100%">
+<img src="assets/demo/studio-demo.gif" alt="O Studio em ação: 534 clipes de uma viagem ao Japão viram um primeiro corte; ao pedir que um clipe siga até o fim da frase, ele fica mais longo na linha do tempo e as legendas acompanham; ao pedir a música mais baixa, ela abaixa" width="100%"><br>
+<sub>O Studio de verdade (em inglês), com 534 clipes de uma viagem ao Japão. As esperas foram cortadas e o chat foi recriado.</sub>
 
-**187 clipes → um vídeo de 12 minutos em 4K em cerca de uma hora.**<br>
-30 minutos do agente trabalhando, 30 minutos meus dando notas.<br>
-Na mão, o mesmo vídeo me levava de 6 a 18 horas, ao longo de 2 a 4 dias.
+```bash
+npx skills add nickhuangcyh/cutmatic
+```
 
-<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="Assista ao vídeo: Taipei Grand Trail, seção 3" width="480"></a><br>
-<sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">Assista ao vídeo que ele editou</a> (12:08, 4K)</sub>
+**534 clipes → um vídeo de 23 minutos em 4K de cinco dias no Japão.**<br>
+Um mais curto, <a href="https://youtu.be/_uz3DvLbr9I">12 minutos a partir de 187 clipes</a>, levou cerca de uma hora:<br>
+30 minutos do agente trabalhando, 30 minutos meus dando notas. Na mão: de 6 a 18 horas.
+
+<a href="https://youtu.be/nRNd64X8zws"><img src="assets/demo/watch-the-film.jpg" alt="Assista ao vídeo: o outono vira neve em Hokuriku, Japão" width="480"></a><br>
+<sub>▶ <a href="https://youtu.be/nRNd64X8zws">Assista ao vídeo que ele editou</a> (23:11, 4K)</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -26,9 +30,19 @@ Na mão, o mesmo vídeo me levava de 6 a 18 horas, ao longo de 2 a 4 dias.
 
 </div>
 
+## 🎛️ O Studio: arraste você mesmo ou é só dizer
+
+<img src="assets/demo/studio.jpg" alt="O Studio: em cima, a imagem e as legendas; embaixo, a linha do tempo com cenas, cartões de lugar, legendas, B-roll, voz e música" width="100%">
+
+Diga *"abra o Studio"* e a montagem abre no Chrome, pronta para tocar. Ele roda só no seu computador, e nada é renderizado até você exportar.
+
+- **Na mão.** Alongue um clipe, divida, apague, mova ou troque o plano, digite por cima de uma legenda, edite um cartão de lugar, abaixe a música. Você vê e ouve na hora.
+- **Conversando.** Escolha um clipe e diga ao agente *"deixe este até eu terminar a frase"*. Ele muda a mesma linha do tempo na sua frente, e o desfazer é um só.
+- **Exporte uma vez.** Música, mixagem, renderização e controle de qualidade rodam de uma vez, e só o que mudou é refeito. Em um vídeo de 12 minutos, exportar de novo em 1080p depois de mudar um clipe levou menos de 3 minutos. Enquanto isso, você pode continuar editando.
+
 ## ⏱️ Antes e depois
 
-O mesmo vídeo de 12 minutos, editado a partir de 187 clipes em um MacBook Pro M1 Pro.
+O mesmo [vídeo de trilha de 12 minutos](https://youtu.be/_uz3DvLbr9I), editado a partir de 187 clipes em um MacBook Pro M1 Pro.
 
 | Etapa | Na mão | Com o cutmatic |
 | --- | --- | --- |
@@ -96,7 +110,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 Eu faço trilhas e filmo o percurso inteiro com uma câmera de bolso. Filmar uma trilha leva um dia. Editar me levava de 2 a 4 dias de noites livres, então o material só se acumulava.
 
-Eu não queria um app que fizesse o vídeo *por* mim, do jeito dele. Queria um editor que eu pudesse dirigir: alguém que assiste a tudo, faz o primeiro corte e recebe notas como uma pessoa receberia. Então eu montei um com Agent Skills. O vídeo acima é o resultado. Dei todas as notas em chinês, falando normalmente, e nunca abri um programa de edição.
+Eu não queria um app que fizesse o vídeo *por* mim, do jeito dele. Queria um editor que eu pudesse dirigir: alguém que assiste a tudo, faz o primeiro corte e recebe notas como uma pessoa receberia. Então eu montei um com Agent Skills. [Este vídeo de trilha de 12 minutos](https://youtu.be/_uz3DvLbr9I) é um dos resultados. Dei todas as notas em chinês, falando normalmente, e nunca abri um programa de edição.
 
 ## 🎬 Como funciona
 
@@ -105,7 +119,7 @@ Funciona como um assistente de edição. O agente faz o trabalho. Você decide e
 1. **O agente assiste a tudo.** Ele lê cada clipe (duração, rotação, GPS, Rec.709 / HLG / D-Log M), encontra os cortes, dá nota para nitidez e tremor, transcreve cada palavra com tempo marcado e descreve cada cena.
 2. **Portão 1 · Roteiro.** Você recebe a história: cenas, teaser, plano de música e se o corte segue a sua fala ou as imagens. Mude o que quiser antes de qualquer corte.
    > *"Coloque de volta os banheiros, a máquina de venda automática e a bifurcação do lago ecológico."*
-3. **Portão 2 · Corte bruto.** Uma primeira versão com todas as cenas e planos numerados, para você apontar qualquer coisa. Toque na hora no Studio ou assista a uma renderização rápida. Dê notas e repita até ficar bom. Este vídeo levou 7 rodadas.
+3. **Portão 2 · Corte bruto.** Uma primeira versão com todas as cenas e planos numerados, para você apontar qualquer coisa. Toque na hora no Studio ou assista a uma renderização rápida. Dê notas e repita até ficar bom. O vídeo de trilha levou 7 rodadas.
    > *"c002: uma pessoa passando tosse atrás da poça dos búfalos. Use o trecho sem a tosse."*<br>
    > *"O c096 está baixo demais, e o 'aqui, abrigados da chuva' fica cortado. Deixe inteiro."*
 4. **Portão 3 · Legendas.** Clique em uma legenda no Studio ou edite o `review.md`, uma linha por legenda. Corrija qualquer palavra, como um nome de lugar que o Whisper não tinha como saber. Suas correções ficam ligadas à palavra falada, então sobrevivem a um novo corte.
@@ -113,17 +127,7 @@ Funciona como um assistente de edição. O agente faz o trabalho. Você decide e
    > *"A música de fundo está um pouco alta."*
 6. **Pronto.** O agente renderiza a versão final em 4K e confere (loudness, picos, quadros pretos ou congelados, velocidade de leitura das legendas). Ele pode exportar a edição para o seu programa de edição e publicar no YouTube quando você mandar.
 
-As notas acima são reais, traduzidas da sessão em que o vídeo foi feito.
-
-## 🎛️ O Studio: arraste você mesmo ou é só dizer
-
-<img src="assets/demo/studio.jpg" alt="O Studio: em cima, a imagem e as legendas; embaixo, a linha do tempo com cenas, cartões de lugar, legendas, B-roll, voz e música" width="100%">
-
-Diga *"abra o Studio"* e a montagem abre no Chrome, pronta para tocar. Ele roda só no seu computador, e nada é renderizado até você exportar.
-
-- **Na mão.** Alongue um clipe, divida, apague, mova ou troque o plano, digite por cima de uma legenda, edite um cartão de lugar, abaixe a música. Você vê e ouve na hora.
-- **Conversando.** Escolha um clipe e diga ao agente *"deixe este até eu terminar a frase"*. Ele muda a mesma linha do tempo na sua frente, e o desfazer é um só.
-- **Exporte uma vez.** Música, mixagem, renderização e controle de qualidade rodam de uma vez, e só o que mudou é refeito. Em um vídeo de 12 minutos, exportar de novo em 1080p depois de mudar um clipe levou menos de 3 minutos. Enquanto isso, você pode continuar editando.
+As notas acima são reais, traduzidas da sessão em que o vídeo de trilha foi feito.
 
 ## ✨ O que você ganha
 
@@ -151,10 +155,18 @@ Diga *"abra o Studio"* e a montagem abre no Chrome, pronta para tocar. Ele roda 
 | :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
 | 繁體中文 | English | 日本語 |
+
+<details>
+<summary>Mais 6 idiomas</summary>
+
+| | | |
+| :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
 | 한국어 | 简体中文 | Español |
 | <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
 | Bahasa Indonesia | ไทย | Tiếng Việt |
+
+</details>
 
 ## 🆚 O que ele tem de diferente
 
@@ -227,7 +239,7 @@ Cada skill tem um `scripts/check_setup.py` que diz exatamente o que está faltan
 
 **Quanto custa?** O plano de US$ 20/mês do agente que você usa (Claude Pro, ChatGPT Plus ou Google AI Pro), que você talvez já tenha. Todo o resto é gratuito e roda no seu computador.
 
-**Quanto tempo leva?** O vídeo acima levou cerca de uma hora em um MacBook Pro M1 Pro: 30 minutos do agente trabalhando e 30 minutos meus revisando e dando notas. Na mão, levava de 6 a 18 horas, ao longo de 2 a 4 dias.
+**Quanto tempo leva?** O [vídeo de trilha de 12 minutos](https://youtu.be/_uz3DvLbr9I) levou cerca de uma hora em um MacBook Pro M1 Pro: 30 minutos do agente trabalhando e 30 minutos meus revisando e dando notas. Na mão, levava de 6 a 18 horas, ao longo de 2 a 4 dias.
 
 **Com quais agentes funciona?** O Claude Code, o Codex e o Gemini CLI já fizeram, cada um, um vídeo completo com ele. Os skills seguem o formato aberto [Agent Skills](https://github.com/vercel-labs/skills), então outros agentes compatíveis também podem funcionar.
 

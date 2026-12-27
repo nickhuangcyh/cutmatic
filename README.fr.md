@@ -7,17 +7,21 @@
 ### Vous réalisez. Votre agent monte.
 
 Transformez un dossier de rushes en vlog terminé.<br>
-Votre agent IA choisit les plans, construit l'histoire, pose la musique et fait le mixage.<br>
-Vous validez chaque étape en parlant, comme avec un assistant monteur.
+Dites ce que vous voulez changer, et regardez la timeline changer.
 
-<img src="assets/demo/making-of.gif" alt="Les coulisses d'un vrai vlog : à gauche, les remarques tapées à l'agent dans un terminal ; à droite, ce que chacune a produit : 187 rushes visionnés, une carte d'itinéraire en 3D tirée du GPX, une correction du premier montage, un carton titre, des cartons de lieu, des sous-titres, le film final en 4K et des miniatures en 9 langues" width="100%">
+<img src="assets/demo/studio-demo.gif" alt="Le Studio en action : 534 clips d'un voyage au Japon deviennent un premier montage ; quand on demande de laisser un plan jusqu'à la fin de la phrase, il s'allonge sur la timeline et les sous-titres suivent ; quand on demande une musique moins forte, elle baisse" width="100%"><br>
+<sub>Le vrai Studio (en anglais), avec 534 clips d'un voyage au Japon. Les attentes sont coupées et le chat est reconstitué.</sub>
 
-**187 clips → un film 4K de 12 minutes en une heure environ.**<br>
-30 minutes de travail pour l'agent, 30 minutes de remarques pour moi.<br>
-À la main, le même film me prenait de 6 à 18 heures, réparties sur 2 à 4 jours.
+```bash
+npx skills add nickhuangcyh/cutmatic
+```
 
-<a href="https://youtu.be/_uz3DvLbr9I"><img src="assets/demo/watch-the-film.jpg" alt="Voir le film : Taipei Grand Trail, section 3" width="480"></a><br>
-<sub>▶ <a href="https://youtu.be/_uz3DvLbr9I">Voir le film qu'il a monté</a> (12:08, 4K)</sub>
+**534 clips → un film 4K de 23 minutes sur cinq jours au Japon.**<br>
+Un film plus court, <a href="https://youtu.be/_uz3DvLbr9I">12 minutes à partir de 187 clips</a>, a pris environ une heure :<br>
+30 minutes de travail pour l'agent, 30 minutes de remarques pour moi. À la main : de 6 à 18 heures.
+
+<a href="https://youtu.be/nRNd64X8zws"><img src="assets/demo/watch-the-film.jpg" alt="Voir le film : l'automne tourne à la neige dans le Hokuriku, au Japon" width="480"></a><br>
+<sub>▶ <a href="https://youtu.be/nRNd64X8zws">Voir le film qu'il a monté</a> (23:11, 4K)</sub>
 
 [![CI](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml/badge.svg)](https://github.com/nickhuangcyh/cutmatic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -26,9 +30,19 @@ Vous validez chaque étape en parlant, comme avec un assistant monteur.
 
 </div>
 
+## 🎛️ Le Studio : à la souris, ou à la voix
+
+<img src="assets/demo/studio.jpg" alt="Le Studio : en haut, l'image et les sous-titres ; en bas, la timeline avec scènes, cartons de lieu, sous-titres, B-roll, voix et musique" width="100%">
+
+Dites *« ouvre le Studio »* et le montage s'ouvre dans Chrome, prêt à être lu. Il tourne uniquement sur votre ordinateur, et rien n'est rendu avant l'export.
+
+- **À la main.** Allongez un clip, coupez-le, supprimez-le, déplacez-le ou changez de plan, corrigez un sous-titre sur place, modifiez un carton de lieu, baissez la musique. Vous le voyez et l'entendez aussitôt.
+- **En parlant.** Choisissez un clip et dites à l'agent *« laisse-le jusqu'à la fin de ma phrase »*. Il modifie la même timeline sous vos yeux, et l'annulation est commune.
+- **Un seul export.** Musique, mixage, rendu et contrôle qualité s'enchaînent, et seul ce qui a changé est refait. Sur un film de 12 minutes, un nouvel export 1080p après la modification d'un clip a pris moins de 3 minutes. Vous pouvez continuer à monter pendant ce temps.
+
 ## ⏱️ Avant et après
 
-Le même film de 12 minutes, monté à partir de 187 clips sur un MacBook Pro M1 Pro.
+Le même [film de randonnée de 12 minutes](https://youtu.be/_uz3DvLbr9I), monté à partir de 187 clips sur un MacBook Pro M1 Pro.
 
 | Étape | À la main | Avec cutmatic |
 | --- | --- | --- |
@@ -96,7 +110,7 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 
 Je fais de la randonnée, et je filme tout le sentier avec une caméra de poche. Filmer une rando prend une journée. La monter me prenait 2 à 4 jours de soirées, si bien que mes rushes ne cessaient de s'accumuler.
 
-Je ne voulais pas d'une appli qui fasse la vidéo *à ma place*, à sa façon. Je voulais un monteur que je puisse diriger : quelqu'un qui regarde tout, fait un premier montage et prend des remarques comme le ferait une personne. Alors je l'ai construit avec des Agent Skills. Le film ci-dessus en est le résultat. J'ai donné toutes mes remarques en chinois, tout simplement, et je n'ai jamais ouvert de logiciel de montage.
+Je ne voulais pas d'une appli qui fasse la vidéo *à ma place*, à sa façon. Je voulais un monteur que je puisse diriger : quelqu'un qui regarde tout, fait un premier montage et prend des remarques comme le ferait une personne. Alors je l'ai construit avec des Agent Skills. [Ce film de randonnée de 12 minutes](https://youtu.be/_uz3DvLbr9I) en est un des résultats. J'ai donné toutes mes remarques en chinois, tout simplement, et je n'ai jamais ouvert de logiciel de montage.
 
 ## 🎬 Comment ça marche
 
@@ -105,7 +119,7 @@ Je ne voulais pas d'une appli qui fasse la vidéo *à ma place*, à sa façon. J
 1. **L'agent regarde tout.** Il lit chaque clip (durée, rotation, GPS, Rec.709 / HLG / D-Log M), repère les coupes, note la netteté et les tremblements, transcrit chaque mot avec son horodatage et décrit chaque plan.
 2. **Étape 1 · Trame.** Vous recevez l'histoire : scènes, teaser, choix musicaux, et si le montage suit votre parole ou les images. Modifiez-la avant que quoi que ce soit ne soit coupé.
    > *« Remets les toilettes, le distributeur automatique et l'embranchement de la mare écologique. »*
-3. **Étape 2 · Premier montage.** Une première version où chaque scène et chaque plan porte un numéro, pour pouvoir désigner n'importe quel passage. Lisez-la aussitôt dans le Studio, ou regardez un rendu rapide. Donnez vos remarques et recommencez jusqu'à être satisfait. Ce film a demandé 7 allers-retours.
+3. **Étape 2 · Premier montage.** Une première version où chaque scène et chaque plan porte un numéro, pour pouvoir désigner n'importe quel passage. Lisez-la aussitôt dans le Studio, ou regardez un rendu rapide. Donnez vos remarques et recommencez jusqu'à être satisfait. Le film de randonnée a demandé 7 allers-retours.
    > *« c002 : un passant tousse derrière la mare aux buffles. Prends la partie sans la toux. »*<br>
    > *« c096 est trop faible, et “ici, à l'abri de la pluie” est coupé. Garde-le en entier. »*
 4. **Étape 3 · Sous-titres.** Cliquez sur un sous-titre dans le Studio, ou modifiez `review.md`, une ligne par sous-titre. Corrigez n'importe quel mot, comme un nom de lieu que Whisper ne pouvait pas connaître. Vos corrections sont liées au mot prononcé : elles survivent donc à un nouveau montage.
@@ -113,17 +127,7 @@ Je ne voulais pas d'une appli qui fasse la vidéo *à ma place*, à sa façon. J
    > *« La musique de fond est un peu forte. »*
 6. **Terminé.** L'agent fait le rendu de la version finale en 4K et la vérifie (loudness, crêtes, images noires ou figées, vitesse de lecture des sous-titres). Il peut exporter le montage vers votre logiciel, et publier sur YouTube quand vous le décidez.
 
-Ces remarques sont réelles, traduites de la session qui a produit le film.
-
-## 🎛️ Le Studio : à la souris, ou à la voix
-
-<img src="assets/demo/studio.jpg" alt="Le Studio : en haut, l'image et les sous-titres ; en bas, la timeline avec scènes, cartons de lieu, sous-titres, B-roll, voix et musique" width="100%">
-
-Dites *« ouvre le Studio »* et le montage s'ouvre dans Chrome, prêt à être lu. Il tourne uniquement sur votre ordinateur, et rien n'est rendu avant l'export.
-
-- **À la main.** Allongez un clip, coupez-le, supprimez-le, déplacez-le ou changez de plan, corrigez un sous-titre sur place, modifiez un carton de lieu, baissez la musique. Vous le voyez et l'entendez aussitôt.
-- **En parlant.** Choisissez un clip et dites à l'agent *« laisse-le jusqu'à la fin de ma phrase »*. Il modifie la même timeline sous vos yeux, et l'annulation est commune.
-- **Un seul export.** Musique, mixage, rendu et contrôle qualité s'enchaînent, et seul ce qui a changé est refait. Sur un film de 12 minutes, un nouvel export 1080p après la modification d'un clip a pris moins de 3 minutes. Vous pouvez continuer à monter pendant ce temps.
+Ces remarques sont réelles, traduites de la session qui a produit le film de randonnée.
 
 ## ✨ Ce que vous obtenez
 
@@ -151,10 +155,18 @@ Dites *« ouvre le Studio »* et le montage s'ouvre dans Chrome, prêt à être 
 | :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/zh-TW.jpg" alt="繁體中文" width="100%"> | <img src="assets/demo/localized-thumbnails/en.jpg" alt="English" width="100%"> | <img src="assets/demo/localized-thumbnails/ja.jpg" alt="日本語" width="100%"> |
 | 繁體中文 | English | 日本語 |
+
+<details>
+<summary>6 autres langues</summary>
+
+| | | |
+| :---: | :---: | :---: |
 | <img src="assets/demo/localized-thumbnails/ko.jpg" alt="한국어" width="100%"> | <img src="assets/demo/localized-thumbnails/zh-CN.jpg" alt="简体中文" width="100%"> | <img src="assets/demo/localized-thumbnails/es.jpg" alt="Español" width="100%"> |
 | 한국어 | 简体中文 | Español |
 | <img src="assets/demo/localized-thumbnails/id.jpg" alt="Bahasa Indonesia" width="100%"> | <img src="assets/demo/localized-thumbnails/th.jpg" alt="ไทย" width="100%"> | <img src="assets/demo/localized-thumbnails/vi.jpg" alt="Tiếng Việt" width="100%"> |
 | Bahasa Indonesia | ไทย | Tiếng Việt |
+
+</details>
 
 ## 🆚 Ce qui change
 
@@ -227,7 +239,7 @@ Chaque skill a un `scripts/check_setup.py` qui vous dit exactement ce qui manque
 
 **Combien ça coûte ?** L'abonnement à 20 $/mois de l'agent que vous utilisez (Claude Pro, ChatGPT Plus ou Google AI Pro), que vous avez peut-être déjà. Tout le reste est gratuit et tourne sur votre ordinateur.
 
-**Combien de temps ça prend ?** Le film ci-dessus a pris environ une heure sur un MacBook Pro M1 Pro : 30 minutes de travail pour l'agent et 30 minutes pour moi à visionner et donner mes remarques. À la main, il me fallait de 6 à 18 heures réparties sur 2 à 4 jours.
+**Combien de temps ça prend ?** Le [film de randonnée de 12 minutes](https://youtu.be/_uz3DvLbr9I) a pris environ une heure sur un MacBook Pro M1 Pro : 30 minutes de travail pour l'agent et 30 minutes pour moi à visionner et donner mes remarques. À la main, il me fallait de 6 à 18 heures réparties sur 2 à 4 jours.
 
 **Avec quels agents ça marche ?** Claude Code, Codex et Gemini CLI ont chacun monté un film complet avec. Les skills suivent le format ouvert [Agent Skills](https://github.com/vercel-labs/skills) : d'autres agents qui le prennent en charge peuvent donc aussi fonctionner.
 
