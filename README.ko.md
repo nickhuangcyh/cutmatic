@@ -9,8 +9,8 @@
 촬영 원본 폴더를 완성된 브이로그로.<br>
 바꾸고 싶은 곳을 말하면 타임라인이 바로 바뀝니다.
 
-<img src="assets/demo/studio-demo.gif" alt="Studio 실제 작업 화면: 일본 여행 클립 534개가 첫 컷이 되고, 말이 끝날 때까지 이어 달라고 하면 타임라인의 클립이 길어지며 자막도 따라오고, 음악을 조금 줄여 달라고 하면 음악이 작아진다" width="100%"><br>
-<sub>실제 Studio 화면(영어)이며, 소재는 일본 여행 클립 534개입니다. 기다리는 시간은 잘라 냈고 대화창은 재현한 것입니다.</sub>
+<img src="assets/demo/studio-demo.gif" alt="실제 편집을 화면 녹화한 영상: 한 문장으로 시작하면 에이전트가 일본 여행 클립 534개를 모두 듣고 보고, 구성안을 먼저 보여 준 뒤, 첫 컷이 타임라인에서 하루씩 자라난다. 눈 풍경을 더 길게 해 달라고 하면 클립이 길어지고, 음악을 조금 줄여 달라고 하면 음악이 작아지며, 마지막으로 자막, 음악, 장소 카드가 들어간다" width="100%"><br>
+<sub>실제 편집을 화면 녹화한 영상입니다(화면과 대화는 중국어). 소재는 일본 여행 클립 534개이고, 기다리는 시간은 빨리 감았습니다.</sub>
 
 ```bash
 npx skills add nickhuangcyh/cutmatic
@@ -146,8 +146,8 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | :---: | :---: |
 | <img src="assets/demo/describe-sheet.jpg" alt="에이전트가 묘사한 샷들의 컨택트 시트" width="100%"> | <img src="assets/demo/roughcut.jpg" alt="장면, 샷, 타임코드가 입혀진 러프 컷 프레임" width="100%"> |
 | 에이전트가 모든 샷을 살펴봅니다 | 러프 컷: 번호로 어떤 샷이든 짚어서 말하기 |
-| <img src="assets/demo/route-map.jpg" alt="GPX 트랙으로 만든 3D 지형 경로 애니메이션" width="100%"> | <img src="assets/demo/place-card.jpg" alt="정상 이름과 고도를 보여 주는 장소 카드" width="100%"> |
-| GPX로 만든 3D 경로 지도 | 실제 고도가 표시된 장소 카드 |
+| <img src="assets/demo/route-map.jpg" alt="GPX 트랙으로 만든 3D 지형 경로 애니메이션" width="100%"> | <img src="assets/demo/place-card.jpg" alt="산 위 전망 지점의 이름과 고도를 보여 주는 장소 카드" width="100%"> |
+| GPX로 만든 3D 경로 지도<br><sub>Line © OpenStreetMap contributors</sub> | 실제 고도가 표시된 장소 카드 |
 
 **영상 하나, 언어마다 썸네일 하나.** `video-localize`가 썸네일 문구를 번역하고 `video-thumbnail`이 그려 넣어서, 시청자는 자기 언어로 된 제목을 봅니다.
 

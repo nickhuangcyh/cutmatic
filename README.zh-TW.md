@@ -9,8 +9,8 @@
 把一整個資料夾的原始素材，剪成一支完整的 vlog。<br>
 想改哪裡就用說的，時間軸會當場改給你看。
 
-<img src="assets/demo/studio-demo-zh-TW.gif" alt="Studio 實際操作：534 支日本旅行素材變成初剪；說「這段讓我把話講完」，時間軸上的片段就變長、字幕也跟上；再說「配樂小聲一點」，配樂就降低" width="100%"><br>
-<sub>Studio 實機操作，素材是 534 支日本旅行影片。等待時間已剪掉，對話框為重現。</sub>
+<img src="assets/demo/studio-demo-zh-TW.gif" alt="實機錄影：一句話開始，agent 聽完、看完 534 支日本旅行影片，先給故事大綱，初剪在時間軸上一天一天長出來；說「這段雪景好美，放久一點」，片段就變長；說「配樂小聲一點」，配樂就降低；最後補上字幕、配樂和地點卡" width="100%"><br>
+<sub>實機錄影，素材是 534 支日本旅行影片。等待時間已快轉。</sub>
 
 ```bash
 npx skills add nickhuangcyh/cutmatic
@@ -146,8 +146,8 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | :---: | :---: |
 | <img src="assets/demo/describe-sheet.jpg" alt="agent 描述過的鏡頭縮圖總覽" width="100%"> | <img src="assets/demo/roughcut.jpg" alt="燒上場次、鏡頭編號與時間碼的粗剪畫面" width="100%"> |
 | agent 看過每一個鏡頭 | 粗剪：用編號指出任何鏡頭 |
-| <img src="assets/demo/route-map.jpg" alt="用 GPX 軌跡做成的 3D 地形路線動畫" width="100%"> | <img src="assets/demo/place-card.jpg" alt="顯示山頂名稱與海拔的地點卡" width="100%"> |
-| 用你的 GPX 做的 3D 路線地圖 | 標出真實海拔的地點卡 |
+| <img src="assets/demo/route-map.jpg" alt="用 GPX 軌跡做成的 3D 地形路線動畫" width="100%"> | <img src="assets/demo/place-card.jpg" alt="顯示山上觀景點名稱與海拔的地點卡" width="100%"> |
+| 用你的 GPX 做的 3D 路線地圖<br><sub>Line © OpenStreetMap contributors</sub> | 標出真實海拔的地點卡 |
 
 **一支影片，每種語言一張縮圖。** `video-localize` 翻譯縮圖文字，`video-thumbnail` 把字畫上去，觀眾看到的是自己語言的標題。
 

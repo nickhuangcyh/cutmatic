@@ -9,8 +9,8 @@
 Transformez un dossier de rushes en vlog terminé.<br>
 Dites ce que vous voulez changer, et regardez la timeline changer.
 
-<img src="assets/demo/studio-demo.gif" alt="Le Studio en action : 534 clips d'un voyage au Japon deviennent un premier montage ; quand on demande de laisser un plan jusqu'à la fin de la phrase, il s'allonge sur la timeline et les sous-titres suivent ; quand on demande une musique moins forte, elle baisse" width="100%"><br>
-<sub>Le vrai Studio (en anglais), avec 534 clips d'un voyage au Japon. Les attentes sont coupées et le chat est reconstitué.</sub>
+<img src="assets/demo/studio-demo.gif" alt="Un vrai montage filmé à l'écran : une phrase suffit pour lancer l'agent sur 534 clips d'un voyage au Japon ; il écoute chaque mot, regarde chaque plan, propose un plan du film, et le premier montage grandit jour par jour sur la timeline ; quand on demande de garder la neige plus longtemps, le clip s'allonge ; quand on demande une musique moins forte, elle baisse ; enfin arrivent sous-titres, musique et cartons de lieu" width="100%"><br>
+<sub>Un vrai montage filmé à l'écran (Studio et chat en chinois), avec 534 clips d'un voyage au Japon. Les attentes sont accélérées.</sub>
 
 ```bash
 npx skills add nickhuangcyh/cutmatic
@@ -146,8 +146,8 @@ Ces remarques sont réelles, traduites de la session qui a produit le film de ra
 | :---: | :---: |
 | <img src="assets/demo/describe-sheet.jpg" alt="Planche contact des plans décrits par l'agent" width="100%"> | <img src="assets/demo/roughcut.jpg" alt="Image du premier montage avec la scène, le plan et le timecode incrustés" width="100%"> |
 | L'agent regarde chaque plan | Premier montage : désignez n'importe quel plan par son numéro |
-| <img src="assets/demo/route-map.jpg" alt="Animation d'itinéraire sur relief 3D créée à partir d'une trace GPX" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Carton de lieu affichant le nom du sommet et l'altitude" width="100%"> |
-| Carte d'itinéraire 3D à partir de votre GPX | Carton de lieu avec l'altitude réelle |
+| <img src="assets/demo/route-map.jpg" alt="Animation d'itinéraire sur relief 3D créée à partir d'une trace GPX" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Carton de lieu affichant le nom et l'altitude d'un point de vue en montagne" width="100%"> |
+| Carte d'itinéraire 3D à partir de votre GPX<br><sub>Line © OpenStreetMap contributors</sub> | Carton de lieu avec l'altitude réelle |
 
 **Une vidéo, une miniature dans chaque langue.** `video-localize` traduit le texte de la miniature et `video-thumbnail` le dessine : chaque spectateur voit le titre dans sa langue.
 

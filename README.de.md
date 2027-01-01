@@ -9,8 +9,8 @@
 Mach aus einem Ordner voller Rohmaterial einen fertigen Vlog.<br>
 Sag, was du ändern willst, und sieh zu, wie sich die Timeline ändert.
 
-<img src="assets/demo/studio-demo.gif" alt="Das Studio in Aktion: Aus 534 Clips einer Japanreise wird ein erster Schnitt; auf die Bitte, einen Clip bis zum Satzende laufen zu lassen, wird er in der Timeline länger und die Untertitel folgen; auf die Bitte um leisere Musik wird sie leiser" width="100%"><br>
-<sub>Das echte Studio (auf Englisch) mit 534 Clips einer Japanreise. Wartezeiten sind herausgeschnitten, der Chat ist nachgestellt.</sub>
+<img src="assets/demo/studio-demo.gif" alt="Ein echter Schnitt als Bildschirmaufnahme: Ein Satz genügt, und der Agent legt mit 534 Clips einer Japanreise los. Er hört jedes Wort, sieht sich jeden Shot an, zeigt eine Gliederung, und der erste Schnitt wächst Tag für Tag in der Timeline. Auf die Bitte, den Schnee länger zu zeigen, wird der Clip länger, auf die Bitte um leisere Musik wird sie leiser, zuletzt kommen Untertitel, Musik und Ortskarten dazu" width="100%"><br>
+<sub>Ein echter Schnitt als Bildschirmaufnahme (Studio und Chat auf Chinesisch) mit 534 Clips einer Japanreise. Wartezeiten laufen im Zeitraffer.</sub>
 
 ```bash
 npx skills add nickhuangcyh/cutmatic
@@ -146,8 +146,8 @@ Die Notizen oben sind echt, übersetzt aus der Session, in der der Wanderfilm en
 | :---: | :---: |
 | <img src="assets/demo/describe-sheet.jpg" alt="Kontaktbogen mit Shots, die der Agent beschrieben hat" width="100%"> | <img src="assets/demo/roughcut.jpg" alt="Rohschnitt-Frame mit eingebrannter Szene, Shot und Timecode" width="100%"> |
 | Der Agent sieht sich jeden Shot an | Rohschnitt: Zeig per Nummer auf jeden Shot |
-| <img src="assets/demo/route-map.jpg" alt="3D-Geländeanimation der Route aus einem GPX-Track" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Ortskarte mit Gipfelname und Höhe" width="100%"> |
-| 3D-Routenkarte aus deinem GPX | Ortskarte mit der echten Höhe |
+| <img src="assets/demo/route-map.jpg" alt="3D-Geländeanimation der Route aus einem GPX-Track" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Ortskarte mit Name und Höhe eines Aussichtspunkts in den Bergen" width="100%"> |
+| 3D-Routenkarte aus deinem GPX<br><sub>Line © OpenStreetMap contributors</sub> | Ortskarte mit der echten Höhe |
 
 **Ein Video, ein Thumbnail in jeder Sprache.** `video-localize` übersetzt den Thumbnail-Text und `video-thumbnail` zeichnet ihn ein, so sehen Zuschauer den Titel in ihrer eigenen Sprache.
 

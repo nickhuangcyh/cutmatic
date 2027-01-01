@@ -9,8 +9,8 @@
 撮りっぱなしの素材フォルダを、完成した vlog に。<br>
 直したいところを言葉で伝えると、その場でタイムラインが変わります。
 
-<img src="assets/demo/studio-demo.gif" alt="Studio の実際の操作：日本旅行の 534 クリップがラフカットになり、「話し終わるまで使って」と伝えるとタイムライン上のクリップが伸びて字幕も追従し、「音楽を少し小さく」で音楽が下がる" width="100%"><br>
-<sub>実際の Studio の画面です（英語表示）。素材は日本旅行の 534 クリップ。待ち時間はカットし、チャット欄は再現したものです。</sub>
+<img src="assets/demo/studio-demo.gif" alt="実際の編集を画面録画したもの：ひと言で始まり、エージェントが日本旅行の 534 クリップをすべて聞いて見て、構成案を出し、ラフカットがタイムライン上で1日ずつ伸びていく。「この雪景色をもう少し長く」でクリップが伸び、「音楽を少し小さく」で音楽が下がり、最後に字幕、音楽、場所カードが入る" width="100%"><br>
+<sub>実際の編集を画面録画したものです（画面とチャットは中国語）。素材は日本旅行の 534 クリップ。待ち時間は早送りしています。</sub>
 
 ```bash
 npx skills add nickhuangcyh/cutmatic
@@ -146,8 +146,8 @@ npx skills add nickhuangcyh/cutmatic -a claude-code -g       # install globally 
 | :---: | :---: |
 | <img src="assets/demo/describe-sheet.jpg" alt="エージェントが説明したショットのコンタクトシート" width="100%"> | <img src="assets/demo/roughcut.jpg" alt="シーン、ショット、タイムコードを焼き込んだラフカットの画面" width="100%"> |
 | エージェントがすべてのショットを見る | ラフカット：番号でどのショットでも指せる |
-| <img src="assets/demo/route-map.jpg" alt="GPX トラックから作った 3D 地形ルートアニメーション" width="100%"> | <img src="assets/demo/place-card.jpg" alt="山頂の名前と標高を表示する場所カード" width="100%"> |
-| GPX から作る 3D ルートマップ | 実際の標高入りの場所カード |
+| <img src="assets/demo/route-map.jpg" alt="GPX トラックから作った 3D 地形ルートアニメーション" width="100%"> | <img src="assets/demo/place-card.jpg" alt="山の展望スポットの名前と標高を表示した場所カード" width="100%"> |
+| GPX から作る 3D ルートマップ<br><sub>Line © OpenStreetMap contributors</sub> | 実際の標高入りの場所カード |
 
 **1本の動画に、言語ごとのサムネイル。** `video-localize` がサムネイルの文字を翻訳し、`video-thumbnail` が描き込むので、視聴者は自分の言語でタイトルを読めます。
 
