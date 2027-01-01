@@ -9,8 +9,8 @@
 Turn a folder of raw footage into a finished vlog.<br>
 Say what you want changed, and watch the timeline change.
 
-<img src="assets/demo/studio-demo.gif" alt="The Studio at work: 534 clips from a trip to Japan become a first cut. The note 'Let this one run until I finish the sentence' makes the clip longer on the timeline and its captions follow, then 'Make the music a bit quieter' turns the music down" width="100%"><br>
-<sub>The real Studio, on 534 clips from a trip to Japan. Waits are cut and the chat is re-created.</sub>
+<img src="assets/demo/studio-demo.gif" alt="A real edit, screen-recorded: one sentence starts the agent on 534 clips from a trip to Japan. It hears every word, looks at every shot, shows an outline, and the first cut grows on the timeline day by day. 'Hold this snow longer' makes a clip longer, 'Music a bit quieter' turns the music down, then captions, music and place cards go in" width="100%"><br>
+<sub>A real edit, screen-recorded, on 534 clips from a trip to Japan. The Studio and the chat are in Chinese here. Waits are sped up.</sub>
 
 ```bash
 npx skills add nickhuangcyh/cutmatic
@@ -146,8 +146,8 @@ The notes above are real, translated from the session that made the hiking film.
 | :---: | :---: |
 | <img src="assets/demo/describe-sheet.jpg" alt="Contact sheet of shots the agent described" width="100%"> | <img src="assets/demo/roughcut.jpg" alt="Rough cut frame with scene, shot and timecode burned in" width="100%"> |
 | The agent looks at every shot | Rough cut: point at any shot by number |
-| <img src="assets/demo/route-map.jpg" alt="3D terrain route animation built from a GPX track" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Place card showing the summit name and altitude" width="100%"> |
-| 3D route map from your GPX | Place card with the real altitude |
+| <img src="assets/demo/route-map.jpg" alt="3D terrain route animation built from a GPX track" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Place card showing a mountain viewpoint's name and altitude" width="100%"> |
+| 3D route map from your GPX<br><sub>Line © OpenStreetMap contributors</sub> | Place card with the real altitude |
 
 **One video, a thumbnail in every language.** `video-localize` translates the thumbnail text and `video-thumbnail` draws it, so viewers see the title in their own language.
 

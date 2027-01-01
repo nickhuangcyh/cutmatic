@@ -9,8 +9,8 @@
 Convierte una carpeta de material en bruto en un vlog terminado.<br>
 Di qué quieres cambiar y mira cómo cambia la línea de tiempo.
 
-<img src="assets/demo/studio-demo.gif" alt="El Studio en acción: 534 clips de un viaje a Japón se convierten en un primer montaje; al pedir que un clip siga hasta terminar la frase, se alarga en la línea de tiempo y los subtítulos lo siguen; al pedir la música más baja, baja" width="100%"><br>
-<sub>El Studio real (en inglés), con 534 clips de un viaje a Japón. Las esperas están cortadas y el chat está recreado.</sub>
+<img src="assets/demo/studio-demo.gif" alt="Una edición real grabada en pantalla: con una frase, el agente empieza con 534 clips de un viaje a Japón; escucha cada palabra, mira cada plano, propone un guion y el primer montaje crece día a día en la línea de tiempo; al pedir que la nieve dure más, el clip se alarga; al pedir la música más baja, baja; al final llegan los subtítulos, la música y las tarjetas de lugar" width="100%"><br>
+<sub>Una edición real grabada en pantalla (Studio y chat en chino), con 534 clips de un viaje a Japón. Las esperas están aceleradas.</sub>
 
 ```bash
 npx skills add nickhuangcyh/cutmatic
@@ -146,8 +146,8 @@ Las notas de arriba son reales, traducidas de la sesión en la que se hizo el v�
 | :---: | :---: |
 | <img src="assets/demo/describe-sheet.jpg" alt="Hoja de contacto de planos descritos por el agente" width="100%"> | <img src="assets/demo/roughcut.jpg" alt="Fotograma del primer montaje con la escena, el plano y el timecode grabados" width="100%"> |
 | El agente mira cada plano | Primer montaje: señala cualquier plano por su número |
-| <img src="assets/demo/route-map.jpg" alt="Animación de ruta sobre terreno 3D creada a partir de un track GPX" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Tarjeta de lugar con el nombre de la cima y la altitud" width="100%"> |
-| Mapa de ruta en 3D a partir de tu GPX | Tarjeta de lugar con la altitud real |
+| <img src="assets/demo/route-map.jpg" alt="Animación de ruta sobre terreno 3D creada a partir de un track GPX" width="100%"> | <img src="assets/demo/place-card.jpg" alt="Tarjeta de lugar con el nombre y la altitud de un mirador de montaña" width="100%"> |
+| Mapa de ruta en 3D a partir de tu GPX<br><sub>Line © OpenStreetMap contributors</sub> | Tarjeta de lugar con la altitud real |
 
 **Un vídeo, una miniatura en cada idioma.** `video-localize` traduce el texto de la miniatura y `video-thumbnail` lo dibuja, así cada espectador ve el título en su idioma.
 
